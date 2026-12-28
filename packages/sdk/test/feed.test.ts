@@ -8,6 +8,8 @@ import {
 	computeConfidencePercentiles,
 	FEED_FILTER_POLICY_VERSION,
 	FEED_RANKING_POLICY_VERSION,
+	type FeedResponse,
+	type FeedView,
 	fraction,
 	isArchiveEligible,
 	isMainFeedEligible,
@@ -15,6 +17,7 @@ import {
 	isUnderDisputeEligible,
 } from "../src/index.ts";
 
+const POOL_ID = 1n;
 const DEPLOYMENT_ID = "31337:0x1111111111111111111111111111111111111111";
 const AUTHOR = "0x2222222222222222222222222222222222222222" as Address;
 const TARGET_HASH = `0x${"aa".repeat(32)}` as Hex;
@@ -30,7 +33,7 @@ function makeClaim(overrides: Partial<Claim> & { claimId: bigint }): Claim {
 
 	return {
 		deploymentId: DEPLOYMENT_ID,
-		poolId: 1n,
+		poolId: POOL_ID,
 		author: AUTHOR,
 		claimTemplateVersion: 1,
 		evidencePolicyVersion: 1,
@@ -272,6 +275,9 @@ describe("feed eligibility and ranking (Flow I)", () => {
 		assert.equal(isArchiveEligible(defended), false);
 		assert.equal(isMainFeedEligible(liveButDebunked), false);
 		assert.equal(isPendingViewEligible(liveButDebunked), false);
+		const claims = [challenged, debunked, withdrawn, defended];
+		assert.deepEqual(idsOf(feedOf(claims, "dispute")), [1n]);
+		assert.deepEqual(idsOf(feedOf(claims, "archive")).sort(), [2n, 3n]);
 	});
 
 	it("orders main feed by relevance * percentile by default and by relevance only when requested", () => {
@@ -422,5 +428,134 @@ describe("feed eligibility and ranking (Flow I)", () => {
 			generatedAt: deterministicGeneratedAt,
 		});
 		assert.equal(deterministicFeed.generatedAt, deterministicGeneratedAt);
+	});
+
+	it("requires each main feed condition on its own", () => {
+		const eligible = makeClaim({ claimId: 1n });
+		assert.equal(isMainFeedEligible(eligible), true);
+		const oneConditionLost: Partial<Claim>[] = [
+			{ operationalState: "PendingEdit" },
+			{ operationalState: "WithdrawPending" },
+			{ operationalState: "Challenged" },
+			{ operationalState: "Withdrawn" },
+			{ operationalState: "Closed" },
+			{ adjudicationOutcome: "Debunked" },
+			{ hasFinalizedRoundForCurrentRevision: false },
+			{ relevanceScore: null },
+		];
+		for (const lost of oneConditionLost) {
+			assert.equal(
+				isMainFeedEligible({ ...eligible, ...lost }),
+				false,
+				JSON.stringify(lost),
+			);
+		}
+	});
+
+	const feedOf = (claims: readonly Claim[], view: FeedView, asOfBlock = 200n) =>
+		buildPoolFeed({
+			deploymentId: DEPLOYMENT_ID,
+			poolId: POOL_ID,
+			claims,
+			view,
+			asOfBlock,
+		});
+	const idsOf = (feed: FeedResponse) =>
+		feed.items.map((item) => item.claim.claimId);
+
+	it("lists editing and withdrawing claims as pending, never in the ranked feed", () => {
+		const editing = makeClaim({ claimId: 1n, operationalState: "PendingEdit" });
+		const leaving = makeClaim({
+			claimId: 2n,
+			operationalState: "WithdrawPending",
+		});
+		const claims = [editing, leaving];
+		assert.deepEqual(idsOf(feedOf(claims, "main")), []);
+		assert.deepEqual(idsOf(feedOf(claims, "pending")).sort(), [1n, 2n]);
+	});
+
+	it("keeps an exited claim in the archive even with the highest recorded score", () => {
+		const best = fraction(1000n, 1000n);
+		const exits: Partial<Claim>[] = [
+			{ operationalState: "Withdrawn" },
+			{
+				operationalState: "Closed",
+				adjudicationOutcome: "Debunked",
+				adjudicationSource: "DDR",
+			},
+			{
+				operationalState: "Closed",
+				adjudicationOutcome: "Debunked",
+				adjudicationSource: "Timeout",
+			},
+		];
+		const claims = exits.map((exit, index) =>
+			makeClaim({
+				claimId: BigInt(index + 1),
+				relevanceScore: best,
+				confidenceAccrualState: "Terminated",
+				...exit,
+			}),
+		);
+		assert.deepEqual(idsOf(feedOf(claims, "main")), []);
+		assert.deepEqual(idsOf(feedOf(claims, "pending")), []);
+		assert.deepEqual(idsOf(feedOf(claims, "archive")).sort(), [1n, 2n, 3n]);
+	});
+
+	it("sets no bond threshold: one wei qualifies with a score, a fortune without one does not", () => {
+		const oneWei = makeClaim({ claimId: 1n, authorBondWei: 1n });
+		const fortune = makeClaim({
+			claimId: 2n,
+			authorBondWei: 10n ** 24n,
+			relevanceScore: null,
+		});
+		assert.deepEqual(idsOf(feedOf([oneWei, fortune], "main")), [1n]);
+	});
+
+	it("keeps reranking scored claims by confidence while no relevance round is scheduled", () => {
+		const paused = { nextRelevanceRoundAt: null };
+		const early = makeClaim({
+			claimId: 1n,
+			confidenceIntegral: 500n,
+			lastConfidenceAccrualBlock: 100n,
+			authorBondWei: 1n,
+			...paused,
+		});
+		const heavier = makeClaim({
+			claimId: 2n,
+			confidenceIntegral: 0n,
+			lastConfidenceAccrualBlock: 100n,
+			authorBondWei: 10n,
+			...paused,
+		});
+		const unassessed = makeClaim({
+			claimId: 3n,
+			relevanceScore: null,
+			...paused,
+		});
+		const claims = [early, heavier, unassessed];
+		assert.deepEqual(idsOf(feedOf(claims, "main", 101n)), [1n, 2n]);
+		assert.deepEqual(idsOf(feedOf(claims, "main", 1000n)), [2n, 1n]);
+	});
+
+	it("ranks without allocating funds or changing the records it reads", () => {
+		const claims = [
+			makeClaim({ claimId: 2n }),
+			makeClaim({ claimId: 1n, relevanceScore: fraction(900n, 1000n) }),
+		];
+		const recorded = structuredClone(claims);
+		const feed = feedOf(claims, "main");
+		assert.deepEqual(claims, recorded);
+		assert.equal(feed.poolId, POOL_ID);
+		assert.deepEqual(idsOf(feed), [1n, 2n]);
+		assert.strictEqual(feed.items[1]?.claim, claims[0]);
+		assert.deepEqual(Object.keys(feed.items[0] ?? {}).sort(), [
+			"claim",
+			"confidencePercentile",
+			"feedScore",
+			"rawConfidence",
+			"relevanceScore",
+			"winningChallengeReason",
+		]);
 	});
 });
