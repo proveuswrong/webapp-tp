@@ -6,9 +6,12 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+	ClaimTemplateSchema,
 	createContentClient,
+	EvidencePolicySchema,
 	GATEWAY_ROUTES,
 	PoolPackageSchema,
+	RelevancePolicySchema,
 } from "@truth-post/content";
 import {
 	ALL_STACK_CHECKOUT_KEYS,
@@ -261,6 +264,23 @@ describe("services", () => {
 						PoolPackageSchema,
 					);
 					assert.equal(fetched.value.slug, DEFAULT_NEWS_POOL_SLUG);
+					const { claimTemplate, evidencePolicy, relevancePolicy } =
+						fetched.value;
+					assert.deepEqual(
+						await Promise.all([
+							contentClient.fetchJson(claimTemplate.cid, ClaimTemplateSchema),
+							contentClient.fetchJson(evidencePolicy.cid, EvidencePolicySchema),
+							contentClient.fetchJson(
+								relevancePolicy.cid,
+								RelevancePolicySchema,
+							),
+						]).then((documents) => documents.map(({ value }) => value)),
+						[
+							newsBundle.claimTemplate,
+							newsBundle.evidencePolicy,
+							newsBundle.relevancePolicy,
+						],
+					);
 
 					await assert.rejects(
 						() =>

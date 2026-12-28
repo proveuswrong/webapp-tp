@@ -115,6 +115,10 @@ test("a bystander finds a rejected batch member without a wallet and retries onl
 		await expect(members.nth(0)).toContainText(blocked.address, {
 			ignoreCase: true,
 		});
+		await expect(members.nth(0)).toContainText(
+			`Current receiver: ${blocked.address}`,
+			{ ignoreCase: true },
+		);
 		await expect(members.nth(1)).toContainText("Paid");
 		await expect(members.nth(2)).toContainText("No payment");
 		await expect(button("Connect wallet")).toBeVisible();

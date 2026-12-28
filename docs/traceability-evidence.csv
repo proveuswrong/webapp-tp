@@ -1,12 +1,12 @@
 id,module,test
 BP-0165-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
 BP-0168-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/ClaimHeadline.tsx,
-BP-0210-a,apps/web/src/views/FeedPage.tsx,
-BP-0210-b,apps/web/src/views/FeedPage.tsx,
+BP-0210-a,apps/web/src/views/FeedPage.tsx,e2e/disclosure.spec.ts::the main feed names the order it uses before and after the reader changes it
+BP-0210-b,apps/web/src/views/FeedPage.tsx,e2e/disclosure.spec.ts::the main feed names the order it uses before and after the reader changes it
 BP-0210-c,apps/web/src/views/DirectoryPage.tsx,
-BP-0214-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Author.tsx; apps/web/src/actions/Transaction.tsx,
-BP-0214-b,apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/actions/Accuracy.tsx; apps/web/src/actions/Challenges.tsx,
-BP-0214-c,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx,
+BP-0214-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Author.tsx; apps/web/src/actions/Transaction.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
+BP-0214-b,apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/actions/Accuracy.tsx; apps/web/src/actions/Challenges.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
+BP-0214-c,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
 BP-0265-a,,"e2e/protocol/parity.test.ts::direct pool reads match the registry, including deprecation and frozen policies"
 BP-0266-a,scripts/lib/services.ts,"scripts/lib/services.test.ts::starts chain, deploys contracts, boots two gateways with policy fixtures, serves web runtime-config, and stops cleanly"
 BP-0291-a,apps/web/src/shell/policyDocument.ts; apps/web/src/shell/usePolicyDocument.ts; apps/web/src/views/PoliciesPage.tsx,apps/web/src/shell/policyDocument.test.ts::a pool reference whose content hash contradicts its identifier is reported before any document is read; a verified document stating another version than the pool pins is reported
@@ -43,28 +43,28 @@ BP-0667-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test
 BP-0668-a,scripts/lib/services.ts,"scripts/lib/services.test.ts::starts chain, deploys contracts, boots two gateways with policy fixtures, serves web runtime-config, and stops cleanly"
 BP-0673-a,,"e2e/protocol/parity.test.ts::direct claim reads match every revision, bond, queue, state and score"
 BP-0675-a,,e2e/protocol/parity.test.ts::paused indexer reports actual lag and does not leak later claims
-BP-0680-a,apps/web/src/actions/Author.tsx; apps/web/src/actions/documents.ts; apps/web/src/shell/usePolicyDocument.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history; missing initial evidence and mismatched policy versions stop staging; apps/web/src/shell/policyDocument.test.ts::a pool reference whose content hash contradicts its identifier is reported before any document is read; a verified document stating another version than the pool pins is reported"
+BP-0680-a,apps/web/src/actions/Author.tsx; apps/web/src/actions/documents.ts; apps/web/src/shell/usePolicyDocument.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history; missing initial evidence and mismatched policy versions stop staging; apps/web/src/shell/policyDocument.test.ts::a pool reference whose content hash contradicts its identifier is reported before any document is read; a verified document stating another version than the pool pins is reported; e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
 BP-0681-a,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly; e2e/reading.spec.ts::each adjudication record reads as its own status
-BP-0682-a,apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/ChallengesSection.tsx,
+BP-0682-a,apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/ChallengesSection.tsx,e2e/disclosure.spec.ts::a disputed claim's page shows the court dispute and the phase it is in
 BP-0683-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx; apps/web/src/actions/Voting.tsx; apps/web/src/actions/Leaks.tsx; apps/web/src/actions/openings.ts,e2e/openings.spec.ts::curator openings survive reload and conflicting saves in this browser profile
-BP-0684-a,apps/web/src/App.tsx; apps/web/src/views/HealthPages.tsx; apps/web/src/views/PoolHeader.tsx,
+BP-0684-a,apps/web/src/App.tsx; apps/web/src/views/HealthPages.tsx; apps/web/src/views/PoolHeader.tsx,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
 BP-0685-a,apps/web/src/data/sources.ts; apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/DataSources.tsx; apps/web/src/views/claim/ClaimPage.tsx,"e2e/faults.spec.ts::both indexers down: claim page loads from chain and says so, feed page reports outage without partial feed; all gateways failing: chain record still shows and document is reported unavailable in place; gateway returning bytes that do not match identifier: rejected and never rendered"
 BP-0689-a,,scripts/seed/index.ts::verify
 BP-0693-a,apps/web/src/actions/documents.ts,
 BP-0727-b,apps/web/src/actions/documents.ts,apps/web/src/actions/documents.test.ts::amendments preserve the preceding manifest and outcome and reject a detached history
 BP-0728-c,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::after an amendment the earlier revision's resolved challenge stays attached to that revision
 BP-0728-g,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx,e2e/reading.spec.ts::a new revision does not inherit the previous revision's score
-BP-0728-h,apps/web/src/views/FeedPage.tsx,
+BP-0728-h,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
 BP-0751-b,,scripts/seed/index.ts::verify
-BP-0753-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx,
+BP-0753-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
 BP-0753-b,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable; a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 BP-0783-a,apps/web/src/actions/Rounds.tsx,e2e/curation.spec.ts::a round without quorum is cancelled and returns only the revealers' locks
 BP-0815-a,apps/web/src/actions/poolDraft.ts,apps/web/src/actions/poolDraft.test.ts::an edited pool binds all three policies and preserves integer amounts while flagging a policy clock mismatch
-BP-0821-a,apps/web/src/actions/Pools.tsx; apps/web/src/actions/Panels.tsx,
-BP-0825-a,apps/web/src/views/DirectoryPage.tsx,
+BP-0821-a,apps/web/src/actions/Pools.tsx; apps/web/src/actions/Panels.tsx,"e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
+BP-0825-a,apps/web/src/views/DirectoryPage.tsx,e2e/disclosure.spec.ts::the directory lists every pool and points from a deprecated one to its successor
 BP-0835-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
 BP-0836-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
-BP-0836-b,apps/web/src/actions/Author.tsx,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
+BP-0836-b,apps/web/src/actions/Author.tsx,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history; e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
 BP-0836-c,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
 BP-0838-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history; apps/web/src/actions/documents.test.ts::one pin for every reviewed document permits publication with a redundancy warning; a changed digest never qualifies"
 BP-0839-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history; apps/web/src/actions/documents.test.ts::one pin for every reviewed document permits publication with a redundancy warning; a changed digest never qualifies"
@@ -73,26 +73,26 @@ BP-0847-a,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test
 BP-0851-g,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
 BP-0851-l,apps/web/src/actions/documents.ts,"apps/web/src/actions/documents.test.ts::a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history"
 BP-0851-m,apps/web/src/actions/documents.ts,
-BP-0870-a,apps/web/src/copy/score.ts,
-BP-0899-a,apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/ui/Score.tsx,
-BP-0899-b,apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/ui/Score.tsx,
+BP-0870-a,apps/web/src/copy/score.ts,e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed
+BP-0899-a,apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/ui/Score.tsx,e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed
+BP-0899-b,apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/ui/Score.tsx,e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed
 BP-0927-d,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::a challenged claim in a queued challenge's cancellation window does not claim a dispute is before the court
 BP-0932-a,,scripts/seed/index.ts::verify
-BP-1026-p,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a new revision does not inherit the previous revision's score; e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
-BP-1034-n,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,
-BP-1045-a,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,
-BP-1045-b,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,
-BP-1045-c,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,
+BP-1026-p,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a new revision does not inherit the previous revision's score; a claim awaiting relevance is absent from the ranked feed but reachable directly
+BP-1034-n,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the ruling
+BP-1045-a,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
+BP-1045-b,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
+BP-1045-c,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
 BP-1045-d,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
 BP-1045-e,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx; apps/web/src/actions/Appeals.tsx; apps/web/src/actions/Rounds.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
 BP-1065-b,,"e2e/protocol/parity.test.ts::direct pool reads match the registry, including deprecation and frozen policies"
 BP-1085-a,apps/web/src/actions/Pools.tsx; apps/web/src/actions/Panels.tsx; apps/web/src/views/FeedPage.tsx,
 BP-1086-a,apps/web/src/actions/Pools.tsx,
-BP-1088-b,apps/web/src/views/HealthPages.tsx,
+BP-1088-b,apps/web/src/views/HealthPages.tsx,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
 BP-1107-b,apps/web/src/actions/documents.ts,apps/web/src/actions/documents.test.ts::amendments preserve the preceding manifest and outcome and reject a detached history
 BP-1107-d,,scripts/seed/rounds.ts::verifyRounds
 BP-1107-e,,scripts/seed/rounds.ts::verifyRounds
-BP-1110-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/RecordSections.tsx,
+BP-1110-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
 BP-1121-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects
 BP-1122-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::under dispute lists the disputed claim without ranking it
 BP-1123-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
@@ -100,46 +100,46 @@ BP-1135-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merit
 BP-1136-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable; a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 BP-1138-a,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
 BP-1142-a,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::reading by keyboard keeps landmarks and fits phone and desktop screens; e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score
-BP-1142-c,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score
-BP-1170-a,apps/web/src/views/PoliciesPage.tsx,
+BP-1142-c,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/disclosure.spec.ts::the main feed names the order it uses before and after the reader changes it
+BP-1170-a,apps/web/src/views/PoliciesPage.tsx,"e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
 BP-1208-a,,scripts/seed/index.ts::verify
-BP-1226-b,apps/web/src/views/HealthPages.tsx,
-BP-1256-a,apps/web/src/actions/Pools.tsx,
-BP-1257-a,apps/web/src/views/DirectoryPage.tsx,
-BP-1264-a,apps/web/src/views/PoolHeader.tsx; apps/web/src/views/FeedPage.tsx,
+BP-1226-b,apps/web/src/views/HealthPages.tsx,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
+BP-1256-a,apps/web/src/actions/Pools.tsx,"e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
+BP-1257-a,apps/web/src/views/DirectoryPage.tsx,e2e/disclosure.spec.ts::the directory lists every pool and points from a deprecated one to its successor
+BP-1264-a,apps/web/src/views/PoolHeader.tsx; apps/web/src/views/FeedPage.tsx,e2e/disclosure.spec.ts::the main feed names the order it uses before and after the reader changes it
 BP-1283-a,apps/web/src/data/sources.ts; apps/web/src/shell/useContent.ts; apps/web/src/views/claim/ClaimPage.tsx,"e2e/faults.spec.ts::both indexers down: claim page loads from chain and says so, feed page reports outage without partial feed"
 BP-1289-a,scripts/lib/stack-runner.ts; scripts/lib/services.ts,
 BP-1290-a,apps/web,
 BP-1292-a,apps/web/src/data/sources.ts; apps/web/src/shell/useContent.ts; apps/web/src/views/claim/ClaimPage.tsx,"e2e/faults.spec.ts::both indexers down: claim page loads from chain and says so, feed page reports outage without partial feed"
-BP-1293-a,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,
-BP-1293-b,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,
-BP-1293-c,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,
+BP-1293-a,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
+BP-1293-b,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
+BP-1293-c,apps/web/src/views/HealthPages.tsx; apps/web/src/data/sources.ts,"e2e/disclosure.spec.ts::the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway"
 BP-1297-a,apps/web/src/shell/useContent.ts; apps/web/src/data/sources.ts,e2e/faults.spec.ts::one gateway failing: document is served by the other gateway and verified
 BP-1298-a,apps/web/src/shell/ShellContext.tsx; apps/web/src/data/sources.ts,e2e/faults.spec.ts::primary indexer failing: reader is served by secondary and page names the source
 BP-1299-a,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects; e2e/faults.spec.ts::no wallet present: every reading page works and action panels explain what is needed
-BP-1301-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Author.tsx; apps/web/src/actions/Transaction.tsx,
-BP-1301-b,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx,
-BP-1301-c,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,
+BP-1301-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Author.tsx; apps/web/src/actions/Transaction.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
+BP-1301-b,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
+BP-1301-c,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
 BP-1322-d,apps/web/src/shell/ShellContext.tsx,
 BP-1366-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 BP-1381-a,apps/web/src/actions/Fields.tsx; apps/web/src/actions/Pools.tsx; apps/web/src/actions/Curator.tsx,e2e/deployment.spec.ts::action forms read pool rules and assignments from the deployment used to sign
-BP-1383-a,apps/web/src/views/DirectoryPage.tsx,
-BP-1383-b,apps/web/src/shell/Layout.tsx; apps/web/src/views/HealthPages.tsx,
-BP-1384-a,apps/web/src/shell/Layout.tsx,
-BP-1384-b,apps/web/src/shell/Layout.tsx; apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,
-FP-0248-f,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::an unchallenged claim says that absence of challenge is not evidence the claim is true
+BP-1383-a,apps/web/src/views/DirectoryPage.tsx,e2e/disclosure.spec.ts::the directory lists every pool and points from a deprecated one to its successor
+BP-1383-b,apps/web/src/shell/Layout.tsx; apps/web/src/views/HealthPages.tsx,e2e/disclosure.spec.ts::a deprecated deployment is labeled and keeps its records readable
+BP-1384-a,apps/web/src/shell/Layout.tsx,e2e/disclosure.spec.ts::a deprecated deployment is labeled and keeps its records readable
+BP-1384-b,apps/web/src/shell/Layout.tsx; apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,e2e/disclosure.spec.ts::a deprecated deployment is labeled and keeps its records readable
+FP-0248-f,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::an unchallenged claim says that absence of challenge is not evidence the claim is true; e2e/reading.spec.ts::each adjudication record reads as its own status
 FP-0270-o,apps/web/src/actions/Leaks.tsx; apps/web/src/actions/Rounds.tsx,e2e/curation.spec.ts::a reporter proves a leaked opening and is credited the penalty at seat settlement
 FP-0333-h,apps/web/src/actions/Leaks.tsx; apps/web/src/actions/openings.ts,e2e/openings.spec.ts::a seal is ready for signing only with its reporter nonce readable and recoverable
-FP-0346-a,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,
+FP-0346-a,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"apps/web/src/copy/round.test.ts::a forfeited score reads as procedural, never as a jury's finding"
 FP-0356-f,apps/web/src/views/claim/RecordSections.tsx; apps/web/src/views/RoundPage.tsx,
-FP-0358-g,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,
-FP-0395-l,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,
-FP-0397-c,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,
+FP-0358-g,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
+FP-0395-l,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the ruling
+FP-0397-c,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"apps/web/src/copy/round.test.ts::a forfeited score reads as procedural, never as a jury's finding"
 FP-0403-f,apps/web/src/views/claim/RecordSections.tsx,
-FP-0515-a,apps/web/src/views/RoundPage.tsx; apps/web/src/copy/round.ts,
-FP-0519-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,
-FP-0533-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,
-FP-0533-b,apps/web/src/copy/status.ts,
+FP-0515-a,apps/web/src/views/RoundPage.tsx; apps/web/src/copy/round.ts,"apps/web/src/copy/round.test.ts::a funded contest reads as another ruling, never as a guaranteed correction"
+FP-0519-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,"e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed; apps/web/src/copy/score.test.ts::confidence reads as accumulated bond-time, never as truth or endorsement"
+FP-0533-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,"e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed; apps/web/src/copy/score.test.ts::confidence reads as accumulated bond-time, never as truth or endorsement"
+FP-0533-b,apps/web/src/copy/status.ts,e2e/reading.spec.ts::each adjudication record reads as its own status
 FP-0535-b,apps/web/src/views/FeedPage.tsx,
 USER-0001-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects
 USER-0001-b,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::under dispute lists the disputed claim without ranking it
@@ -157,4 +157,4 @@ USER-0011-b,apps/web/src/shell/ShellContext.tsx; apps/web/src/data/sources.ts,e2
 USER-0011-c,apps/web/src/shell/useContent.ts; apps/web/src/data/sources.ts,e2e/faults.spec.ts::one gateway failing: document is served by the other gateway and verified
 USER-0011-d,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects; e2e/faults.spec.ts::no wallet present: every reading page works and action panels explain what is needed
 USER-0012-b,apps/web/src/shell/Layout.tsx; apps/web/src/actions/Simulation.tsx; apps/web/src/views/claim/ChallengesSection.tsx; apps/web/src/views/HealthPages.tsx,e2e/reading.spec.ts::reading by keyboard keeps landmarks and fits phone and desktop screens
-USER-0016-b,apps/web/src/actions/Pools.tsx; apps/web/src/views/PoliciesPage.tsx,
+USER-0016-b,apps/web/src/actions/Pools.tsx; apps/web/src/views/PoliciesPage.tsx,"e2e/disclosure.spec.ts::a deprecated deployment is labeled and keeps its records readable; rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
