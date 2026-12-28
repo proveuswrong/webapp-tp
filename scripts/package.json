@@ -1,6 +1,7 @@
 {
 	"name": "@truth-post/stack",
 	"private": true,
+	"license": "MIT",
 	"type": "module",
 	"exports": {
 		"./config": "./stack-config.ts",

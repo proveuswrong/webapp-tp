@@ -1,6 +1,7 @@
 {
 	"name": "truth-post-webapp",
 	"private": true,
+	"license": "MIT",
 	"type": "module",
 	"packageManager": "pnpm@10.34.3",
 	"scripts": {

@@ -1,6 +1,7 @@
 {
 	"name": "@truth-post/e2e",
 	"private": true,
+	"license": "MIT",
 	"type": "module",
 	"scripts": {
 		"typecheck": "tsc --noEmit",
