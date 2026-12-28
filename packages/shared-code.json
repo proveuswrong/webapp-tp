@@ -1,7 +1,7 @@
 {
-	"commit": "22237c1d7cfc483a222c466ce60ad2fc93ef2fa9",
+	"commit": "63467f6a7f705183a836f109f6cd3b92ce455570",
 	"trees": {
-		"packages/content": "9c7db1a4359d81e11bc926b56e36ce4d1d1dff7d",
-		"packages/sdk": "3cd7ded7ee2f443cf2440654b482bf98baf1938d"
+		"packages/content": "b683852e11780adbc4166abd1d3e144e279534c8",
+		"packages/sdk": "89429eaf4fe6b767aaf47d09e16f20df8f8a0695"
 	}
 }
