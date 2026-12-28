@@ -112,3 +112,7 @@ repository means the variables are unset.
 lists, by requirement identifier, the modules and tests here that the traceability matrix kept
 with the contracts counts as evidence; evidence in the two shared packages is indexed at their
 origin, the indexer repository.
+
+## Licence
+
+[MIT](LICENSE).
