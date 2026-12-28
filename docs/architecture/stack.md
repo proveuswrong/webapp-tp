@@ -58,5 +58,5 @@ Playwright browser harness. Global setup boots one seeded local stack on an offs
 (`E2E_PORT_OFFSET`), writes its runtime endpoints, validated deployment config, and seed manifest
 for worker fixtures, and tears down every supervised process group on exit. Shared fixtures expose
 synthetic wallet connection, gateway and indexer fault injection with automatic reset on teardown,
-chain time travel with indexer catch-up and snapshot/revert, and `startIsolatedStack` for specs
-that need a fresh chain.
+chain time travel with indexer catch-up, chain snapshots with a revert that returns once both
+indexers serve the reverted chain's head, and `startIsolatedStack` for specs that need a fresh chain.

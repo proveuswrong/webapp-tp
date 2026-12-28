@@ -195,11 +195,11 @@ function createChainHelper(urls: StackUrls): ChainFixture {
 	const waitForIndexers = async (
 		timeoutMs: number = DEFAULT_INDEXER_SYNC_TIMEOUT_MS,
 	): Promise<void> => {
-		const targetBlock = BigInt(await getBlockNumber(urls.rpc));
 		const deadline = Date.now() + timeoutMs;
 		let lastStatuses: string[] = [];
 
 		while (true) {
+			const chainHead = BigInt(await getBlockNumber(urls.rpc));
 			const attemptTimeoutMs = Math.max(
 				MIN_FETCH_TIMEOUT_MS,
 				deadline - Date.now(),
@@ -220,7 +220,7 @@ function createChainHelper(urls: StackUrls): ChainFixture {
 						const health = INDEXER_ROUTES.health.validateResponse(
 							decodeWireJson(await response.text()),
 						);
-						const synced = health.healthy && health.headBlock >= targetBlock;
+						const synced = health.healthy && health.headBlock === chainHead;
 						return {
 							synced,
 							detail: `${health.indexerId} head=${health.headBlock} lag=${health.lagBlocks} healthy=${String(health.healthy)}`,
@@ -240,7 +240,7 @@ function createChainHelper(urls: StackUrls): ChainFixture {
 			const remainingMs = deadline - Date.now();
 			if (remainingMs <= 0) {
 				throw new Error(
-					`Timed out waiting ${timeoutMs}ms for indexers to reach block ${targetBlock}: ${lastStatuses.join("; ")}`,
+					`Timed out waiting ${timeoutMs}ms for indexers to reach block ${chainHead}: ${lastStatuses.join("; ")}`,
 				);
 			}
 			await new Promise((resolve) =>
@@ -261,8 +261,11 @@ function createChainHelper(urls: StackUrls): ChainFixture {
 		snapshot() {
 			return snapshotChain(urls.rpc);
 		},
-		revert(snapshotId) {
-			return revertChain(urls.rpc, snapshotId);
+		async revert(snapshotId) {
+			await waitForIndexers();
+			const reverted = await revertChain(urls.rpc, snapshotId);
+			await waitForIndexers();
+			return reverted;
 		},
 	};
 }
