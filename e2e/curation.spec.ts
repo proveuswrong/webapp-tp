@@ -11,8 +11,11 @@ import type { SeedManifest } from "@truth-post/stack/seed";
 import {
 	type Address,
 	createPublicClient,
+	createTestClient,
 	createWalletClient,
+	encodeAbiParameters,
 	formatEther,
+	type Hex,
 	http,
 	keccak256,
 	stringToHex,
@@ -30,6 +33,8 @@ const NEXT_BLOCK_SECONDS = 1;
 const CONNECT_WALLET = "Connect wallet";
 const SWITCH_ACCOUNT = "Switch account";
 const PROPOSE_POSITION = "Propose position";
+const CANCEL_QUEUED = "Cancel queued challenge";
+const TOP_UP_FEE = "Top up arbitration fee";
 const SCORE = {
 	committed: "0.600",
 	forged: "0.100",
@@ -447,4 +452,93 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 	expect((await read.rewardBalance(round.poolId, reporter)) - before).toBe(
 		BigInt(relevance.leakSlashMultiplier) * seat.seats * relevance.seatSize,
 	);
+});
+
+const abiWord = (value: bigint) =>
+	encodeAbiParameters([{ type: "uint256" }], [value]).replace("0x", "");
+
+async function reprice(claimId: bigint, risenFeeWei: bigint) {
+	const { deployment, publicClient, read } = protocol();
+	const { arbitrator } = deployment.addresses;
+	const code = await publicClient.getCode({ address: arbitrator });
+	const current = abiWord(
+		(await read.quoteChallenge(claimId)).arbitrationFeeWei,
+	);
+	if (!code?.includes(current))
+		throw new Error("The mock arbitrator does not embed the expected fee.");
+	await createTestClient({
+		mode: "anvil",
+		chain: foundry,
+		transport: http(stack.urls.rpc),
+	}).setCode({
+		address: arbitrator,
+		bytecode: code.replaceAll(current, abiWord(risenFeeWei)) as Hex,
+	});
+}
+
+test("a bystander covers a risen arbitration fee, then cancels the queue head once a further rise leaves it short", async ({
+	page,
+}) => {
+	const { deployment, read, send, travelTo } = protocol();
+	const active = BigInt(seed.challengeIds.underDispute);
+	const queued = BigInt(seed.challengeIds.queued);
+	const { claimId, quote, challenger } = await read.challenge(queued);
+	const [{ poolId }] = await read.claim(claimId);
+	const fee = quote.arbitrationFeeWei;
+	const aboveEscrow = fee * 2n;
+	const aboveEscrowAndTopUp = aboveEscrow + fee;
+	const bystander = getSyntheticAccount("backerKofi").address;
+
+	const { externalDisputeId } = await read.dispute(active);
+	const dispute = { deployment, externalDisputeId };
+	await send(sdk.prepareAdvancePhase(dispute), bystander);
+	await send(sdk.prepareAdvancePhase(dispute), bystander);
+	await send(
+		sdk.prepareGiveRuling({
+			...dispute,
+			ruling: "ChallengeFailed",
+			appealWindowSeconds: 0n,
+		}),
+		bystander,
+	);
+	await send(sdk.prepareExecuteRuling(dispute), bystander);
+	await reprice(claimId, aboveEscrow);
+	await stack.chain.waitForIndexers();
+
+	await visitAs(page, `/pools/${poolId}/claims/${claimId}`, bystander);
+	const cancel = page.getByRole("form", { name: CANCEL_QUEUED });
+	const topUp = page.getByRole("form", { name: TOP_UP_FEE });
+	const activate = page.getByRole("form", {
+		name: "Activate queued challenge",
+	});
+	await expect(topUp).toBeVisible();
+	await expect(cancel).toBeHidden();
+	await transact(page, TOP_UP_FEE);
+	expect(await read.feeTopUp(queued)).toEqual({
+		payer: bystander,
+		amountWei: fee,
+	});
+
+	await travelTo((await read.challenge(queued)).cancellationWindowEndsAt);
+	await refresh(page);
+	await expect(activate).toBeVisible();
+	await expect(topUp).toBeHidden();
+
+	await reprice(claimId, aboveEscrowAndTopUp);
+	await refresh(page);
+	await expect(topUp).toBeVisible();
+	await expect(activate).toBeHidden();
+	const [bystanderBefore, challengerBefore] = await Promise.all(
+		[bystander, challenger].map(read.creditOf),
+	);
+	await transact(page, CANCEL_QUEUED);
+	expect(await read.creditOf(bystander)).toBe((bystanderBefore ?? 0n) + fee);
+	expect(await read.creditOf(challenger)).toBe(
+		(challengerBefore ?? 0n) +
+			quote.counterStakeWei +
+			quote.challengeTaxWei +
+			fee,
+	);
+	const [, queue] = await read.claim(claimId);
+	expect(queue.queuedChallengeCount).toBe(0n);
 });

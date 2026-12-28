@@ -61,17 +61,29 @@ export function claimActions(
 	return actions;
 }
 
+type Queued = Pick<Challenge, "status" | "cancellationWindowEndsAt">;
+
+export function reachedQueueFront<C extends Queued>(
+	challenge: C,
+): challenge is C & { cancellationWindowEndsAt: bigint } {
+	return (
+		challenge.status === "Queued" && challenge.cancellationWindowEndsAt !== null
+	);
+}
+
+export const feeIsShort = (requiredTopUpWei: bigint) => requiredTopUpWei > 0n;
+
 export function queueStep(
-	challenge: Pick<
-		Challenge,
-		"status" | "challenger" | "cancellationWindowEndsAt"
-	>,
+	challenge: Queued & Pick<Challenge, "challenger">,
 	account: Address | undefined,
 	now: bigint,
+	requiredTopUpWei: bigint | undefined,
 ) {
-	const deadline = challenge.cancellationWindowEndsAt;
-	if (challenge.status !== "Queued" || deadline === null) return "wait";
-	if (now >= deadline) return "activate";
+	if (!reachedQueueFront(challenge)) return "wait";
+	if (now >= challenge.cancellationWindowEndsAt) {
+		if (requiredTopUpWei === undefined) return "wait";
+		return feeIsShort(requiredTopUpWei) ? "cancel" : "activate";
+	}
 	return account && isAddressEqual(account, challenge.challenger)
 		? "cancel"
 		: "wait";

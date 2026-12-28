@@ -11,6 +11,7 @@ import {
 	prepareSubmitEvidence,
 	prepareSubmitPreChallengeEvidence,
 	prepareSyncDispute,
+	prepareTopUpArbitrationFee,
 	SECONDS_PER_HOUR,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
@@ -32,7 +33,7 @@ import { expectedPosition, filing } from "./filing.ts";
 import { fieldNames, problem, value } from "./input.ts";
 import { Simulation } from "./Simulation.tsx";
 import { Action, useActions, useContract } from "./Transaction.tsx";
-import { queueStep } from "./windows.ts";
+import { feeIsShort, queueStep, reachedQueueFront } from "./windows.ts";
 
 const formNames = fieldNames("reason", "proposition");
 
@@ -114,7 +115,13 @@ function TimeoutRefund({ stake }: { stake: bigint }) {
 	);
 }
 
-function Price({ price }: { price: ReturnType<typeof filing> }) {
+function Price({
+	price,
+	feeTerm = "Arbitration fee",
+}: {
+	price: ReturnType<typeof filing>;
+	feeTerm?: string;
+}) {
 	return (
 		<>
 			<DefinitionList
@@ -133,7 +140,7 @@ function Price({ price }: { price: ReturnType<typeof filing> }) {
 						detail: <EthAmount wei={price.challengeTaxWei} />,
 					},
 					{
-						term: "Arbitration fee",
+						term: feeTerm,
 						detail: <EthAmount wei={price.arbitrationFeeWei} />,
 					},
 					{
@@ -163,7 +170,9 @@ function QueueTerms({ seconds }: { seconds: bigint }) {
 			All three amounts stay in escrow while queued. When you reach the front
 			with no active challenge you have {duration} to cancel. Cancellation or an
 			earlier debunking returns all three as accuracy credit. After that window
-			anyone may activate.
+			anyone may activate, provided the arbitration fee is covered. While a
+			risen fee is not covered, anyone may top it up at the front of the queue,
+			and after the window anyone may cancel the challenge instead.
 		</p>
 	);
 }
@@ -306,13 +315,13 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 	const refund = useContract<boolean>(String(challengeId), (reads) =>
 		reads.refundAvailable(challengeId),
 	);
-	const step = now === undefined ? "wait" : queueStep(challenge, account, now);
-	const current = useContract(
-		step === "activate" && !refund?.data
-			? `activation:${challengeId}`
-			: undefined,
-		(reads) => reads.quoteChallenge(detail.claim.claimId),
+	const shortfall = useContract(
+		reachedQueueFront(challenge) ? `shortfall:${challengeId}` : undefined,
+		(reads) => reads.requiredTopUpWei(challengeId),
 	);
+	const required = shortfall?.data;
+	const step =
+		now === undefined ? "wait" : queueStep(challenge, account, now, required);
 	let price: ReturnType<typeof filing>;
 	try {
 		price = filing(challenge, detail.pool.challengeParams);
@@ -363,52 +372,82 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 						call: prepareCancelChallenge({ deployment, challengeId }),
 						review: (
 							<>
-								<p>Give up your queue position permanently.</p>
+								<p>
+									This gives up the challenge’s queue position permanently. Any
+									top-up returns to whoever paid it.
+								</p>
 								{returned}
 							</>
 						),
 						result:
-							"Cancelled. Withdraw the refunded accuracy credit separately.",
+							"Cancelled. The challenger can withdraw the refunded accuracy credit separately.",
 					})}
 				/>
 			)}
-			{current?.error && (
+			{shortfall?.error && (
 				<p role="alert">
-					Activation unavailable: cannot verify the current arbitration fee.{" "}
-					{current.error}
+					Cannot verify the current arbitration fee. {shortfall.error}
 				</p>
 			)}
-			{step === "activate" &&
-				current?.data &&
-				(current.data.arbitrationFeeWei > price.arbitrationFeeWei ? (
-					<Notice title="Activation blocked" tone="caution">
-						The arbitrator now requires{" "}
-						<EthAmount wei={current.data.arbitrationFeeWei} />, above the
-						escrowed <EthAmount wei={price.arbitrationFeeWei} />. The rules do
-						not specify how to cover a shortfall. This queue cannot advance at
-						the current fee.
+			{required !== undefined && feeIsShort(required) && (
+				<>
+					<Notice title="Arbitration fee has risen" tone="caution">
+						The arbitrator now charges <EthAmount wei={required} /> more than
+						the escrowed <EthAmount wei={price.arbitrationFeeWei} />. Anyone may
+						top up that difference; a new top-up replaces an earlier one, which
+						returns to its payer. Once the cancellation window has ended, anyone
+						may instead cancel this challenge while its fee is short.
 					</Notice>
-				) : (
 					<Action
-						label="Activate queued challenge"
-						build={({ deployment }) => ({
-							call: prepareActivateChallenge({ deployment, challengeId }),
-							review: (
-								<>
-									<Price price={price} />
+						label="Top up arbitration fee"
+						build={async ({ deployment, reads }) => {
+							const topUp = await reads.requiredTopUpWei(challengeId);
+							if (!feeIsShort(topUp))
+								throw new Error(
+									"No top-up is needed: the fee is covered, or the challenge has left the queue.",
+								);
+							return {
+								call: prepareTopUpArbitrationFee({
+									deployment,
+									challengeId,
+									value: topUp,
+								}),
+								review: (
 									<p>
-										Start arbitration for the original challenger. The current
-										fee is <EthAmount wei={current.data.arbitrationFeeWei} />.
-										Any difference returns to the challenger as accuracy credit.
-										A fee above escrow at inclusion blocks activation.
+										Pay <EthAmount wei={topUp} /> toward arbitration of this
+										challenge, with no reward. The part spent on the court does
+										not come back. Any unspent part returns to you as accuracy
+										credit. If the fee rises beyond the escrow and this payment
+										before activation, another top-up is needed.
 									</p>
-								</>
-							),
-							result:
-								"The challenge is active. The cancellation window is closed.",
-						})}
+								),
+								result: "The arbitration fee is covered at its current level.",
+							};
+						}}
 					/>
-				))}
+				</>
+			)}
+			{step === "activate" && (
+				<Action
+					label="Activate queued challenge"
+					build={({ deployment }) => ({
+						call: prepareActivateChallenge({ deployment, challengeId }),
+						review: (
+							<>
+								<Price price={price} feeTerm="Arbitration fee in escrow" />
+								<p>
+									Start arbitration for the original challenger. Escrow pays the
+									fee before any top-up does. Any difference returns to whoever
+									paid it as accuracy credit. If the fee rises above the
+									available funds before inclusion, activation fails.
+								</p>
+							</>
+						),
+						result:
+							"The challenge is active. The cancellation window is closed.",
+					})}
+				/>
+			)}
 		</div>
 	);
 }

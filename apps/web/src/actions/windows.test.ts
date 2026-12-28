@@ -71,12 +71,14 @@ test("a queue cancellation needs the right owner and a live cancellation window,
 		cancellationWindowEndsAt: 100n,
 	} as const;
 	assert.equal(
-		queueStep({ ...queued, cancellationWindowEndsAt: null }, other, 1n),
+		queueStep({ ...queued, cancellationWindowEndsAt: null }, other, 1n, 0n),
 		"wait",
 	);
-	assert.equal(queueStep(queued, author, 99n), "wait");
-	assert.equal(queueStep(queued, other, 99n), "cancel");
-	assert.equal(queueStep(queued, author, 100n), "activate");
+	assert.equal(queueStep(queued, author, 99n, 1n), "wait");
+	assert.equal(queueStep(queued, other, 99n, undefined), "cancel");
+	assert.equal(queueStep(queued, author, 100n, 0n), "activate");
+	assert.equal(queueStep(queued, author, 100n, 1n), "cancel");
+	assert.equal(queueStep(queued, author, 100n, undefined), "wait");
 });
 
 test("the proof interval holds issuance even after the last reveal", () => {
