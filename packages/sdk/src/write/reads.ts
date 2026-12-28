@@ -49,6 +49,8 @@ export function createContractReads({
 		challenge: (id: bigint) => challenge.challenge([id]),
 		quoteChallenge: (id: bigint) => challenge.quoteChallenge([id]),
 		cancellationWindowSeconds: () => challenge.cancellationWindowSeconds(),
+		requiredTopUpWei: (id: bigint) => challenge.requiredTopUpWei([id]),
+		feeTopUp: (id: bigint) => challenge.feeTopUp([id]),
 		refundAvailable: (id: bigint) => challenge.refundAvailable([id]),
 		dispute: (id: bigint) => challenge.dispute([id]),
 		creditOf: (account: Address) => challenge.creditOf([account]),

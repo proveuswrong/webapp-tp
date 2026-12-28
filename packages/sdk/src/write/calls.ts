@@ -169,6 +169,18 @@ export const prepareCancelChallenge = ({
 	challengeId,
 }: Challenge) =>
 	call(deployment, "challengeManager", "cancelChallenge", [challengeId]);
+export const prepareTopUpArbitrationFee = ({
+	deployment,
+	challengeId,
+	value,
+}: Challenge & Payment) =>
+	call(
+		deployment,
+		"challengeManager",
+		"topUpArbitrationFee",
+		[challengeId],
+		value,
+	);
 export const prepareActivateChallenge = ({
 	deployment,
 	challengeId,

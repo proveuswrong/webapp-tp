@@ -97,7 +97,7 @@ async function probeFreshness<Source>(
 	}
 }
 
-function assessLag(
+export function assessLag(
 	headBlock: bigint,
 	chainHeadBlock: bigint,
 	reportedLag: bigint = ZERO_BLOCKS,
