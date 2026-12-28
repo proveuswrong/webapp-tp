@@ -1,9 +1,12 @@
-# Truth Post
+# Truth Post webapp
 
-A local reference implementation of Truth Post, a news-curation protocol that keeps accuracy and
-relevance apart: authors bond content-addressed claims with ether, challengers dispute them before
-an external decentralized dispute resolution (DDR) provider, and drafted curators who stake a
-utility token score relevance in a commit and reveal game.
+The interface of the Truth Post reference implementation, with the local stack that runs the
+whole system on one machine and the end-to-end tests.
+
+Truth Post is a news-curation protocol that keeps accuracy and relevance apart: authors bond
+content-addressed claims with ether, challengers dispute them before an external decentralized
+dispute resolution (DDR) provider, and drafted curators who stake a utility token score relevance
+in a commit and reveal game.
 
 This is a research prototype for local development. Running it validates nothing about the
 protocol's incentives, decentralization, security or readiness for production. It uses synthetic
@@ -21,13 +24,28 @@ Truth Post blueprint governs news-specific rules, and the public-goods companion
 its source record governs public-goods rules only and is consulted for shared decisions. The
 report on the 2023 deployment is historical context, not the target.
 
+## The three repositories
+
+The reference implementation is three repositories: the contracts (with the protocol documents:
+requirement traceability, open questions and limitations), the indexer (the read service and the
+origin of the shared client library), and this one.
+
+`packages/sdk` and `packages/content` are a copy of the indexer repository's packages.
+`packages/shared-code.json` records the commit the copy was taken at and the git tree of each
+package there, and a test fails when the copy no longer matches that record or, when
+`TRUTH_POST_INDEXER_DIR` is set, its origin.
+Change shared code in the indexer repository, then run
+`pnpm --filter @truth-post/stack shared-code:sync` here.
+
 ## Requirements
 
-pnpm 10 and Foundry. pnpm runs every script on the Node version pinned in the workspace file.
+pnpm 10, Foundry, and a checkout of each of the other two repositories. The local stack finds
+them through the `TRUTH_POST_CONTRACTS_DIR` and `TRUTH_POST_INDEXER_DIR` environment variables;
+the README of each of those repositories says what to set its variable to. Install the indexer
+checkout as its README describes, then here:
 
 ```sh
 pnpm install --frozen-lockfile
-git submodule update --init
 pnpm --filter @truth-post/e2e exec playwright install chromium
 ```
 
@@ -52,8 +70,8 @@ the addresses when everything is ready and stops everything it started on Ctrl-C
 | Indexers | http://127.0.0.1:28561 and 28562 |
 
 `TRUTH_POST_PORT_OFFSET` shifts every port by the same amount. `pnpm dev --reset` discards the
-previous local state first, as `pnpm --filter @truth-post/stack stack:reset` does on its own; `--once` starts, seeds and exits; `--no-seed`, `--no-indexers` and
-`--no-web` leave a part out.
+previous local state first, as `pnpm --filter @truth-post/stack stack:reset` does on its own;
+`--once` starts, seeds and exits; `--no-seed`, `--no-indexers` and `--no-web` leave a part out.
 
 While it runs, from another terminal:
 
@@ -71,19 +89,18 @@ chain only, pick one of the synthetic accounts the interface offers.
 ## Tests
 
 ```sh
-pnpm test:contracts                          # Forge: unit, integration, fuzz and invariant tests
 pnpm test:ts                                 # packages, interface logic and stack tooling
 pnpm --filter @truth-post/e2e test:protocol  # indexer answers against direct chain reads
 pnpm test:e2e                                # browser journeys on a seeded stack
 pnpm typecheck && pnpm lint
 ```
 
-The last three test commands start and stop their own local stack on separate ports.
+The protocol and browser suites start and stop their own local stack on separate ports. Tests
+that need the other two checkouts are skipped by name when no checkout resolves, which in this
+repository means the variables are unset.
 
 ## Why these tools
 
-- Foundry: tests, fuzzing and invariants are written in the language of the contracts, and the
-  local chain and deployment script come from the same toolchain.
 - A pnpm workspace of TypeScript that Node runs directly: no build step between packages, one
   lockfile, exact pins and a release-age gate on every dependency.
 - React with Vite for the interface, and no router, wallet or component library: the application
@@ -91,15 +108,7 @@ The last three test commands start and stop their own local stack on separate po
 - viem as the only chain library, shared by the client library, indexer and interface.
 - Playwright for browser tests, because it owns the browser process it starts.
 
-[docs/decisions.md](docs/decisions.md) has the full list with reasons.
-
-## Documents
-
-- [ARCHITECTURE.md](ARCHITECTURE.md): the parts, what each owns and what holds at each boundary.
-- [docs/traceability.md](docs/traceability.md): every requirement of the pinned specification
-  with its source, module, test and status.
-- [docs/reconciliation.md](docs/reconciliation.md): each apparent gap or contradiction, classified
-  as resolved by a shared decision, resolved only for public goods, or open.
-- [docs/open-questions.md](docs/open-questions.md): the unresolved specification decisions and the
-  paths blocked behind them.
-- [docs/limitations.md](docs/limitations.md): what the implementation does not do.
+[ARCHITECTURE.md](ARCHITECTURE.md) maps the parts. [docs/traceability-evidence.csv](docs/traceability-evidence.csv)
+lists, by requirement identifier, the modules and tests here that the traceability matrix kept
+with the contracts counts as evidence; evidence in the two shared packages is indexed at their
+origin, the indexer repository.

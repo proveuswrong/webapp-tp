@@ -9,7 +9,7 @@ explicit overrides and reporting all missing checkouts in one message naming the
 and test-skip options (`checkoutTestOptions`, skipping checkout-dependent stack cases by name with
 the variable(s) to set when default checkouts are absent while letting invalid explicit overrides
 fail by name), the contracts-adjacent fixtures resolver (`resolveContractsFixtures`,
-resolving `fixtures/pools`, `fixtures/policy-refs.json`, and `fixtures/news-profiles.json` beside
+resolving the pool policy documents, their pinned references and the pool profiles beside
 the resolved contracts checkout so the stack runs identically across split repositories), and the ignored runtime
 directory's paths (including the explicit reset allowlist), and re-exports deterministic Anvil test
 accounts derived in `scripts/synthetic-accounts.ts`. Only `scripts` and `e2e` import this module;
@@ -37,9 +37,9 @@ order (checkout directory validation naming `TRUTH_POST_CONTRACTS_DIR` / `TRUTH_
 port preflight, chain, contract deployment, gateways, scenario seeding or policy fixture
 publishing, indexers, runtime configuration, and interface), attempting teardown of all started
 process groups on startup failure and surfacing any teardown error alongside the startup failure.
-`fixtures/pools/` holds the synthetic pool policy documents (`truth-post-news`,
+The contracts checkout's fixtures hold the synthetic pool policy documents (`truth-post-news`,
 `civic-infrastructure`, `legacy-wire`); `scripts/lib/policy-fixtures.ts` derives each pool's
-`pool-package.json` and `fixtures/policy-refs.json` (consumed by Foundry deployment) from those
+package file and the pinned policy references (consumed by Foundry deployment) from those
 documents via `@truth-post/content` so content identifiers and hashes stay single-sourced.
 `scripts/seed` pins `fixtures/scenario` on both gateways and drives claims, rounds and appeals
 via SDK transactions; only local Anvil time advances out of band. Contract views verify the

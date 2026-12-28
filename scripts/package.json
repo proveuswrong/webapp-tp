@@ -19,7 +19,8 @@
 		"dev": "node dev.ts",
 		"stack:reset": "node reset.ts",
 		"stack:time": "node time.ts",
-		"stack:fault": "node fault.ts"
+		"stack:fault": "node fault.ts",
+		"shared-code:sync": "node shared-code.ts"
 	},
 	"dependencies": {
 		"@truth-post/content": "workspace:*",

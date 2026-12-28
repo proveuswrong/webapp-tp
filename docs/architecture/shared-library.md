@@ -9,7 +9,7 @@ IPFS CIDv1 (raw codec, sha2-256 multihash, lowercase base32), single-source sche
 default news pool policy bundle, non-blocking semantic linting, verified multi-gateway
 fetch/publish (`@truth-post/content`), and the local HTTP content gateway
 (`@truth-post/content/gateway`). The root export is browser-safe and consumed by `apps/web`,
-`packages/indexer`, `packages/sdk` and `scripts`. Each local gateway stores blobs in its configured
+the indexer, `packages/sdk` and `scripts`. Each local gateway stores blobs in its configured
 filesystem directory (identified by a store identifier it persists there) and holds opt-in fault switches in
 per-process memory. At its boundary,
 every stored blob is keyed strictly by the CID of its bytes, publish redundancy groups receipts

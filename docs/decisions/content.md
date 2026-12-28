@@ -1,6 +1,6 @@
 # Content plane decision log
 
-Implementation decisions for `packages/content`, following the format of `docs/decisions.md`.
+Implementation decisions for `packages/content`, following the format of the decision log kept with the contracts.
 
 Sources: `BP` is the Truth Post blueprint, `FP` the foundational paper, `IR` the 2023 MVP implementation report.
 
