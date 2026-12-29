@@ -143,6 +143,7 @@ function createWalletHelper(page: Page): WalletFixture {
 			const account = resolveSyntheticAccount(idOrAddress);
 			const connect = connectButton();
 			const switcher = switchButton();
+			await expect(connect.or(switcher)).toBeVisible();
 			if (await connect.isVisible()) {
 				await connect.click();
 			} else {
