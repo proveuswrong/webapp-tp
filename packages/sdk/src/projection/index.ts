@@ -5,8 +5,9 @@ export {
 	inverseDistanceAllocations,
 	scaledAppealDistance,
 } from "./appeal-math.ts";
+export { type BlockClock, readBlockClock } from "./clock.ts";
 export {
-	type BlockTimestampLookup,
+	type BlockClockLookup,
 	type DeploymentEventRpcClient,
 	indexedDeploymentAddresses,
 	type ReadDeploymentEventsOptions,

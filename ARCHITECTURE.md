@@ -48,8 +48,8 @@ the runtime configuration file; reading pages then take their data through the f
 and the verifying content client, and each result names its source. Action panels also check
 their target and quote costs against the chain directly.
 
-Feed eligibility and ranking are computed by one function in the client library, so sources
-given the same chain state return the same feed. Single records fall back to direct chain reads
+Feed eligibility and ranking are computed by one function in the client library, from claims whose
+confidence is already evaluated at the read block, so sources given the same chain state return the same feed. Single records fall back to direct chain reads
 when no indexer is healthy; feed listings are indexer-only. Every fetched document is verified
 against its identifier before use, from any gateway.
 

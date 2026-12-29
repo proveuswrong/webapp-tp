@@ -109,7 +109,6 @@ async function compareSnapshot(
 					claims,
 					deploymentId,
 					poolId,
-					block,
 				);
 				const displayPercentile = percentiles.get(claimId) ?? null;
 				assert.deepEqual(served.confidence, {

@@ -1,5 +1,6 @@
 import type { Address, PublicClient } from "viem";
 import type { DeploymentConfig } from "../deployment.ts";
+import { type BlockClock, readBlockClock } from "./clock.ts";
 import {
 	compareLogOrder,
 	type DecodedLogEvent,
@@ -7,25 +8,24 @@ import {
 	INDEXED_CONTRACTS,
 } from "./reducer.ts";
 
-const ZERO_BIGINT = 0n;
-
 export type DeploymentEventRpcClient = Pick<
 	PublicClient,
 	"getLogs" | "getBlock"
 >;
 
-export type BlockTimestampLookup = (
+export type BlockClockLookup = (
 	blockNumber: bigint,
-) => Promise<bigint | null>;
+) => Promise<BlockClock | null>;
 
 export interface ReadDeploymentEventsOptions {
 	readonly addresses?: readonly Address[];
-	readonly resolveBlockTimestamp?: BlockTimestampLookup;
+	readonly resolveBlockClock?: BlockClockLookup;
 }
 
 export interface ReadDeploymentEventsResult {
 	readonly events: readonly DecodedLogEvent[];
-	readonly toBlockTimestamp: bigint;
+	/** The clocks of `toBlock` and of every block with an event. */
+	readonly blockClocks: ReadonlyMap<bigint, BlockClock>;
 }
 
 export function indexedDeploymentAddresses(
@@ -45,22 +45,21 @@ export function indexedDeploymentAddresses(
 	return addresses;
 }
 
-async function resolveRequiredTimestamp(
+async function resolveRequiredClock(
 	client: Pick<PublicClient, "getBlock">,
 	blockNumber: bigint,
-	lookup?: BlockTimestampLookup,
-): Promise<bigint> {
+	lookup?: BlockClockLookup,
+): Promise<BlockClock> {
 	if (lookup !== undefined) {
 		const resolved = await lookup(blockNumber);
 		if (resolved === null) {
 			throw new Error(
-				`Block ${blockNumber.toString()} timestamp unavailable from RPC`,
+				`Block ${blockNumber.toString()} clock unavailable from RPC`,
 			);
 		}
 		return resolved;
 	}
-	const block = await client.getBlock({ blockNumber });
-	return block.timestamp;
+	return readBlockClock(client, blockNumber);
 }
 
 export async function readDeploymentEvents(
@@ -79,41 +78,43 @@ export async function readDeploymentEvents(
 		toBlock,
 	});
 
-	const blockNumbers = new Set<bigint>([toBlock]);
+	const blockNumbers = new Set([toBlock]);
 	for (const log of rawLogs) {
 		if (log.blockNumber !== null) {
 			blockNumbers.add(log.blockNumber);
 		}
 	}
-	const timestamps = new Map<bigint, bigint>();
-	await Promise.all(
-		Array.from(blockNumbers, async (blockNumber) => {
-			timestamps.set(
-				blockNumber,
-				await resolveRequiredTimestamp(
-					client,
-					blockNumber,
-					options?.resolveBlockTimestamp,
-				),
-			);
-		}),
+	const blockClocks = new Map(
+		await Promise.all(
+			Array.from(
+				blockNumbers,
+				async (blockNumber) =>
+					[
+						blockNumber,
+						await resolveRequiredClock(
+							client,
+							blockNumber,
+							options?.resolveBlockClock,
+						),
+					] as const,
+			),
+		),
 	);
+	const clockOf = (blockNumber: bigint) =>
+		blockClocks.get(blockNumber) as BlockClock;
 
 	const events: DecodedLogEvent[] = [];
 	for (const rawLog of rawLogs) {
 		if (rawLog.blockNumber === null) {
 			continue;
 		}
-		const blockTimestamp = timestamps.get(rawLog.blockNumber) ?? ZERO_BIGINT;
-		const event = decodeRawContractLog(deployment, rawLog, blockTimestamp);
+		const { timestamp } = clockOf(rawLog.blockNumber);
+		const event = decodeRawContractLog(deployment, rawLog, timestamp);
 		if (event !== null) {
 			events.push(event);
 		}
 	}
 	events.sort(compareLogOrder);
 
-	return {
-		events,
-		toBlockTimestamp: timestamps.get(toBlock) ?? ZERO_BIGINT,
-	};
+	return { events, blockClocks };
 }

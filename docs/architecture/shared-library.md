@@ -38,9 +38,12 @@ The browser-safe event projection module lives in `packages/sdk/src/projection` 
 generated ABI types in `@truth-post/sdk/abis`, orders logs deterministically by
 `(blockNumber, logIndex)` with idempotent deduplication, folds events into deployment-scoped
 datasets with exact `bigint` appeal-payout math, recomputes live 1-based queue positions for
-non-mooted queued challenges per claim, and records per-deployment snapshot timestamps. Alongside that pure core, `readDeploymentEvents` provides the bounded `getLogs` and block-timestamp
+non-mooted queued challenges per claim, and records per-deployment snapshot timestamps. Alongside that pure core, `readDeploymentEvents` provides the bounded `getLogs` and block-clock
 RPC reader over a supplied viem client (used by the indexer follower and exported for browser-safe
-callers).
+callers). `readBlockClock` gives the timestamp and the block number contracts read in a block. On
+Arbitrum that is an Ethereum number, so confidence is evaluated against it, once, where a claim is
+read or projected; feeds and claim pages use the evaluated value. RPC reads, logs, heads and lag use
+the chain's own number.
 
 The direct-chain fallback lives in `packages/sdk/src/chain`: given a `DeploymentConfig` and a viem
 public client, it rebuilds pools and claims from contract views and event queries, with no indexer.

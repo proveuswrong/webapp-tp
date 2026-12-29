@@ -8,6 +8,7 @@ import {
 	WAD,
 } from "./constants.ts";
 import { deriveDeploymentId } from "./deployment.ts";
+import { evaluateConfidenceAtBlock } from "./feed.ts";
 import {
 	deriveRoundRewardFloorWei,
 	fraction,
@@ -1190,7 +1191,17 @@ export function createFixtureDataset(): InMemoryDataset {
 		],
 		pools: [pool],
 		budgets: [budget],
-		claims,
+		claims: claims.map((claim) => {
+			const { rawConfidence, lastAccrualBlock } = evaluateConfidenceAtBlock(
+				claim,
+				FIXTURE_CURRENT_BLOCK,
+			);
+			return {
+				...claim,
+				confidenceIntegral: rawConfidence,
+				lastConfidenceAccrualBlock: lastAccrualBlock,
+			};
+		}),
 		evidence,
 		challenges,
 		disputes,

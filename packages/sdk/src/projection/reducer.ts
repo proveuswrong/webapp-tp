@@ -69,6 +69,7 @@ import {
 	reportMeanDenominator,
 	scaledAppealDistance,
 } from "./appeal-math.ts";
+import type { BlockClock } from "./clock.ts";
 
 const ZERO_BIGINT = 0n;
 
@@ -2089,7 +2090,8 @@ function computeLevelAllocations(
 export interface MaterializeOptions {
 	readonly indexerId?: string;
 	readonly asOfBlock: bigint;
-	readonly asOfTimestamp: bigint;
+	/** The clock of block `asOfBlock`. */
+	readonly asOfClock: BlockClock;
 }
 
 export function materializeDeploymentDataset(
@@ -2097,7 +2099,8 @@ export function materializeDeploymentDataset(
 	options: MaterializeOptions,
 ): InMemoryDataset {
 	const deploymentId = state.deployment.deploymentId;
-	const { asOfBlock, asOfTimestamp } = options;
+	const { asOfBlock, asOfClock } = options;
+	const asOfTimestamp = asOfClock.timestamp;
 
 	const pools = Array.from(state.pools.values()).sort((a, b) =>
 		a.poolId < b.poolId ? -1 : a.poolId > b.poolId ? 1 : 0,
@@ -2520,7 +2523,7 @@ export function materializeDeploymentDataset(
 					operationalState: raw.operationalState,
 					confidenceAccrualState,
 				},
-				asOfBlock,
+				asOfClock.contractBlock,
 			);
 
 			const queue = state.queues.get(raw.claimId);
@@ -2684,7 +2687,7 @@ export function materializeDeploymentDataset(
 		manifests: [],
 		receivingAddresses,
 		deploymentTimestamps: {
-			[deploymentId]: options.asOfTimestamp,
+			[deploymentId]: asOfTimestamp,
 		},
 	};
 }

@@ -1,6 +1,7 @@
 import { compareFractions, multiplyFractions, reduceFraction } from "./math.ts";
 import {
 	type Claim,
+	type ConfidenceScoreView,
 	type ExactFraction,
 	FEED_ORDER_LABELS,
 	type FeedItem,
@@ -33,14 +34,15 @@ export type ConfidenceClaimSlice = Pick<
 	| "confidenceAccrualState"
 >;
 
+/** Confidence when contracts read `contractBlock` as the block number, which is not always the chain's own. */
 export function evaluateConfidenceAtBlock(
 	claim: ConfidenceClaimSlice,
-	blockNumber: bigint,
+	contractBlock: bigint,
 ): { readonly rawConfidence: bigint; readonly lastAccrualBlock: bigint } {
 	if (
 		claim.operationalState !== "Live" ||
 		claim.confidenceAccrualState !== "Accruing" ||
-		blockNumber <= claim.lastConfidenceAccrualBlock
+		contractBlock <= claim.lastConfidenceAccrualBlock
 	) {
 		return {
 			rawConfidence: claim.confidenceIntegral,
@@ -50,16 +52,9 @@ export function evaluateConfidenceAtBlock(
 	return {
 		rawConfidence:
 			claim.confidenceIntegral +
-			claim.authorBondWei * (blockNumber - claim.lastConfidenceAccrualBlock),
-		lastAccrualBlock: blockNumber,
+			claim.authorBondWei * (contractBlock - claim.lastConfidenceAccrualBlock),
+		lastAccrualBlock: contractBlock,
 	};
-}
-
-export function computeConfidenceAtBlock(
-	claim: ConfidenceClaimSlice,
-	blockNumber: bigint,
-): bigint {
-	return evaluateConfidenceAtBlock(claim, blockNumber).rawConfidence;
 }
 
 export function isNonTerminalAdjudication(
@@ -150,6 +145,7 @@ export function computeConfidencePercentiles(
 	return percentiles;
 }
 
+/** `claims` as of `asOfBlock`, with their confidence evaluated there. */
 export interface BuildPoolFeedParams {
 	readonly deploymentId: string;
 	readonly poolId: bigint;
@@ -190,7 +186,6 @@ export function computePoolConfidenceCohort(
 	claims: readonly Claim[],
 	deploymentId: string,
 	poolId: bigint,
-	asOfBlock: bigint,
 ): {
 	readonly poolClaims: readonly Claim[];
 	readonly mainEligible: readonly Claim[];
@@ -202,10 +197,24 @@ export function computePoolConfidenceCohort(
 	const mainEligible = poolClaims.filter(isMainFeedEligible);
 	const mainConfidences = mainEligible.map((claim) => ({
 		claimId: claim.claimId,
-		rawConfidence: computeConfidenceAtBlock(claim, asOfBlock),
+		rawConfidence: claim.confidenceIntegral,
 	}));
 	const percentiles = computeConfidencePercentiles(mainConfidences);
 	return { poolClaims, mainEligible, percentiles };
+}
+
+/** The confidence shown on the page of `claim`, given its pool's percentiles. */
+export function confidenceViewOf(
+	claim: Claim,
+	percentiles: ReadonlyMap<bigint, ExactFraction>,
+): ConfidenceScoreView {
+	return {
+		claimId: claim.claimId,
+		confidenceIntegral: claim.confidenceIntegral,
+		lastAccrualBlock: claim.lastConfidenceAccrualBlock,
+		accrualState: claim.confidenceAccrualState,
+		displayPercentile: percentiles.get(claim.claimId) ?? null,
+	};
 }
 
 export function buildPoolFeed(params: BuildPoolFeedParams): FeedResponse {
@@ -214,13 +223,11 @@ export function buildPoolFeed(params: BuildPoolFeedParams): FeedResponse {
 		params.claims,
 		params.deploymentId,
 		params.poolId,
-		params.asOfBlock,
 	);
 
 	let items: FeedItem[];
 	if (params.view === "main") {
 		items = mainEligible.map((claim) => {
-			const rawConfidence = computeConfidenceAtBlock(claim, params.asOfBlock);
 			const confidencePercentile = percentiles.get(claim.claimId) ?? null;
 			const relevanceScore = claim.relevanceScore;
 			const feedScore =
@@ -231,7 +238,7 @@ export function buildPoolFeed(params: BuildPoolFeedParams): FeedResponse {
 					: null;
 			return {
 				claim,
-				rawConfidence,
+				rawConfidence: claim.confidenceIntegral,
 				confidencePercentile,
 				relevanceScore,
 				feedScore,
@@ -249,7 +256,7 @@ export function buildPoolFeed(params: BuildPoolFeedParams): FeedResponse {
 
 		items = poolClaims.filter(predicate).map((claim) => ({
 			claim,
-			rawConfidence: computeConfidenceAtBlock(claim, params.asOfBlock),
+			rawConfidence: claim.confidenceIntegral,
 			confidencePercentile: null,
 			relevanceScore: claim.relevanceScore,
 			feedScore: null,

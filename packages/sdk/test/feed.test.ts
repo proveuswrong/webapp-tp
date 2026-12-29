@@ -4,8 +4,8 @@ import type { Address, Hex } from "viem";
 import {
 	buildPoolFeed,
 	type Claim,
-	computeConfidenceAtBlock,
 	computeConfidencePercentiles,
+	evaluateConfidenceAtBlock,
 	FEED_FILTER_POLICY_VERSION,
 	FEED_RANKING_POLICY_VERSION,
 	type FeedResponse,
@@ -87,6 +87,9 @@ function makeClaim(overrides: Partial<Claim> & { claimId: bigint }): Claim {
 	};
 }
 
+const confidenceAt = (claim: Claim, block: bigint) =>
+	evaluateConfidenceAtBlock(claim, block).rawConfidence;
+
 describe("confidence accumulation (Flow C)", () => {
 	it("accrues linearly while Live and pauses or terminates in other states", () => {
 		const live = makeClaim({
@@ -97,9 +100,9 @@ describe("confidence accumulation (Flow C)", () => {
 			operationalState: "Live",
 			confidenceAccrualState: "Accruing",
 		});
-		assert.equal(computeConfidenceAtBlock(live, 100n), 50n);
-		assert.equal(computeConfidenceAtBlock(live, 115n), 200n);
-		assert.equal(computeConfidenceAtBlock(live, 90n), 50n);
+		assert.equal(confidenceAt(live, 100n), 50n);
+		assert.equal(confidenceAt(live, 115n), 200n);
+		assert.equal(confidenceAt(live, 90n), 50n);
 
 		const paused = makeClaim({
 			claimId: 2n,
@@ -109,7 +112,7 @@ describe("confidence accumulation (Flow C)", () => {
 			operationalState: "Challenged",
 			confidenceAccrualState: "Paused",
 		});
-		assert.equal(computeConfidenceAtBlock(paused, 200n), 50n);
+		assert.equal(confidenceAt(paused, 200n), 50n);
 
 		const withdrawn = makeClaim({
 			claimId: 3n,
@@ -119,7 +122,7 @@ describe("confidence accumulation (Flow C)", () => {
 			operationalState: "Withdrawn",
 			confidenceAccrualState: "Terminated",
 		});
-		assert.equal(computeConfidenceAtBlock(withdrawn, 200n), 75n);
+		assert.equal(confidenceAt(withdrawn, 200n), 75n);
 	});
 });
 
@@ -529,9 +532,19 @@ describe("feed eligibility and ranking (Flow I)", () => {
 			relevanceScore: null,
 			...paused,
 		});
-		const claims = [early, heavier, unassessed];
-		assert.deepEqual(idsOf(feedOf(claims, "main", 101n)), [1n, 2n]);
-		assert.deepEqual(idsOf(feedOf(claims, "main", 1000n)), [2n, 1n]);
+		const rankingAt = (block: bigint) =>
+			idsOf(
+				feedOf(
+					[early, heavier, unassessed].map((claim) => ({
+						...claim,
+						confidenceIntegral: confidenceAt(claim, block),
+					})),
+					"main",
+					block,
+				),
+			);
+		assert.deepEqual(rankingAt(101n), [1n, 2n]);
+		assert.deepEqual(rankingAt(1000n), [2n, 1n]);
 	});
 
 	it("ranks without allocating funds or changing the records it reads", () => {

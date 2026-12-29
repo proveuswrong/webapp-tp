@@ -1,7 +1,5 @@
-import {
-	computePoolConfidenceCohort,
-	evaluateConfidenceAtBlock,
-} from "../feed.ts";
+import { computePoolConfidenceCohort, confidenceViewOf } from "../feed.ts";
+import { readBlockClock } from "../projection/clock.ts";
 import { readDeploymentEvents } from "../projection/events.ts";
 import { projectDeploymentEvents } from "../projection/reducer.ts";
 import type { InMemoryDataset } from "../read-source.ts";
@@ -19,7 +17,7 @@ async function projectDeploymentAt(
 	source: ChainSource,
 	blockNumber: bigint,
 ): Promise<InMemoryDataset> {
-	const [events, { timestamp }] = await Promise.all([
+	const [events, asOfClock] = await Promise.all([
 		collectFromDeployment(source, blockNumber, async (window) => {
 			const { events: batch } = await readDeploymentEvents(
 				source.client,
@@ -29,11 +27,11 @@ async function projectDeploymentAt(
 			);
 			return batch;
 		}),
-		source.client.getBlock({ blockNumber }),
+		readBlockClock(source.client, blockNumber),
 	]);
 	return projectDeploymentEvents(source.config, events, {
 		asOfBlock: blockNumber,
-		asOfTimestamp: timestamp,
+		asOfClock,
 	});
 }
 
@@ -64,11 +62,6 @@ export async function readClaimDetail(
 		projection.claims,
 		claim.deploymentId,
 		poolId,
-		blockNumber,
-	);
-	const { rawConfidence, lastAccrualBlock } = evaluateConfidenceAtBlock(
-		claim,
-		blockNumber,
 	);
 	return {
 		claim,
@@ -78,13 +71,7 @@ export async function readClaimDetail(
 		appealChains: projection.appealChains.filter(
 			(chain) => chain.claimId === claimId,
 		),
-		confidence: {
-			claimId,
-			confidenceIntegral: rawConfidence,
-			lastAccrualBlock,
-			accrualState: claim.confidenceAccrualState,
-			displayPercentile: percentiles.get(claimId) ?? null,
-		},
+		confidence: confidenceViewOf(claim, percentiles),
 		currentBlock: blockNumber,
 	};
 }

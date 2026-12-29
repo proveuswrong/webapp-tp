@@ -15,7 +15,7 @@ import {
 import {
 	buildPoolFeed,
 	computePoolConfidenceCohort,
-	evaluateConfidenceAtBlock,
+	confidenceViewOf,
 	isArchiveEligible,
 } from "./feed.ts";
 import { unixSecondsToIso } from "./math.ts";
@@ -501,11 +501,6 @@ export function createInMemoryReadSource(dataset: InMemoryDataset): ReadSource {
 				dataset.claims,
 				dep,
 				poolId,
-				deploymentHeadBlock,
-			);
-			const { rawConfidence, lastAccrualBlock } = evaluateConfidenceAtBlock(
-				claim,
-				deploymentHeadBlock,
 			);
 
 			return {
@@ -526,13 +521,7 @@ export function createInMemoryReadSource(dataset: InMemoryDataset): ReadSource {
 				appealChains: dataset.appealChains.filter(
 					(ac) => ac.deploymentId === dep && ac.claimId === claimId,
 				),
-				confidence: {
-					claimId: claim.claimId,
-					confidenceIntegral: rawConfidence,
-					lastAccrualBlock,
-					accrualState: claim.confidenceAccrualState,
-					displayPercentile: percentiles.get(claim.claimId) ?? null,
-				},
+				confidence: confidenceViewOf(claim, percentiles),
 				currentBlock: deploymentHeadBlock,
 			};
 		},

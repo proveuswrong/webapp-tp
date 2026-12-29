@@ -12,6 +12,7 @@ import {
 	scoreOriginCode,
 } from "@truth-post/sdk/abis";
 import { resolveDeploymentId } from "../deployment.ts";
+import { readBlockClock } from "../projection/clock.ts";
 import type {
 	Claim,
 	ClaimRevision,
@@ -187,6 +188,7 @@ async function readClaimAt(
 	source: ChainSource,
 	claimId: bigint,
 	blockNumber: bigint,
+	contractBlock: bigint,
 	[stored, queue]: ClaimRecord,
 ): Promise<Claim> {
 	const registry = registryCall(source, blockNumber);
@@ -270,7 +272,7 @@ async function readClaimAt(
 		confidenceIntegral: integral,
 		lastConfidenceAccrualBlock:
 			confidenceAccrualState === "Accruing"
-				? blockNumber
+				? contractBlock
 				: stored.lastConfidenceAccrualBlock,
 		confidenceAccrualState,
 		activeChallengeId: optionalId(queue.activeChallengeId),
@@ -331,7 +333,7 @@ async function readChallengeReason(
 
 /**
  * The claim as of block `at` (default: head), or null when no claim has that id. The confidence
- * integral is evaluated at that block, so `lastConfidenceAccrualBlock` is that block while accruing.
+ * integral is evaluated at that block, so while accruing `lastConfidenceAccrualBlock` is the block number contracts read there.
  */
 export async function readClaim(
 	source: ChainSource,
@@ -345,7 +347,11 @@ export async function readClaim(
 		await registry.count(),
 	);
 	if (id === undefined) return null;
-	return readClaimAt(source, id, blockNumber, await registry.claim(id));
+	const [{ contractBlock }, record] = await Promise.all([
+		readBlockClock(source.client, blockNumber),
+		registry.claim(id),
+	]);
+	return readClaimAt(source, id, blockNumber, contractBlock, record);
 }
 
 /** The claims of `poolId` among the claim ids in `range`, in id order, all read at the same block. */
@@ -358,12 +364,18 @@ export async function readClaimsOfPool(
 	const blockNumber = await blockOrHead(source, at);
 	const registry = registryCall(source, blockNumber);
 	const ids = existingIds(range, await registry.count());
-	const entries = await Promise.all(
-		ids.map(async (id) => ({ id, record: await registry.claim(id) })),
-	);
+	if (ids.length === 0) return [];
+	const [{ contractBlock }, entries] = await Promise.all([
+		readBlockClock(source.client, blockNumber),
+		Promise.all(
+			ids.map(async (id) => ({ id, record: await registry.claim(id) })),
+		),
+	]);
 	return Promise.all(
 		entries
 			.filter(({ record: [stored] }) => stored.poolId === poolId)
-			.map(({ id, record }) => readClaimAt(source, id, blockNumber, record)),
+			.map(({ id, record }) =>
+				readClaimAt(source, id, blockNumber, contractBlock, record),
+			),
 	);
 }

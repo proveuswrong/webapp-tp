@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { claimRegistryAbi, poolRegistryAbi } from "@truth-post/sdk/abis";
-import { parseEther } from "viem";
+import { parseEther, toHex } from "viem";
 import {
 	MAX_CHAIN_PAGE,
 	readClaim,
@@ -23,6 +23,7 @@ const ADJUSTING = 3n;
 const ABSENT = 4n;
 const BOND = parseEther("1");
 const RAISED_BOND = parseEther("2");
+const CONTRACT_BLOCK = 26_736_452n;
 
 describe("direct-chain claim reads", CHAIN_SUITE, () => {
 	let local: LocalChain;
@@ -138,6 +139,27 @@ describe("direct-chain claim reads", CHAIN_SUITE, () => {
 				.rawConfidence,
 			later.confidenceIntegral,
 		);
+	});
+
+	it("dates accrual by the block number contracts read, which Arbitrum headers report apart", async () => {
+		const { client } = local.source;
+		const onArbitrum = {
+			...local.source,
+			client: {
+				...client,
+				getBlock: async (args: never) => ({
+					...(await client.getBlock(args)),
+					l1BlockNumber: toHex(CONTRACT_BLOCK),
+				}),
+			} as unknown as typeof client,
+		};
+		const claim = await readClaim(onArbitrum, AMENDED);
+		assert.equal(claim?.lastConfidenceAccrualBlock, CONTRACT_BLOCK);
+		const [listed] = await readClaimsOfPool(onArbitrum, NEWS_POOL, {
+			fromId: AMENDED,
+			count: 1,
+		});
+		assert.equal(listed?.lastConfidenceAccrualBlock, CONTRACT_BLOCK);
 	});
 
 	it("reports pending bond adjustments and withdrawals only while they exist", async () => {
