@@ -6,6 +6,7 @@ import {
 	prepareFinalizeAmendment,
 	publishedClaimId,
 } from "@truth-post/sdk";
+import { noVerdictTerms } from "../copy/status.ts";
 import { claimPath, PATTERN, poolPath, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
@@ -52,8 +53,6 @@ export function AuthorPage({ query }: { query: URLSearchParams }) {
 
 export const debunkingTerms =
 	"Debunking one proposition closes the whole claim. The challenger receives the bond pinned at challenge opening and the author loses reputation in this pool.";
-export const timeoutTerms =
-	"A timeout is procedural, not a decision on the merits. It debunks by forfeiture only if the challenger alone paid their share. Otherwise the challenge fails and the author earns no reputation reward.";
 
 export function BondRisk({ amount }: { amount?: bigint }) {
 	return (
@@ -66,7 +65,7 @@ export function BondRisk({ amount }: { amount?: bigint }) {
 				</>
 			) : null}{" "}
 			stays locked until withdrawal completes, a decrease returns part of it, or
-			the claim closes. {debunkingTerms} {timeoutTerms}
+			the claim closes. {debunkingTerms} {noVerdictTerms}
 		</p>
 	);
 }

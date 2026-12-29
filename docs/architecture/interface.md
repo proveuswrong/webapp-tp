@@ -52,7 +52,8 @@ Anyone can retry an outstanding payment individually but cannot redirect it. A f
 collects the owner's current balance, which may include later earnings.
 Mock arbitrator
 calls and test-token minting require a development profile, the local chain identifier and
-the corresponding adapter. Ordinary token approval does not require a faucet.
+the corresponding adapter. Ordinary token approval does not require a faucet. Settling a dispute
+the court left undecided past its deadline is open to either party on any court.
 
 The ballot form verifies new and recovered openings against the network, engine and
 curator locally. Commitment and leak hashes use the encoding generated from Solidity’s

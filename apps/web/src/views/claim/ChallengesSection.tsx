@@ -8,7 +8,7 @@ import {
 import { useId } from "react";
 import { CHALLENGE_STATUS_LABEL, DISPUTE_PHASES } from "../../copy/round.ts";
 import { ABSENCE_IS_NOT_ACCURACY } from "../../copy/score.ts";
-import { CHALLENGE_REASON_LABEL } from "../../copy/status.ts";
+import { CHALLENGE_REASON_LABEL, COURT_REFUSAL } from "../../copy/status.ts";
 import { Slot } from "../../shell/actionMount.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
 import {
@@ -34,6 +34,7 @@ const SOURCE_TEXT = {
 	None: "",
 	DDR: " by court ruling",
 	Timeout: " by timeout (procedural, not a merits finding)",
+	Refusal: " without a verdict",
 } as const;
 
 function disputeSteps(dispute: Dispute): TimelineStep[] {
@@ -88,7 +89,9 @@ function DisputeTracker({ dispute }: { dispute: Dispute }) {
 						term: "Ruling",
 						detail: dispute.finalRuling
 							? `${OUTCOME_TEXT[dispute.finalRuling]}${SOURCE_TEXT[dispute.adjudicationSource]}`
-							: "No final ruling yet",
+							: dispute.adjudicationSource === "Refusal"
+								? COURT_REFUSAL
+								: "No final ruling yet",
 					},
 					{
 						term: "Arbitrator",

@@ -483,11 +483,6 @@ describe("feed eligibility and ranking (Flow I)", () => {
 				adjudicationOutcome: "Debunked",
 				adjudicationSource: "DDR",
 			},
-			{
-				operationalState: "Closed",
-				adjudicationOutcome: "Debunked",
-				adjudicationSource: "Timeout",
-			},
 		];
 		const claims = exits.map((exit, index) =>
 			makeClaim({
@@ -499,7 +494,7 @@ describe("feed eligibility and ranking (Flow I)", () => {
 		);
 		assert.deepEqual(idsOf(feedOf(claims, "main")), []);
 		assert.deepEqual(idsOf(feedOf(claims, "pending")), []);
-		assert.deepEqual(idsOf(feedOf(claims, "archive")).sort(), [1n, 2n, 3n]);
+		assert.deepEqual(idsOf(feedOf(claims, "archive")).sort(), [1n, 2n]);
 	});
 
 	it("sets no bond threshold: one wei qualifies with a score, a fortune without one does not", () => {

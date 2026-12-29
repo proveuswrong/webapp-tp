@@ -72,13 +72,6 @@ describe("fixture ReadSource", () => {
 		assert.ok(
 			archive.items.some((i) => i.claim.operationalState === "Withdrawn"),
 		);
-		assert.ok(
-			archive.items.some(
-				(i) =>
-					i.claim.adjudicationOutcome === "Debunked" &&
-					i.claim.adjudicationSource === "Timeout",
-			),
-		);
 		for (const reason of CHALLENGE_REASON_TYPES) {
 			assert.ok(
 				archive.items.some(

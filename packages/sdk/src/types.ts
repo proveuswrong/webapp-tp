@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import { adjudicationSourceNames } from "../generated/abis.ts";
 import {
 	expectAddress,
 	expectArray,
@@ -182,7 +183,7 @@ export const ADJUDICATION_OUTCOMES = [
 ] as const;
 export type AdjudicationOutcome = (typeof ADJUDICATION_OUTCOMES)[number];
 
-export const ADJUDICATION_SOURCES = ["None", "DDR", "Timeout"] as const;
+export const ADJUDICATION_SOURCES = adjudicationSourceNames;
 export type AdjudicationSource = (typeof ADJUDICATION_SOURCES)[number];
 
 export const CONFIDENCE_ACCRUAL_STATES = [

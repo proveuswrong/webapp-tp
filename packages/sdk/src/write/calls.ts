@@ -235,17 +235,6 @@ export const prepareExecuteRuling = ({
 	externalDisputeId,
 }: Dispute) =>
 	call(deployment, "arbitrator", "executeRuling", [externalDisputeId]);
-export const prepareSetPaidShares = ({
-	deployment,
-	externalDisputeId,
-	authorMet,
-	challengerMet,
-}: Dispute & { authorMet: boolean; challengerMet: boolean }) =>
-	call(deployment, "arbitrator", "setPaidShares", [
-		externalDisputeId,
-		authorMet,
-		challengerMet,
-	]);
 export const prepareAppeal = ({ deployment, externalDisputeId }: Dispute) =>
 	call(deployment, "arbitrator", "appeal", [externalDisputeId, "0x"]);
 export const prepareMint = ({

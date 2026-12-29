@@ -15,6 +15,7 @@ import {
 	SECONDS_PER_HOUR,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import { noVerdictTerms } from "../copy/status.ts";
 import { formatDuration } from "../format/time.ts";
 import { type SlotProps, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
@@ -27,7 +28,7 @@ import {
 	Time,
 } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
-import { debunkingTerms, timeoutTerms } from "./Author.tsx";
+import { debunkingTerms } from "./Author.tsx";
 import { EvidenceFields, singleEvidence, Text } from "./Fields.tsx";
 import { expectedPosition, filing } from "./filing.ts";
 import { fieldNames, problem, value } from "./input.ts";
@@ -106,11 +107,11 @@ export function EvidenceAction({
 	);
 }
 
-function TimeoutRefund({ stake }: { stake: bigint }) {
+function NoVerdictRefund({ stake }: { stake: bigint }) {
 	return (
 		<p>
-			A timeout returns the challenger’s full counter-stake of{" "}
-			<EthAmount wei={stake} /> but not the tax or arbitration fee.
+			Without a verdict the challenger’s full counter-stake of{" "}
+			<EthAmount wei={stake} /> returns, but not the tax or arbitration fee.
 		</p>
 	);
 }
@@ -156,7 +157,7 @@ function Price({
 				challenge fails on the merits, <EthAmount wei={price.authorShare} />{" "}
 				goes to the author, <EthAmount wei={price.poolShare} /> to the pool.
 			</p>
-			<TimeoutRefund stake={price.counterStakeWei} />
+			<NoVerdictRefund stake={price.counterStakeWei} />
 		</>
 	);
 }
@@ -495,36 +496,24 @@ export function ChallengeActions(props: SlotProps["challenge.actions"]) {
 			/>
 			<p>
 				Either party may resolve a timeout from <Time seconds={deadline} />.{" "}
-				{timeoutTerms}
+				{noVerdictTerms}
 			</p>
-			{now !== undefined &&
-				now >= deadline &&
-				party &&
-				(simulated ? (
-					<Action
-						label="Resolve timeout"
-						build={({ deployment }) => ({
-							call: prepareResolveTimeout({ deployment, challengeId }),
-							review: (
-								<>
-									<p>
-										Simulation only: the payment obligations are not specified.{" "}
-										{timeoutTerms} {debunkingTerms} Bond at stake:{" "}
-										<EthAmount wei={challenge.bondAtChallengeOpenWei} />.
-									</p>
-									<TimeoutRefund stake={challenge.counterStakeWei} />
-								</>
-							),
-							result:
-								"The timeout outcome was recorded separately from a merits ruling.",
-						})}
-					/>
-				) : (
-					<p>
-						Timeout unavailable. Party payment obligations have not been
-						specified for this arbitrator.
-					</p>
-				))}
+			{now !== undefined && now >= deadline && party && (
+				<Action
+					label="Resolve timeout"
+					build={({ deployment }) => ({
+						call: prepareResolveTimeout({ deployment, challengeId }),
+						review: (
+							<>
+								<p>{noVerdictTerms}</p>
+								<NoVerdictRefund stake={challenge.counterStakeWei} />
+							</>
+						),
+						result:
+							"The timeout outcome was recorded separately from a merits ruling.",
+					})}
+				/>
+			)}
 			{simulated && (
 				<Simulation
 					dispute={dispute}

@@ -5,7 +5,6 @@ import {
 	prepareAppeal,
 	prepareExecuteRuling,
 	prepareGiveRuling,
-	prepareSetPaidShares,
 } from "@truth-post/sdk";
 import type { ReactNode } from "react";
 import { Field, Notice } from "../ui/index.ts";
@@ -14,7 +13,7 @@ import { Input } from "./Fields.tsx";
 import { fieldNames, value } from "./input.ts";
 import { Action, useActions } from "./Transaction.tsx";
 
-const formNames = fieldNames("ruling", "window", "authorMet", "challengerMet");
+const formNames = fieldNames("ruling", "window");
 
 export function Simulation({
 	dispute,
@@ -150,10 +149,7 @@ export function Simulation({
 							review: (
 								<>
 									{review}
-									<p>
-										Apply the mock verdict. Refusal leaves resolution to
-										timeout.
-									</p>
+									<p>Apply the mock ruling.</p>
 									{reviewPrice()}
 								</>
 							),
@@ -161,47 +157,6 @@ export function Simulation({
 								"Mock ruling delivered. Check the challenge for the recorded outcome.",
 						})}
 					/>
-				)}
-				{phase !== "Finalized" && (
-					<details>
-						<summary>Simulate timeout payment obligations</summary>
-						<Action
-							label="Set simulated payments"
-							build={({ deployment, data }) => {
-								const authorMet = data.has(formNames.authorMet);
-								const challengerMet = data.has(formNames.challengerMet);
-								return {
-									call: prepareSetPaidShares({
-										deployment,
-										externalDisputeId,
-										authorMet,
-										challengerMet,
-									}),
-									review: (
-										<>
-											{review}
-											<p>
-												Set test obligations: author{" "}
-												{authorMet ? "paid" : "unpaid"}, challenger{" "}
-												{challengerMet ? "paid" : "unpaid"}. This changes
-												timeout resolution without transferring funds.
-											</p>
-										</>
-									),
-									result: "Simulated payment flags set.",
-								};
-							}}
-						>
-							<label>
-								<input type="checkbox" name={formNames.authorMet} /> Author
-								obligation met
-							</label>
-							<label>
-								<input type="checkbox" name={formNames.challengerMet} />{" "}
-								Challenger obligation met
-							</label>
-						</Action>
-					</details>
 				)}
 			</div>
 		</Notice>

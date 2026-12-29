@@ -56,8 +56,7 @@ BP-0728-c,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::after an
 BP-0728-g,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx,e2e/reading.spec.ts::a new revision does not inherit the previous revision's score
 BP-0728-h,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
 BP-0751-b,,scripts/seed/index.ts::verify
-BP-0753-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
-BP-0753-b,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable; a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
+BP-0753-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked and withdrawn claims as records, unranked"
 BP-0783-a,apps/web/src/actions/Rounds.tsx,e2e/curation.spec.ts::a round without quorum is cancelled and returns only the revealers' locks
 BP-0815-a,apps/web/src/actions/poolDraft.ts,apps/web/src/actions/poolDraft.test.ts::an edited pool binds all three policies and preserves integer amounts while flagging a policy clock mismatch
 BP-0821-a,apps/web/src/actions/Pools.tsx; apps/web/src/actions/Panels.tsx,"e2e/disclosure.spec.ts::rules and pool forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block posting"
@@ -92,12 +91,11 @@ BP-1088-b,apps/web/src/views/HealthPages.tsx,"e2e/disclosure.spec.ts::the pool d
 BP-1107-b,apps/web/src/actions/documents.ts,apps/web/src/actions/documents.test.ts::amendments preserve the preceding manifest and outcome and reject a detached history
 BP-1107-d,,scripts/seed/rounds.ts::verifyRounds
 BP-1107-e,,scripts/seed/rounds.ts::verifyRounds
-BP-1110-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
+BP-1110-a,apps/web/src/views/FeedPage.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"e2e/reading.spec.ts::the archive keeps debunked and withdrawn claims as records, unranked"
 BP-1121-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects
 BP-1122-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::under dispute lists the disputed claim without ranking it
-BP-1123-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
+BP-1123-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked and withdrawn claims as records, unranked"
 BP-1135-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable"
-BP-1136-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable; a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 BP-1138-a,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
 BP-1142-a,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::reading by keyboard keeps landmarks and fits phone and desktop screens; e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score
 BP-1142-c,apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/disclosure.spec.ts::the main feed names the order it uses before and after the reader changes it
@@ -121,7 +119,6 @@ BP-1301-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Author.tsx; apps
 BP-1301-b,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
 BP-1301-c,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,"e2e/disclosure.spec.ts::without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking"
 BP-1322-d,apps/web/src/shell/ShellContext.tsx,
-BP-1366-a,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 BP-1381-a,apps/web/src/actions/Fields.tsx; apps/web/src/actions/Pools.tsx; apps/web/src/actions/Curator.tsx,e2e/deployment.spec.ts::action forms read pool rules and assignments from the deployment used to sign
 BP-1383-a,apps/web/src/views/DirectoryPage.tsx,e2e/disclosure.spec.ts::the directory lists every pool and points from a deprecated one to its successor
 BP-1383-b,apps/web/src/shell/Layout.tsx; apps/web/src/views/HealthPages.tsx,e2e/disclosure.spec.ts::a deprecated deployment is labeled and keeps its records readable
@@ -143,13 +140,12 @@ FP-0533-b,apps/web/src/copy/status.ts,e2e/reading.spec.ts::each adjudication rec
 FP-0535-b,apps/web/src/views/FeedPage.tsx,
 USER-0001-a,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects
 USER-0001-b,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::under dispute lists the disputed claim without ranking it
-USER-0001-c,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked, forfeited and withdrawn claims as records, unranked"
+USER-0001-c,apps/web/src/App.tsx; apps/web/src/routes.ts; apps/web/src/views/FeedPage.tsx,"e2e/reading.spec.ts::the archive keeps debunked and withdrawn claims as records, unranked"
 USER-0005-a,apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/useRead.ts,e2e/smoke.spec.ts::Main Feed renders seeded claims without a wallet and synthetic wallet fixture connects and disconnects; e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly; e2e/reading.spec.ts::each adjudication record reads as its own status
 USER-0006-a,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
 USER-0010-a,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::an unchallenged claim says that absence of challenge is not evidence the claim is true
-USER-0010-b,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::a failed challenge resolved by timeout is distinguished from a failed challenge on the merits
+USER-0010-b,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::a challenge that failed by timeout or refusal is distinguished from one that failed on the merits
 USER-0010-c,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a merits debunking names the winning reason, including NonFalsifiable"
-USER-0010-d,apps/web/src/copy/status.ts,"apps/web/src/copy/status.test.ts::a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding"
 USER-0010-e,apps/web/src/ui/Score.tsx,e2e/reading.spec.ts::the main feed ranks by adopted relevance and prints an exact zero as a score; a new revision does not inherit the previous revision's score; a historical record without an assessment says none will come and prints no unset time as a date
 USER-0010-f,apps/web/src/copy/status.ts; apps/web/src/views/claim/RecordSections.tsx,e2e/reading.spec.ts::each adjudication record reads as its own status
 USER-0011-a,apps/web/src/shell/ShellContext.tsx; apps/web/src/data/sources.ts; apps/web/src/shell/DataSources.tsx,e2e/faults.spec.ts::stale indexer: content is labelled stale

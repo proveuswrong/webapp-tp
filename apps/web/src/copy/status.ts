@@ -24,15 +24,14 @@ export const CHALLENGE_REASON_EXPLANATION: Readonly<
 		"the claim fails the semantic requirements of the pool's claim template",
 };
 
+const NO_MERITS_FINDING = "This is not a finding on the merits.";
+
+export const noVerdictTerms = `If the court refuses to decide, ties or misses its deadline, the challenge fails, the author keeps the bond and earns no reputation. ${NO_MERITS_FINDING}`;
+
+export const COURT_REFUSAL =
+	"The external court refused to decide or its vote was tied";
+
 function debunkedStatus(claim: Claim): StatusPhrase {
-	if (claim.adjudicationSource === "Timeout") {
-		return {
-			label: "Debunked by forfeiture",
-			tone: "negative",
-			explanation:
-				"The author did not respond: the external court did not rule before the timeout and only the challenger had paid its share, so the protocol treats this as forfeiture. It is a procedural outcome, not a finding on the merits, with the same economic consequences as a debunking on the merits.",
-		};
-	}
 	const reason = claim.winningChallengeReason;
 	const ground = reason
 		? `, finding that ${CHALLENGE_REASON_EXPLANATION[reason]}`
@@ -52,8 +51,17 @@ function liveStatus(claim: Claim): StatusPhrase {
 		return {
 			label: "Challenge failed by timeout",
 			tone: "info",
-			explanation:
-				"The external court did not rule before the timeout, so the challenge was resolved procedurally as failed. This is not a finding on the merits.",
+			explanation: `The external court did not rule before the timeout, so the challenge was resolved procedurally as failed. ${NO_MERITS_FINDING}`,
+		};
+	}
+	if (
+		claim.adjudicationOutcome === "ChallengeFailed" &&
+		claim.adjudicationSource === "Refusal"
+	) {
+		return {
+			label: "Challenge failed without a verdict",
+			tone: "info",
+			explanation: `${COURT_REFUSAL}, so the challenge failed. ${NO_MERITS_FINDING}`,
 		};
 	}
 	if (claim.adjudicationOutcome === "ChallengeFailed") {

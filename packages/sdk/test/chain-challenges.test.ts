@@ -27,6 +27,7 @@ const BOND = parseEther("1");
 const FIRST_CHALLENGE = 1n;
 const SECOND_CHALLENGE = 2n;
 const SETTLED_CHALLENGE = 3n;
+const REFUSED_CHALLENGE = 4n;
 const FINAL_RULING = "ChallengeFailed";
 const NO_APPEAL_WINDOW = 0n;
 const ONE_AHEAD = 1;
@@ -44,6 +45,7 @@ describe(
 		let protocol: Protocol;
 		let challenged: bigint;
 		let settled: bigint;
+		let refused: bigint;
 		let beforeChallenges: bigint;
 		let inEvidencePhase: bigint;
 		let firstChallenger: Address;
@@ -112,21 +114,25 @@ describe(
 			await send(prepareAdvancePhase({ deployment, externalDisputeId }));
 			settled = await protocol.publish("settled", BOND);
 			await challenge(settled, firstChallenger, "settled");
-			const ruled = {
-				deployment,
-				externalDisputeId: (await protocol.read.dispute(SETTLED_CHALLENGE))
-					.externalDisputeId,
-			};
-			await send(prepareAdvancePhase(ruled));
-			await send(prepareAdvancePhase(ruled));
-			await send(
-				prepareGiveRuling({
-					...ruled,
-					ruling: FINAL_RULING,
-					appealWindowSeconds: NO_APPEAL_WINDOW,
-				}),
-			);
-			await send(prepareExecuteRuling(ruled));
+			refused = await protocol.publish("refused", BOND);
+			await challenge(refused, firstChallenger, "refused");
+			for (const [challengeId, ruling] of [
+				[SETTLED_CHALLENGE, FINAL_RULING],
+				[REFUSED_CHALLENGE, "Refusal"],
+			] as const) {
+				const { externalDisputeId } = await protocol.read.dispute(challengeId);
+				const ruled = { deployment, externalDisputeId };
+				await send(prepareAdvancePhase(ruled));
+				await send(prepareAdvancePhase(ruled));
+				await send(
+					prepareGiveRuling({
+						...ruled,
+						ruling,
+						appealWindowSeconds: NO_APPEAL_WINDOW,
+					}),
+				);
+				await send(prepareExecuteRuling(ruled));
+			}
 		});
 
 		after(() => local.stop());
@@ -238,6 +244,21 @@ describe(
 					d.adjudicationSource,
 				]),
 				[[SETTLED_CHALLENGE, "Finalized", FINAL_RULING, "DDR"]],
+			);
+		});
+
+		it("reports a refused challenge as failed, with no ruling on the dispute", async () => {
+			const { challenges, disputes } = await readClaimAdjudication(
+				local.source,
+				refused,
+			);
+			assert.deepEqual(
+				challenges.map((c) => [c.challengeId, c.status, c.outcome, c.source]),
+				[[REFUSED_CHALLENGE, "Finalized", "ChallengeFailed", "Refusal"]],
+			);
+			assert.deepEqual(
+				disputes.map((d) => [d.phase, d.finalRuling, d.adjudicationSource]),
+				[["Finalized", null, "Refusal"]],
 			);
 		});
 

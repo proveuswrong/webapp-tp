@@ -70,8 +70,9 @@ const deployer = getSyntheticAccount("deployer").address;
 const authorOf = (key: State) => getSyntheticAccount(stories[key][0]).address;
 const localReceiptPollMs = 10;
 const deployedPoolCount = 1n;
-const poolFor = (key: State) =>
-	key === "budgetPaused" ? civic : DEFAULT_NEWS_POOL_SLUG;
+const unfundedPoolStories: readonly State[] = ["budgetPaused", "timeout"];
+export const poolFor = (key: State) =>
+	unfundedPoolStories.includes(key) ? civic : DEFAULT_NEWS_POOL_SLUG;
 const pausedPoolId = (poolIds: Record<PoolSlug, string>) =>
 	BigInt(poolIds[poolFor("budgetPaused")]);
 export type SeedManifest = AssessmentIds & {
@@ -151,7 +152,7 @@ async function verify(read: Reads, manifest: SeedManifest, chainTime?: bigint) {
 	for (const key of [...merits, "timeout"] as const) {
 		const [c] = await claim(key);
 		const ch = await read.challenge(BigInt(challengeIds[key]));
-		const outcome = key === "timeout" ? "Debunked" : decisions[key];
+		const outcome = key === "timeout" ? "ChallengeFailed" : decisions[key];
 		assert.equal(ch.claimId, BigInt(claimIds[key]));
 		assert.equal(ch.status, challengeStatusCode.Finalized);
 		assert.equal(ch.reasonType, reasonTypeCode[reasonFor(key)]);
@@ -381,15 +382,6 @@ export async function seedScenario({
 	);
 	await publish("timeout");
 	const timeout = await file("timeout");
-	const { externalDisputeId } = await read.dispute(timeout);
-	await send(
-		sdk.prepareSetPaidShares({
-			deployment,
-			externalDisputeId,
-			authorMet: false,
-			challengerMet: true,
-		}),
-	);
 	await until(
 		(await read.challenge(timeout)).activatedAt +
 			config.challenge.ddrTimeoutSeconds,

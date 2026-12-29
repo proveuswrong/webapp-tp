@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import type { SeedManifest } from "@truth-post/stack/seed";
+import { poolFor, type SeedManifest } from "@truth-post/stack/seed";
 import { expect, test } from "./fixtures.ts";
 
 const NEWS_POOL = "truth-post-news";
@@ -10,9 +10,12 @@ const UNIX_EPOCH_YEAR = "1970";
 
 type Story = keyof SeedManifest["claimIds"];
 
-const poolPath = (seed: SeedManifest) => `/pools/${seed.poolIds[NEWS_POOL]}`;
+type Pool = keyof SeedManifest["poolIds"];
+
+const poolPath = (seed: SeedManifest, pool: Pool = NEWS_POOL) =>
+	`/pools/${seed.poolIds[pool]}`;
 const claimPath = (seed: SeedManifest, story: Story) =>
-	`${poolPath(seed)}/claims/${seed.claimIds[story]}`;
+	`${poolPath(seed, poolFor(story))}/claims/${seed.claimIds[story]}`;
 
 const feed = (page: Page, name: string) => page.getByRole("list", { name });
 
@@ -97,18 +100,13 @@ test("under dispute lists the disputed claim without ranking it", async ({
 	);
 });
 
-test("the archive keeps debunked, forfeited and withdrawn claims as records, unranked", async ({
+test("the archive keeps debunked and withdrawn claims as records, unranked", async ({
 	page,
 	seed,
 }) => {
 	await page.goto(`${poolPath(seed)}/archive`);
 	const archive = feed(page, "Archive");
-	for (const story of [
-		"debunked",
-		"nonFalsifiable",
-		"timeout",
-		"withdrawn",
-	] as const) {
+	for (const story of ["debunked", "nonFalsifiable", "withdrawn"] as const) {
 		await expect(entry(archive, seed, story)).toHaveCount(1);
 	}
 	await expect(entry(archive, seed, "frontPage")).toHaveCount(0);
@@ -162,7 +160,7 @@ test("each adjudication record reads as its own status", async ({
 			"Debunked on the merits",
 			/The external court upheld a challenge/,
 		],
-		["timeout", "Debunked by forfeiture", /not a finding on the merits/],
+		["timeout", "Challenge failed by timeout", /not a finding on the merits/],
 		["withdrawn", "Withdrawn", /historical record/],
 	];
 	for (const [story, label, explanation] of expected) {

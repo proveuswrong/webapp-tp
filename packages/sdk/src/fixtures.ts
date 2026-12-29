@@ -349,12 +349,11 @@ function makeDebunkedClaim(
 	claimId: bigint,
 	challengeId: bigint,
 	reason: ChallengeReasonType,
-	source: "DDR" | "Timeout",
 ): Claim {
 	return makeBaseClaim(pool, claimId, AUTHOR_B, TENTH_ETH, 400n, {
 		operationalState: "Closed",
 		adjudicationOutcome: DEBUNKED_OUTCOME,
-		adjudicationSource: source,
+		adjudicationSource: "DDR",
 		lastResolvedAdjudicationOutcome: DEBUNKED_OUTCOME,
 		lastResolvedChallengeId: challengeId,
 		lastResolvedRevision: INITIAL_REVISION,
@@ -541,48 +540,25 @@ export function createFixtureDataset(): InMemoryDataset {
 		confidenceAccrualState: "Terminated",
 		updatedAtBlock: 440n,
 	});
-	const claimDebunkedFacts = makeDebunkedClaim(
-		pool,
-		10n,
-		4n,
-		"Debunking",
-		"DDR",
-	);
+	const claimDebunkedFacts = makeDebunkedClaim(pool, 10n, 4n, "Debunking");
 	const claimDebunkedNonFalsifiable = makeDebunkedClaim(
 		pool,
 		11n,
 		5n,
 		"NonFalsifiable",
-		"DDR",
 	);
-	const claimDebunkedScope = makeDebunkedClaim(
-		pool,
-		12n,
-		6n,
-		"ScopeViolation",
-		"DDR",
-	);
+	const claimDebunkedScope = makeDebunkedClaim(pool, 12n, 6n, "ScopeViolation");
 	const claimDebunkedTemplate = makeDebunkedClaim(
 		pool,
 		13n,
 		7n,
 		"TemplateViolation",
-		"DDR",
 	);
-	const claimDebunkedTimeout = makeDebunkedClaim(
-		pool,
-		14n,
-		8n,
-		"Debunking",
-		"Timeout",
-	);
-
 	const debunkedClaims: readonly Claim[] = [
 		claimDebunkedFacts,
 		claimDebunkedNonFalsifiable,
 		claimDebunkedScope,
 		claimDebunkedTemplate,
-		claimDebunkedTimeout,
 	];
 
 	const claims: readonly Claim[] = [

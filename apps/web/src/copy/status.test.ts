@@ -59,19 +59,7 @@ test("a merits debunking names the winning reason, including NonFalsifiable", ()
 	assert.match(status.explanation, /does not state a falsifiable proposition/);
 });
 
-test("a timeout debunking reads as forfeiture by an unresponsive author, not a merits finding", () => {
-	const status = claimStatus(
-		debunked({
-			adjudicationSource: "Timeout",
-			winningChallengeReason: "Debunking",
-		}),
-	);
-	assert.equal(status.label, "Debunked by forfeiture");
-	assert.match(status.explanation, /author did not respond/);
-	assert.match(status.explanation, /not a finding on the merits/);
-});
-
-test("a failed challenge resolved by timeout is distinguished from a failed challenge on the merits", () => {
+test("a challenge that failed by timeout or refusal is distinguished from one that failed on the merits", () => {
 	const failed = {
 		...liveUnchallenged,
 		adjudicationOutcome: "ChallengeFailed" as const,
@@ -84,6 +72,9 @@ test("a failed challenge resolved by timeout is distinguished from a failed chal
 		claimStatus({ ...failed, adjudicationSource: "Timeout" }).label,
 		"Challenge failed by timeout",
 	);
+	const refused = claimStatus({ ...failed, adjudicationSource: "Refusal" });
+	assert.equal(refused.label, "Challenge failed without a verdict");
+	assert.match(refused.explanation, /not a finding on the merits/);
 });
 
 test("an unchallenged claim says that absence of challenge is not evidence the claim is true", () => {
