@@ -67,6 +67,7 @@ export const DEV_PATHS = {
 	deployLock: `${DEV_ROOT}/.forge-deploy.lock`,
 	runtimeConfig: `${DEV_ROOT}/runtime-config.json`,
 	seed: `${DEV_ROOT}/seed.json`,
+	existing: `${DEV_ROOT}/existing`,
 	stateDir: `${DEV_ROOT}/stack-state`,
 	logsDir: `${DEV_ROOT}/logs`,
 	gatewaysDir: DEV_GATEWAYS_DIR,
@@ -93,12 +94,14 @@ export const FIXTURE_PATHS = {
 	root: FIXTURES_ROOT,
 	policyRefs: `${FIXTURES_ROOT}/policy-refs.json`,
 	poolsDir: `${FIXTURES_ROOT}/pools`,
+	testNetworkDir: `${FIXTURES_ROOT}/test-network`,
 	newsProfiles: `${FIXTURES_ROOT}/news-profiles.json`,
 } as const;
 
 export interface ContractsFixturePaths {
 	readonly rootDir: string;
 	readonly poolsDir: string;
+	readonly testNetworkDir: string;
 	readonly policyRefs: string;
 	readonly newsProfiles: string;
 }
@@ -129,6 +132,7 @@ export function resolveContractsFixtures(
 	return {
 		rootDir: path.join(contractsRepoRoot, FIXTURE_PATHS.root),
 		poolsDir: path.join(contractsRepoRoot, FIXTURE_PATHS.poolsDir),
+		testNetworkDir: path.join(contractsRepoRoot, FIXTURE_PATHS.testNetworkDir),
 		policyRefs: path.join(contractsRepoRoot, FIXTURE_PATHS.policyRefs),
 		newsProfiles: path.join(contractsRepoRoot, FIXTURE_PATHS.newsProfiles),
 	};

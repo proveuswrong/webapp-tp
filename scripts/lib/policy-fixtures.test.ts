@@ -14,6 +14,8 @@ import {
 	buildPolicyRefsFromBundle,
 	DEFAULT_NEWS_POOL_SLUG,
 	loadPoolPolicyBundle,
+	loadTestNetworkDocuments,
+	POLICY_FILENAMES,
 	POOL_SLUGS,
 	poolDirectory,
 	poolPolicyFilePath,
@@ -130,6 +132,48 @@ describe("policy-fixtures", () => {
 					() => verifyPolicyFixtures(tmpContractsDir),
 					/digest mismatch/i,
 				);
+			} finally {
+				await fs.rm(tmpDir, { recursive: true, force: true });
+			}
+		},
+	);
+
+	it(
+		"refuses test network documents that differ from the pinned references",
+		CONTRACTS_TEST_OPTIONS,
+		async () => {
+			const { contractsDir } = requireCheckoutDirs(
+				REPO_ROOT,
+				CONTRACTS_CHECKOUT_KEYS,
+			);
+			const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "tp-testnet-"));
+			try {
+				const synthetic = (await verifyPolicyFixtures(contractsDir)).flatMap(
+					({ documents }) => documents,
+				);
+				const copyDir = path.join(tmpDir, "contracts");
+				await fs.mkdir(copyDir);
+				const { testNetworkDir } = resolveContractsFixtures(copyDir);
+				for (const file of [
+					POLICY_FILENAMES.poolPackage,
+					POLICY_FILENAMES.relevancePolicy,
+				]) {
+					await fs.cp(
+						resolveContractsFixtures(contractsDir).testNetworkDir,
+						testNetworkDir,
+						{ recursive: true },
+					);
+					assert.ok(
+						(await loadTestNetworkDocuments(copyDir, synthetic)).length > 0,
+					);
+					const target = path.join(testNetworkDir, "fast", file);
+					const document = JSON.parse(await fs.readFile(target, "utf8"));
+					await writeJsonAtomic(target, { ...document, tampered: true });
+					const load = () => loadTestNetworkDocuments(copyDir, synthetic);
+					await assert.rejects(load, /fast/);
+					await fs.rm(target);
+					await assert.rejects(load, /fast/);
+				}
 			} finally {
 				await fs.rm(tmpDir, { recursive: true, force: true });
 			}

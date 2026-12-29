@@ -58,6 +58,7 @@ against its identifier before use, from any gateway.
 
 `scripts` starts the local chain, deploys the contracts, runs two independent gateways, two
 independent indexers and the interface, and seeds the synthetic scenario in `fixtures/scenario`.
+Pointed at a deployment on another chain, it starts only the gateways, indexers and interface.
 It is the only part that knows local ports and paths.
 
 ## Decisions

@@ -17,8 +17,10 @@ import {
 	type HandledSignal,
 	type ProcessSupervisor,
 } from "./process-manager.ts";
+import { getChainId } from "./rpc.ts";
 import {
 	type DeploymentRecord,
+	readDeploymentRecord,
 	writeRuntimeConfigFromDeployment,
 } from "./runtime-config.ts";
 import {
@@ -44,8 +46,19 @@ export const DEFAULT_LOCAL_STACK_OPTIONS: LocalStackToggleOptions = {
 	startWeb: true,
 };
 
+/** A deployment on a chain this stack does not run, such as a public test network. */
+export interface ExistingDeployment {
+	readonly deploymentPath: string;
+	readonly rpcUrl: string;
+}
+
+/** Public endpoints limit how often one address may ask. */
+const EXISTING_CHAIN_POLL_INTERVAL_MS = 3_000;
+
 export interface StartLocalStackOptions
 	extends Partial<LocalStackToggleOptions> {
+	/** Read this deployment instead of starting a chain, deploying and seeding. */
+	readonly existing?: ExistingDeployment;
 	readonly repoRoot?: string;
 	readonly ports?: StackPorts;
 	readonly host?: string;
@@ -76,6 +89,22 @@ export interface LocalStackHandle {
 	stop(): Promise<void>;
 }
 
+async function readExistingDeployment({
+	deploymentPath,
+	rpcUrl,
+}: ExistingDeployment) {
+	const [deployment, chainId] = await Promise.all([
+		readDeploymentRecord(deploymentPath),
+		getChainId(rpcUrl),
+	]);
+	if (chainId !== deployment.chainId) {
+		throw new Error(
+			`The deployment is on chain ${deployment.chainId}, but the endpoint serves chain ${chainId}.`,
+		);
+	}
+	return { deployment, deploymentPath };
+}
+
 /**
  * Starts the local Truth Post stack in dependency order and checks every
  * required port before spawning children. If any startup step fails, teardown
@@ -88,17 +117,44 @@ export async function startLocalStack(
 	const repoRoot = options.repoRoot ?? resolveRepoRoot();
 	const host = options.host ?? STACK_HOST;
 	const ports = options.ports ?? resolveStackPorts(process.env);
-	const urls = resolveStackUrls(ports, host);
-	const stateDir = options.stateDir ?? path.join(repoRoot, DEV_PATHS.stateDir);
-	const logsDir = options.logsDir ?? path.join(repoRoot, DEV_PATHS.logsDir);
+	const { existing } = options;
+	const localUrls = resolveStackUrls(ports, host);
+	const urls = existing ? { ...localUrls, rpc: existing.rpcUrl } : localUrls;
+	const devPath = (relative: string) =>
+		existing
+			? path.join(
+					repoRoot,
+					DEV_PATHS.existing,
+					path.relative(DEV_PATHS.root, relative),
+				)
+			: path.join(repoRoot, relative);
+	const stateDir = options.stateDir ?? devPath(DEV_PATHS.stateDir);
+	const logsDir = options.logsDir ?? devPath(DEV_PATHS.logsDir);
 	const runtimeConfigPath =
-		options.runtimeConfigPath ?? path.join(repoRoot, DEV_PATHS.runtimeConfig);
+		options.runtimeConfigPath ?? devPath(DEV_PATHS.runtimeConfig);
+	const gatewayStores =
+		options.gatewayStores ??
+		(existing
+			? ([
+					devPath(DEV_PATHS.gatewayPrimaryStore),
+					devPath(DEV_PATHS.gatewaySecondaryStore),
+				] as const)
+			: undefined);
+	const indexerDataDirs =
+		options.indexerDataDirs ??
+		(existing
+			? ([
+					devPath(DEV_PATHS.indexerPrimaryStore),
+					devPath(DEV_PATHS.indexerSecondaryStore),
+				] as const)
+			: undefined);
 	const resolvedDeploymentPath =
 		options.deploymentPath ??
 		(options.deploymentFile === undefined && options.stateDir !== undefined
 			? path.join(stateDir, path.basename(DEV_PATHS.deployment))
 			: undefined);
-	const shouldSeed = options.seed ?? DEFAULT_LOCAL_STACK_OPTIONS.seed;
+	const shouldSeed =
+		!existing && (options.seed ?? DEFAULT_LOCAL_STACK_OPTIONS.seed);
 	const shouldStartIndexers =
 		options.startIndexers ?? DEFAULT_LOCAL_STACK_OPTIONS.startIndexers;
 	const shouldStartWeb =
@@ -119,10 +175,12 @@ export async function startLocalStack(
 
 	const requiredPorts: Array<{ readonly name: string; readonly port: number }> =
 		[
-			{ name: SERVICE_NAMES.chain, port: ports.chain },
 			{ name: SERVICE_NAMES.gatewayPrimary, port: ports.gatewayPrimary },
 			{ name: SERVICE_NAMES.gatewaySecondary, port: ports.gatewaySecondary },
 		];
+	if (!existing) {
+		requiredPorts.push({ name: SERVICE_NAMES.chain, port: ports.chain });
+	}
 	if (shouldStartIndexers) {
 		requiredPorts.push(
 			{ name: SERVICE_NAMES.indexerPrimary, port: ports.indexerPrimary },
@@ -145,25 +203,29 @@ export async function startLocalStack(
 			: {};
 
 	try {
-		await startAnvilChain({
-			supervisor,
-			port: ports.chain,
-			host,
-			...readyTimeoutOption,
-		});
-
-		const { deployment, deploymentPath } = await deployProtocol({
-			repoRoot,
-			rpcUrl: urls.rpc,
-			contractsDir,
-			...(options.profile !== undefined ? { profile: options.profile } : {}),
-			...(options.deploymentFile !== undefined
-				? { deploymentFile: options.deploymentFile }
-				: {}),
-			...(resolvedDeploymentPath !== undefined
-				? { deploymentPath: resolvedDeploymentPath }
-				: {}),
-		});
+		const deployLocally = async () => {
+			await startAnvilChain({
+				supervisor,
+				port: ports.chain,
+				host,
+				...readyTimeoutOption,
+			});
+			return deployProtocol({
+				repoRoot,
+				rpcUrl: urls.rpc,
+				contractsDir,
+				...(options.profile !== undefined ? { profile: options.profile } : {}),
+				...(options.deploymentFile !== undefined
+					? { deploymentFile: options.deploymentFile }
+					: {}),
+				...(resolvedDeploymentPath !== undefined
+					? { deploymentPath: resolvedDeploymentPath }
+					: {}),
+			});
+		};
+		const { deployment, deploymentPath } = existing
+			? await readExistingDeployment(existing)
+			: await deployLocally();
 
 		await startGateways({
 			supervisor,
@@ -171,9 +233,7 @@ export async function startLocalStack(
 			ports,
 			host,
 			enableFaultSwitches: true,
-			...(options.gatewayStores !== undefined
-				? { stores: options.gatewayStores }
-				: {}),
+			...(gatewayStores ? { stores: gatewayStores } : {}),
 			...readyTimeoutOption,
 		});
 
@@ -201,8 +261,9 @@ export async function startLocalStack(
 				host,
 				corsOrigin: urls.web,
 				enableFaultSwitches: true,
-				...(options.indexerDataDirs !== undefined
-					? { dataDirs: options.indexerDataDirs }
+				...(indexerDataDirs ? { dataDirs: indexerDataDirs } : {}),
+				...(existing
+					? { pollIntervalMs: EXISTING_CHAIN_POLL_INTERVAL_MS }
 					: {}),
 				...readyTimeoutOption,
 			});

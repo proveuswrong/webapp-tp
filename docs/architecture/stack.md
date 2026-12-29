@@ -37,6 +37,12 @@ order (checkout directory validation naming `TRUTH_POST_CONTRACTS_DIR` / `TRUTH_
 port preflight, chain, contract deployment, gateways, scenario seeding or policy fixture
 publishing, indexers, runtime configuration, and interface), attempting teardown of all started
 process groups on startup failure and surfacing any teardown error alongside the startup failure.
+Given an existing deployment, the runner refuses an endpoint of another chain than the record's, skips the chain,
+the deployment and the seed, keeps its state apart
+from the local stack's and polls less often because public endpoints limit requests. Whenever it does
+not seed, the gateways get the policy documents of the synthetic pools and of the test network's pools from the
+contracts checkout's fixtures. The runtime
+configuration lists synthetic accounts only for the local chain identifier: their keys are public.
 The contracts checkout's fixtures hold the synthetic pool policy documents (`truth-post-news`,
 `civic-infrastructure`, `legacy-wire`); `scripts/lib/policy-fixtures.ts` derives each pool's
 package file and the pinned policy references (consumed by Foundry deployment) from those

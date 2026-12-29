@@ -19,6 +19,7 @@ import {
 } from "../stack-config.ts";
 import { writeJsonAtomic } from "./json-file.ts";
 import {
+	loadTestNetworkDocuments,
 	type PoolPolicyBundle,
 	verifyPolicyFixtures,
 } from "./policy-fixtures.ts";
@@ -603,20 +604,22 @@ export async function publishPolicyFixturesToGateways(
 			{ id: SERVICE_IDS.gatewaySecondary, baseUrl: urls.gateways[1] },
 		],
 	});
-
-	for (const bundle of bundles) {
-		for (const doc of bundle.documents) {
-			const published = await client.publishBytes(doc.bytes);
-			if (published.cid !== doc.cid) {
-				throw new Error(
-					`Published CID mismatch for ${bundle.slug}/${doc.filename}: expected ${doc.cid}, got ${published.cid}`,
-				);
-			}
-			if (!published.meetsRedundancyTarget) {
-				throw new Error(
-					`Policy document ${bundle.slug}/${doc.filename} failed redundancy target (pinned by: ${published.pinnedBy.join(", ")})`,
-				);
-			}
+	const synthetic = bundles.flatMap((bundle) => bundle.documents);
+	const documents = [
+		...synthetic,
+		...(await loadTestNetworkDocuments(resolvedContractsDir, synthetic)),
+	];
+	for (const { bytes, cid } of documents) {
+		const published = await client.publishBytes(bytes);
+		if (published.cid !== cid) {
+			throw new Error(
+				`Published CID mismatch: expected ${cid}, got ${published.cid}`,
+			);
+		}
+		if (!published.meetsRedundancyTarget) {
+			throw new Error(
+				`Policy document ${cid} failed redundancy target (pinned by: ${published.pinnedBy.join(", ")})`,
+			);
 		}
 	}
 
@@ -636,6 +639,7 @@ export async function startIndexer(options: {
 	readonly indexerDir?: string;
 	readonly host?: string;
 	readonly corsOrigin?: string;
+	readonly pollIntervalMs?: number;
 	readonly enableFaultSwitches?: boolean;
 	readonly readyTimeoutMs?: number;
 }): Promise<ManagedChild> {
@@ -669,6 +673,9 @@ export async function startIndexer(options: {
 	if (options.corsOrigin !== undefined) {
 		args.push("--cors-origin", options.corsOrigin);
 	}
+	if (options.pollIntervalMs !== undefined) {
+		args.push("--poll-interval", String(options.pollIntervalMs));
+	}
 	if (options.enableFaultSwitches !== false) {
 		args.push("--enable-fault-switches");
 	}
@@ -701,6 +708,7 @@ export async function startIndexers(options: {
 	readonly host?: string;
 	readonly dataDirs?: readonly [string, string];
 	readonly corsOrigin?: string;
+	readonly pollIntervalMs?: number;
 	readonly enableFaultSwitches?: boolean;
 	readonly readyTimeoutMs?: number;
 }): Promise<readonly [ManagedChild, ManagedChild]> {
@@ -724,6 +732,9 @@ export async function startIndexers(options: {
 			: {}),
 		...(options.corsOrigin !== undefined
 			? { corsOrigin: options.corsOrigin }
+			: {}),
+		...(options.pollIntervalMs !== undefined
+			? { pollIntervalMs: options.pollIntervalMs }
 			: {}),
 		...(options.enableFaultSwitches !== undefined
 			? { enableFaultSwitches: options.enableFaultSwitches }

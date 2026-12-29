@@ -14,6 +14,7 @@ import {
 	writeRuntimeConfigFromDeployment,
 } from "./runtime-config.ts";
 
+const ANOTHER_CHAIN_ID = STACK_CHAIN_ID + 1;
 const SAMPLE_ADDRESS = "0x1111111111111111111111111111111111111111" as const;
 
 function makeSampleDeployment() {
@@ -66,6 +67,14 @@ describe("runtime-config", () => {
 				role,
 			})),
 		);
+	});
+
+	it("offers no synthetic accounts on a chain that does not hold them", () => {
+		const config = buildRuntimeConfig(
+			{ ...makeSampleDeployment(), chainId: ANOTHER_CHAIN_ID },
+			resolveStackUrls(STACK_PORTS),
+		);
+		assert.deepEqual(config.developmentAccounts, []);
 	});
 
 	it("writes runtime-config.json from deployment.json and rejects invalid or missing input", async () => {

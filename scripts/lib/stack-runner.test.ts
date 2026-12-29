@@ -4,7 +4,11 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { INDEXER_ROUTES, parseDeploymentConfig } from "@truth-post/sdk";
+import {
+	createIndexerClient,
+	INDEXER_ROUTES,
+	parseDeploymentConfig,
+} from "@truth-post/sdk";
 import { parseDevCliArgs } from "../dev.ts";
 import {
 	ALL_STACK_CHECKOUT_KEYS,
@@ -14,15 +18,77 @@ import {
 	STACK_HOST,
 } from "../stack-config.ts";
 import { resetIndexerFaults, setIndexerFaults } from "./faults.ts";
+import { writeJsonAtomic } from "./json-file.ts";
 import { findFreePort } from "./ports.ts";
 import { listRecordedProcesses } from "./process-manager.ts";
 import { resolveRepoRoot } from "./services.ts";
-import { startLocalStack } from "./stack-runner.ts";
+import {
+	type LocalStackHandle,
+	type StartLocalStackOptions,
+	startLocalStack,
+} from "./stack-runner.ts";
 
 const REPO_ROOT = resolveRepoRoot();
 const READY_TIMEOUT_MS = 25_000;
 const HTTP_OK = 200;
 const HTTP_SERVICE_UNAVAILABLE = 503;
+
+async function readsExistingDeployment(
+	{ deploymentPath, urls, deployment }: LocalStackHandle,
+	root: string,
+) {
+	const [gatewayPrimary, gatewaySecondary, indexerPrimary, indexerSecondary] =
+		await Promise.all([
+			findFreePort(STACK_HOST),
+			findFreePort(STACK_HOST),
+			findFreePort(STACK_HOST),
+			findFreePort(STACK_HOST),
+		]);
+	const existing = { deploymentPath, rpcUrl: urls.rpc };
+	const options = {
+		existing,
+		repoRoot: REPO_ROOT,
+		ports: {
+			chain: Number(new URL(urls.rpc).port),
+			gatewayPrimary,
+			gatewaySecondary,
+			indexerPrimary,
+			indexerSecondary,
+			web: await findFreePort(STACK_HOST),
+		},
+		stateDir: path.join(root, "state"),
+		logsDir: path.join(root, "logs"),
+		runtimeConfigPath: path.join(root, "runtime-config.json"),
+		gatewayStores: [path.join(root, "gw-1"), path.join(root, "gw-2")],
+		indexerDataDirs: [path.join(root, "idx-1"), path.join(root, "idx-2")],
+		startWeb: false,
+		readyTimeoutMs: READY_TIMEOUT_MS,
+	} satisfies StartLocalStackOptions;
+	const elsewhere = path.join(root, "elsewhere.json");
+	await writeJsonAtomic(elsewhere, {
+		...deployment,
+		chainId: deployment.chainId + 1,
+	});
+	await assert.rejects(
+		startLocalStack({
+			...options,
+			existing: { ...existing, deploymentPath: elsewhere },
+		}),
+		/endpoint serves chain/,
+	);
+
+	const second = await startLocalStack(options);
+	try {
+		assert.equal(second.seedManifest, null);
+		const listPools = (baseUrl: string) =>
+			createIndexerClient({ baseUrl }).getPools(deployment.deploymentId);
+		const pools = await listPools(second.urls.indexers[0]);
+		assert.ok(pools.length > 0);
+		assert.deepEqual(pools, await listPools(urls.indexers[0]));
+	} finally {
+		await second.stop();
+	}
+}
 
 describe("stack-runner and dev CLI", () => {
 	it("parses dev CLI flags, resolves checkout overrides, fails fast on missing checkouts or port collisions, and rolls back failed deploys", async () => {
@@ -50,6 +116,28 @@ describe("stack-runner and dev CLI", () => {
 			},
 		);
 		assert.throws(() => parseDevCliArgs(["--unknown-flag"]), /unknown/i);
+		const deploymentFlag = ["--deployment", "d.json"];
+		const rpcFlag = ["--rpc-url", "https://rpc"];
+		assert.deepEqual(
+			parseDevCliArgs([...deploymentFlag, ...rpcFlag, "--no-web"]),
+			{
+				seed: true,
+				startIndexers: true,
+				startWeb: false,
+				reset: false,
+				once: false,
+				existing: { deploymentPath: "d.json", rpcUrl: "https://rpc" },
+			},
+		);
+		for (const refused of [
+			deploymentFlag,
+			rpcFlag,
+			[...deploymentFlag, "--rpc-url"],
+			[...deploymentFlag, "--rpc-url", "--no-web"],
+			[...deploymentFlag, ...rpcFlag, "--reset"],
+			["toString"],
+		])
+			assert.throws(() => parseDevCliArgs(refused));
 
 		const defaults = resolveCheckoutDirs("/workspace/truth-post", {});
 		assert.equal(defaults.contractsDir, "/workspace/truth-post/contracts");
@@ -301,6 +389,8 @@ describe("stack-runner and dev CLI", () => {
 						stack.deployment.deploymentId,
 					);
 					assert.equal(runtimeConfig.rpcUrl, stack.urls.rpc);
+
+					await readsExistingDeployment(stack, path.join(tmpDir, "second"));
 				} finally {
 					await stack.stop();
 				}

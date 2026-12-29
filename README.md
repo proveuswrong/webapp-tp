@@ -73,6 +73,15 @@ the addresses when everything is ready and stops everything it started on Ctrl-C
 previous local state first, as `pnpm --filter @truth-post/stack stack:reset` does on its own;
 `--once` starts, seeds and exits; `--no-seed`, `--no-indexers` and `--no-web` leave a part out.
 
+To read a deployment on another chain, such as the public test network, name its record and an endpoint;
+no chain is started and nothing is deployed or seeded:
+
+```sh
+pnpm dev --deployment "$DEPLOYMENT_RECORD" --rpc-url "$RPC_URL"
+```
+
+Its gateways hold only the pool policies and what you publish. Signing on a public network needs a browser wallet.
+
 While it runs, from another terminal:
 
 ```sh

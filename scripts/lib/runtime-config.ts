@@ -4,7 +4,11 @@ import {
 	type DevelopmentAccount,
 	parseDeploymentConfig,
 } from "@truth-post/sdk";
-import { type StackUrls, SYNTHETIC_ACCOUNTS } from "../stack-config.ts";
+import {
+	STACK_CHAIN_ID,
+	type StackUrls,
+	SYNTHETIC_ACCOUNTS,
+} from "../stack-config.ts";
 import { writeJsonAtomic } from "./json-file.ts";
 
 export type DeploymentRecord = DeploymentConfig;
@@ -31,13 +35,15 @@ export function buildRuntimeConfig(
 	deployment: DeploymentRecord,
 	urls: StackUrls,
 ): RuntimeDeploymentConfig {
-	const developmentAccounts: readonly DevelopmentAccount[] =
-		SYNTHETIC_ACCOUNTS.map(({ index, address, label, role }) => ({
-			index,
-			address,
-			label,
-			role,
-		}));
+	const hasSyntheticAccounts = deployment.chainId === STACK_CHAIN_ID;
+	const developmentAccounts: readonly DevelopmentAccount[] = (
+		hasSyntheticAccounts ? SYNTHETIC_ACCOUNTS : []
+	).map(({ index, address, label, role }) => ({
+		index,
+		address,
+		label,
+		role,
+	}));
 	return parseDeploymentConfig({
 		...deployment,
 		rpcUrl: urls.rpc,

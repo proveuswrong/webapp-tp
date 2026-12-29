@@ -1,7 +1,7 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { type Cid, cidFromJson, type Hex32 } from "@truth-post/content";
-import { resolveContractsFixtures } from "../stack-config.ts";
+import { FIXTURE_PATHS, resolveContractsFixtures } from "../stack-config.ts";
 import { writeJsonAtomic } from "./json-file.ts";
 
 export const DEFAULT_NEWS_POOL_SLUG = "truth-post-news" as const;
@@ -343,6 +343,58 @@ export async function verifyPolicyFixtures(
 		);
 	}
 	return bundles;
+}
+
+type PublishedDocument = Pick<
+	PoolPolicyBundle["documents"][number],
+	"cid" | "bytes"
+>;
+type TestNetworkRefs = Omit<PolicyRefsDocument, "slug">;
+
+/**
+ * The documents kept with the public test network's pools. Throws unless these and `shared` together
+ * hold every document those pools' references name.
+ */
+export async function loadTestNetworkDocuments(
+	contractsDir: string,
+	shared: readonly PublishedDocument[],
+): Promise<readonly PublishedDocument[]> {
+	const { testNetworkDir } = resolveContractsFixtures(contractsDir);
+	const entries = await fsp.readdir(testNetworkDir, { withFileTypes: true });
+	const pools = entries.filter((entry) => entry.isDirectory());
+	const documents = await Promise.all(
+		pools.map(async ({ name }) => {
+			const directory = path.join(testNetworkDir, name);
+			const refs = await readJson<TestNetworkRefs>(
+				path.join(directory, path.basename(FIXTURE_PATHS.policyRefs)),
+			);
+			const files = await fsp.readdir(directory);
+			const own = await Promise.all(
+				Object.values(POLICY_FILENAMES)
+					.filter((file) => files.includes(file))
+					.map(async (file) =>
+						cidFromJson(await readJson(path.join(directory, file))),
+					),
+			);
+			if (!own.some(({ contentHash }) => contentHash === refs.packageHash)) {
+				throw new Error(`No pool package matches the references of ${name}.`);
+			}
+			const held = new Set([...shared, ...own].map(({ cid }) => cid));
+			for (const { cid } of [
+				refs.claimTemplate,
+				refs.evidencePolicy,
+				refs.relevancePolicy,
+			]) {
+				if (!held.has(cid)) {
+					throw new Error(
+						`No document of ${name} matches its reference ${cid}.`,
+					);
+				}
+			}
+			return own;
+		}),
+	);
+	return documents.flat();
 }
 
 export async function syncPolicyFixtures(

@@ -2,6 +2,7 @@ import { JSON_INDENT } from "./lib/json-file.ts";
 import { resolveRepoRoot, runCliMain } from "./lib/services.ts";
 import {
 	DEFAULT_LOCAL_STACK_OPTIONS,
+	type ExistingDeployment,
 	type LocalStackToggleOptions,
 	startLocalStack,
 } from "./lib/stack-runner.ts";
@@ -10,6 +11,7 @@ import { runReset } from "./reset.ts";
 export interface DevCliOptions extends LocalStackToggleOptions {
 	readonly reset: boolean;
 	readonly once: boolean;
+	readonly existing?: ExistingDeployment;
 }
 
 const DEFAULT_DEV_OPTIONS: DevCliOptions = {
@@ -29,11 +31,30 @@ const DEV_FLAG_HANDLERS = new Map<
 	["--once", (options) => ({ ...options, once: true })],
 ]);
 
-const VALID_FLAGS_TEXT = Array.from(DEV_FLAG_HANDLERS.keys()).join(", ");
+const EXISTING_FLAGS = {
+	"--deployment": "deploymentPath",
+	"--rpc-url": "rpcUrl",
+} as const;
+const isExistingFlag = (arg: string): arg is keyof typeof EXISTING_FLAGS =>
+	Object.hasOwn(EXISTING_FLAGS, arg);
+
+const VALID_FLAGS_TEXT = [
+	...DEV_FLAG_HANDLERS.keys(),
+	...Object.keys(EXISTING_FLAGS),
+].join(", ");
 
 export function parseDevCliArgs(argv: readonly string[]): DevCliOptions {
 	let options = DEFAULT_DEV_OPTIONS;
-	for (const arg of argv) {
+	const existing: Partial<ExistingDeployment> = {};
+	const rest = [...argv];
+	for (let arg = rest.shift(); arg !== undefined; arg = rest.shift()) {
+		if (isExistingFlag(arg)) {
+			const value = rest.shift();
+			if (!value || value.startsWith("-"))
+				throw new Error(`Missing value for ${arg}.`);
+			Object.assign(existing, { [EXISTING_FLAGS[arg]]: value });
+			continue;
+		}
 		const apply = DEV_FLAG_HANDLERS.get(arg);
 		if (apply === undefined) {
 			throw new Error(
@@ -42,7 +63,14 @@ export function parseDevCliArgs(argv: readonly string[]): DevCliOptions {
 		}
 		options = apply(options);
 	}
-	return options;
+	const { deploymentPath, rpcUrl } = existing;
+	if (deploymentPath === undefined && rpcUrl === undefined) return options;
+	if (deploymentPath === undefined || rpcUrl === undefined || options.reset) {
+		throw new Error(
+			`${Object.keys(EXISTING_FLAGS).join(" and ")} go together, and without a reset of the local state.`,
+		);
+	}
+	return { ...options, existing: { deploymentPath, rpcUrl } };
 }
 
 async function main(): Promise<void> {
@@ -57,6 +85,7 @@ async function main(): Promise<void> {
 		seed: options.seed,
 		startIndexers: options.startIndexers,
 		startWeb: options.startWeb,
+		...(options.existing ? { existing: options.existing } : {}),
 		installSignals: !options.once,
 		onSignal(signal) {
 			process.stderr.write(`Received ${signal}; stopping local stack...\n`);
