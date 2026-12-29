@@ -2,6 +2,7 @@ export * from "./api-contract.ts";
 export * from "./chain/index.ts";
 export * from "./constants.ts";
 export * from "./deployment.ts";
+export * from "./evidence.ts";
 export * from "./failover.ts";
 export * from "./feed.ts";
 export * from "./fixtures.ts";

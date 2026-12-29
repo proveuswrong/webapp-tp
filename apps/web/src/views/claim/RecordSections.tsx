@@ -10,6 +10,7 @@ import {
 	ROUND_STATUS,
 	SCORE_ORIGIN_LABEL,
 } from "../../copy/round.ts";
+import { evidenceLabel } from "../../copy/status.ts";
 import { Link } from "../../router/Router.tsx";
 import { PATTERN, poolSubPath, roundPath } from "../../routes.ts";
 import {
@@ -215,7 +216,7 @@ export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 				<ul className="card-list">
 					{detail.evidence.map((item) => (
 						<li key={item.itemId.toString()} className="card">
-							<h3>{item.label ?? `Evidence item ${item.itemId}`}</h3>
+							<h3>{evidenceLabel(item)}</h3>
 							<DefinitionList
 								compact
 								items={[
@@ -223,7 +224,7 @@ export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 										term: "Submitted for",
 										detail:
 											item.challengeId === null
-												? "The claim"
+												? `Revision ${item.revision} of the claim`
 												: `Challenge ${item.challengeId.toString()}`,
 									},
 									{

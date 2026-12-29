@@ -3,12 +3,17 @@ import {
 	type ChallengeStatus,
 	type ClaimDetail,
 	type Dispute,
+	evidenceForChallenge,
 	optionalTime,
 } from "@truth-post/sdk";
 import { useId } from "react";
 import { CHALLENGE_STATUS_LABEL, DISPUTE_PHASES } from "../../copy/round.ts";
 import { ABSENCE_IS_NOT_ACCURACY } from "../../copy/score.ts";
-import { CHALLENGE_REASON_LABEL, COURT_REFUSAL } from "../../copy/status.ts";
+import {
+	CHALLENGE_REASON_LABEL,
+	COURT_REFUSAL,
+	evidenceLabel,
+} from "../../copy/status.ts";
 import { Slot } from "../../shell/actionMount.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
 import {
@@ -174,6 +179,23 @@ function ChallengeCard({
 					{
 						term: "Bond at challenge",
 						detail: <EthAmount wei={challenge.bondAtChallengeOpenWei} />,
+					},
+					{
+						term: "Evidence",
+						detail: (
+							<ul className="plain-list">
+								{evidenceForChallenge(detail.evidence, challenge).map(
+									(item) => (
+										<li key={item.itemId.toString()}>
+											{evidenceLabel(item)}
+											{item.challengeId === null
+												? ", added by the author before the challenge"
+												: null}
+										</li>
+									),
+								)}
+							</ul>
+						),
 					},
 					{ term: "Filed", detail: <Time seconds={filedAt(challenge)} /> },
 					...(cancellableUntil === null

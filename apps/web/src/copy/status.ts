@@ -1,8 +1,18 @@
-import type { ChallengeReasonType, Claim } from "@truth-post/sdk";
+import type { ChallengeReasonType, Claim, EvidenceItem } from "@truth-post/sdk";
 import type { Tone } from "../ui/Tone.ts";
 import { ABSENCE_IS_NOT_ACCURACY } from "./score.ts";
 
 export type StatusPhrase = { label: string; tone: Tone; explanation: string };
+
+export const WITHDRAWAL_PAUSE_RULE =
+	"A challenge pauses the cooldown. If every challenge fails or is cancelled, the time that was left resumes.";
+
+export function evidenceLabel({
+	itemId,
+	label,
+}: Pick<EvidenceItem, "itemId" | "label">) {
+	return label ?? `Evidence item ${itemId}`;
+}
 
 export const CHALLENGE_REASON_LABEL: Readonly<
 	Record<ChallengeReasonType, string>
@@ -99,7 +109,7 @@ export function claimStatus(claim: Claim): StatusPhrase {
 				label: "Withdrawn",
 				tone: "neutral",
 				explanation:
-					"The author withdrew the bond after the cooldown without a challenge arriving. The claim is a historical record; its confidence is frozen at its last value.",
+					"The author withdrew the bond after a cooldown that stayed open to challenges. The claim is a historical record; its confidence is frozen at its last value.",
 			};
 		case "Challenged":
 			return {
@@ -122,8 +132,7 @@ export function claimStatus(claim: Claim): StatusPhrase {
 			return {
 				label: "Withdrawal pending",
 				tone: "info",
-				explanation:
-					"The author has started the withdrawal cooldown. Confidence is paused; a challenge filed before the cooldown ends cancels the withdrawal.",
+				explanation: `The author has started the withdrawal cooldown. Confidence is paused. ${WITHDRAWAL_PAUSE_RULE}`,
 			};
 		case "Draft":
 			return {

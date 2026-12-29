@@ -287,6 +287,15 @@ function Parameters({ pool }: { pool: Pool }) {
 								term: "Appeal contribution multiplier",
 								detail: wad(r.appealContributionMultiplierWad),
 							},
+							{
+								term: "Minimum first contribution to an appeal proposal",
+								detail: (
+									<>
+										<EthAmount wei={r.minFirstContributionWei} />, or less where
+										a proposal needs little in total
+									</>
+								),
+							},
 						]}
 					/>
 				</div>

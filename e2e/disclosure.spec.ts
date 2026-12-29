@@ -116,6 +116,14 @@ test("a disputed claim's page shows the court dispute and the phase it is in", a
 	await expect(challenges).toContainText(
 		"Simulated by the development mock arbitrator",
 	);
+	const heldEvidence = challenges
+		.getByRole("listitem")
+		.filter({ hasText: /^Evidence item \d+/ });
+	await expect(
+		heldEvidence.filter({
+			hasText: "added by the author before the challenge",
+		}),
+	).toHaveCount(2);
 });
 
 test("the pool dashboard reports budget, indexers, gateways and block freshness, and names a failed gateway", async ({

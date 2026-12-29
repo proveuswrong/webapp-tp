@@ -1,6 +1,7 @@
 import { type ClaimDetail, isMainFeedEligible } from "@truth-post/sdk";
 import { SCORE_ORIGIN_LABEL } from "../../copy/round.ts";
 import { CONFIDENCE_DISCLAIMER, CONFIDENCE_SCORE } from "../../copy/score.ts";
+import { formatDuration } from "../../format/time.ts";
 import { Link } from "../../router/Router.tsx";
 import { roundPath } from "../../routes.ts";
 import {
@@ -133,6 +134,14 @@ export function BondSection({ detail }: { detail: ClaimDetail }) {
 								{
 									term: "Withdrawal available",
 									detail: <Time seconds={claim.withdrawalAvailableAt} />,
+								},
+							]
+						: []),
+					...(claim.pausedWithdrawalSeconds !== null
+						? [
+								{
+									term: "Withdrawal paused",
+									detail: `${formatDuration(claim.pausedWithdrawalSeconds)} of the cooldown left once no challenge remains`,
 								},
 							]
 						: []),

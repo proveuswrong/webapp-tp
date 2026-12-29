@@ -420,7 +420,15 @@ export async function seedScenario({
 		);
 		await send(sdk.prepareExecuteRuling(dispute));
 	}
-	await publish("underDispute");
+	const [, disputedHeadline] = stories.underDispute;
+	await send(
+		sdk.prepareSubmitPreChallengeEvidence({
+			deployment,
+			claimId: await publish("underDispute"),
+			evidence: await newsroom.authorEvidence(disputedHeadline),
+		}),
+		authorOf("underDispute"),
+	);
 	await file("underDispute");
 	await file("queued");
 	await send(

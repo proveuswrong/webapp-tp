@@ -243,6 +243,7 @@ async function readClaimAt(
 			stored.pendingBondAdjustmentWei,
 		),
 		withdrawalAvailableAt: optionalTime(stored.withdrawalAvailableAt),
+		pausedWithdrawalSeconds: optionalTime(stored.pausedWithdrawalSeconds),
 		operationalState,
 		preChallengeOperationalState: preChallengeState(
 			operationalState,

@@ -23,6 +23,7 @@ import {
 } from "viem";
 import { appealEntitlementIds, juryFeeEntitlementIds } from "../chain/index.ts";
 import { budgetBalanceWei } from "../chain/pools.ts";
+import { optionalTime } from "../chain/source.ts";
 import { PROPOSAL_GRID, SECONDS_PER_30_DAYS } from "../constants.ts";
 import type { DeploymentConfig } from "../deployment.ts";
 import { evaluateConfidenceAtBlock } from "../feed.ts";
@@ -265,6 +266,8 @@ function mapLevelOutcome(status: AppealLevelStatus): AppealLevelOutcome {
 			return "Forfeiture";
 		case "CancelledByExit":
 			return "CancelledPreContest";
+		case "CancelledUndrawn":
+			return "Undrawn";
 		case "Adjudicated":
 			return "Adjudicated";
 	}
@@ -275,7 +278,8 @@ function isChainTerminalLevelStatus(status: AppealLevelStatus): boolean {
 	return (
 		outcome === "ZeroFunded" ||
 		outcome === "Forfeiture" ||
-		outcome === "CancelledPreContest"
+		outcome === "CancelledPreContest" ||
+		outcome === "Undrawn"
 	);
 }
 
@@ -314,6 +318,7 @@ interface MutableClaim {
 	pendingBondAdjustmentWei: bigint;
 	bondAdjustmentEffectiveAt: bigint;
 	withdrawalAvailableAt: bigint;
+	pausedWithdrawalSeconds: bigint;
 	operationalState: OperationalState;
 	preChallengeOperationalState: OperationalState;
 	adjudicationOutcome: AdjudicationOutcome;
@@ -477,6 +482,7 @@ interface MutableLevel {
 	juryCommittedAt: bigint;
 	nextLevelId: bigint;
 	cancelledAt: bigint;
+	undrawnAt: bigint;
 	poolReservedWei: bigint;
 	contestReservedWei: bigint;
 	poolChargedWei: bigint;
@@ -676,6 +682,7 @@ function applyPoolRegistryEvent(
 			appealContributionMultiplierWad: BigInt(
 				config.relevance.appealContributionMultiplierWad,
 			),
+			minFirstContributionWei: config.relevance.minFirstContributionWei,
 		};
 		const pool: Pool = {
 			deploymentId: state.deployment.deploymentId,
@@ -811,6 +818,7 @@ function applyClaimRegistryEvent(
 			pendingBondAdjustmentWei: data.pendingBondAdjustmentWei,
 			bondAdjustmentEffectiveAt: data.bondAdjustmentEffectiveAt,
 			withdrawalAvailableAt: data.withdrawalAvailableAt,
+			pausedWithdrawalSeconds: data.pausedWithdrawalSeconds,
 			operationalState: enumName(
 				operationalStateNames as readonly [
 					OperationalState,
@@ -956,6 +964,7 @@ function applyChallengeManagerEvent(
 			itemId,
 			claimId: data.claimId,
 			challengeId: data.challengeId === ZERO_BIGINT ? null : data.challengeId,
+			revision: data.revision,
 			submittedBy: data.submittedBy,
 			submittedAt: data.submittedAt,
 			label: null,
@@ -1669,6 +1678,7 @@ function applyAppealChainsEvent(
 				juryCommittedAt: ZERO_BIGINT,
 				nextLevelId: ZERO_BIGINT,
 				cancelledAt: ZERO_BIGINT,
+				undrawnAt: ZERO_BIGINT,
 				poolReservedWei: ZERO_BIGINT,
 				contestReservedWei: ZERO_BIGINT,
 				poolChargedWei: ZERO_BIGINT,
@@ -1782,6 +1792,8 @@ function applyAppealChainsEvent(
 			const mapped = mapSolidityLevelStatus(statusName);
 			if (mapped === "CancelledByExit") {
 				level.cancelledAt = BigInt(rawEffectiveAt);
+			} else if (mapped === "CancelledUndrawn") {
+				level.undrawnAt = BigInt(rawEffectiveAt);
 			}
 			return;
 		}
@@ -1881,6 +1893,9 @@ function evaluateLevelStatus(
 ): { readonly status: AppealLevelStatus; readonly effectiveAt: bigint } {
 	if (level.cancelledAt !== ZERO_BIGINT) {
 		return { status: "CancelledByExit", effectiveAt: level.cancelledAt };
+	}
+	if (level.undrawnAt !== ZERO_BIGINT) {
+		return { status: "CancelledUndrawn", effectiveAt: level.undrawnAt };
 	}
 	if (asOfTimestamp < level.admissionClosesAt) {
 		return { status: "Admitting", effectiveAt: level.issuedAt };
@@ -2352,7 +2367,9 @@ export function materializeDeploymentDataset(
 					targetWei: level.positionTargetWei,
 					fullyFunded,
 					cancelled:
-						status === "CancelledByExit" || (!fullyFunded && !isOpenLevel),
+						status === "CancelledByExit" ||
+						status === "CancelledUndrawn" ||
+						(!fullyFunded && !isOpenLevel),
 					payoutAllocationWei,
 					contributions,
 				});
@@ -2573,10 +2590,8 @@ export function materializeDeploymentDataset(
 					raw.bondAdjustmentEffectiveAt === ZERO_BIGINT
 						? null
 						: raw.bondAdjustmentEffectiveAt,
-				withdrawalAvailableAt:
-					raw.withdrawalAvailableAt === ZERO_BIGINT
-						? null
-						: raw.withdrawalAvailableAt,
+				withdrawalAvailableAt: optionalTime(raw.withdrawalAvailableAt),
+				pausedWithdrawalSeconds: optionalTime(raw.pausedWithdrawalSeconds),
 				operationalState: raw.operationalState,
 				preChallengeOperationalState:
 					raw.operationalState === "Challenged"

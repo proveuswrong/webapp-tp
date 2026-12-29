@@ -92,6 +92,7 @@ export function contractViews(
 			currentRevision: stored.currentRevision,
 			authorBondWei: stored.authorBondWei,
 			withdrawalAvailableAt: stored.withdrawalAvailableAt || null,
+			pausedWithdrawalSeconds: stored.pausedWithdrawalSeconds || null,
 			operationalState: operationalStateNames[stored.operationalState],
 			adjudicationOutcome: adjudicationOutcomeNames[stored.adjudicationOutcome],
 			adjudicationSource: adjudicationSourceNames[stored.adjudicationSource],

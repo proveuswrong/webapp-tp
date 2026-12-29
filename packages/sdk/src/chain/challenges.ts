@@ -127,6 +127,7 @@ export function evidenceFromRecord(
 		itemId,
 		claimId: record.claimId,
 		challengeId: optionalId(record.challengeId),
+		revision: record.revision,
 		submittedBy: record.submittedBy,
 		submittedAt: record.submittedAt,
 		label: null,

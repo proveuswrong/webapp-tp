@@ -94,7 +94,7 @@ export function EvidenceAction({
 							Publish “{document.label}” for claim #{String(claimId)}.{" "}
 							{challenge
 								? `This joins the evidence for challenge #${challenge.challengeId}, even while queued.`
-								: "This adds to the claim record. It is not automatically forwarded to future jurors. Submit again during a dispute."}{" "}
+								: `This joins the evidence for every later challenge of revision ${detail.claim.currentRevision} of the claim.`}{" "}
 							This cannot replace or erase prior evidence.
 						</p>
 					),

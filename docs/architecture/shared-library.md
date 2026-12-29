@@ -48,13 +48,16 @@ Every call reads at one block height (head by default, fetched uncached), so the
 agree with each other unless a reorganization replaces that block during the call. Paged reads take an id range of at most `MAX_CHAIN_PAGE` ids, and event queries run from
 the deployment block in windows of `LOG_WINDOW_BLOCKS`. Derived fields follow the contracts: the
 confidence integral is evaluated at the read block, and a queued relevance round time is reported
-only for a live claim, because the scheduler parks items that fall due outside `Live`. Entitlement
+only for a live claim, because the scheduler parks items that fall due outside `Live`. An appeal
+level whose jury could not be drawn is final: the appealed score stands and its contributions are
+refunds. A withdrawal that a challenge interrupts reports the wait that will resume. Entitlement
 reads take record ids from exported id functions that every read source shares, so sources yield
 equal records; a
 locked appeal contribution, which owes nothing yet, appears only as a payment, never as an
 entitlement. Challenge, dispute and evidence records come from the challenge manager's views
 rather than its events, so a dispute's phase is the arbitrator's at the read block even when no
-event has recorded it. `createChainSourceHandle` offers these reads to failover as a source of kind
+event has recorded it. `evidenceForChallenge` is the one definition of which items a dispute's jurors
+should see, including what the author added to the same claim revision before the challenge. `createChainSourceHandle` offers these reads to failover as a source of kind
 `chain` whose freshness is the chain head; a pool record from it has no health, which summarizes
 indexed history, and reads that need an indexer reject with `IndexerRequiredError`. Its claim
 details take rounds, appeal chains and the confidence percentile from the event projection, folded

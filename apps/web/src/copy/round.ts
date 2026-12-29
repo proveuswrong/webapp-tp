@@ -121,6 +121,11 @@ export const APPEAL_LEVEL_STATUS: Readonly<
 		tone: "neutral",
 		explanation: `The claim reached a terminal exit before the appeal was contested, so the appeal process was cancelled: ${RULING_STANDS} and every contribution is refundable in full.`,
 	},
+	CancelledUndrawn: {
+		label: "Cancelled: no jury could be drawn",
+		tone: "neutral",
+		explanation: `The appeal was contested, but its jury repeatedly could not be drawn, so the appeal was cancelled: ${RULING_STANDS} and every contribution to this level is refundable in full.`,
+	},
 };
 
 export const CHALLENGE_STATUS_LABEL: Readonly<Record<ChallengeStatus, string>> =

@@ -20,6 +20,7 @@ const liveUnchallenged: Claim = {
 	pendingBondAdjustmentWei: null,
 	bondAdjustmentEffectiveAt: null,
 	withdrawalAvailableAt: null,
+	pausedWithdrawalSeconds: null,
 	operationalState: "Live",
 	preChallengeOperationalState: null,
 	adjudicationOutcome: "Unchallenged",

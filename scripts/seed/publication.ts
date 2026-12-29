@@ -198,5 +198,9 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 			},
 		} as const;
 	}
-	return { bundles, revision, counterEvidence };
+	async function authorEvidence(excerpt: string) {
+		const { cid, contentHash } = await evidence(excerpt);
+		return { uriOrCid: cid, contentHash };
+	}
+	return { bundles, revision, counterEvidence, authorEvidence };
 }

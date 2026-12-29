@@ -118,6 +118,7 @@ function makeFixturePool(): Pool {
 			appealAdmissionSeconds: d.appealAdmissionSeconds,
 			appealFundingSeconds: d.appealFundingSeconds,
 			appealContributionMultiplierWad: d.appealContributionMultiplierWad,
+			minFirstContributionWei: d.minFirstContributionWei,
 		},
 		reputationParams: {
 			authorReputationDecayBpsPerEpoch: d.authorReputationDecayBpsPerEpoch,
@@ -188,8 +189,7 @@ function integerSqrt(value: bigint): bigint {
 
 function makeEvidenceItem(spec: {
 	itemId: bigint;
-	claimId: bigint;
-	challengeId: bigint;
+	challenge: Challenge;
 	submittedBy: Address;
 	submittedAt: bigint;
 	label: string;
@@ -199,8 +199,9 @@ function makeEvidenceItem(spec: {
 	return {
 		deploymentId: FIXTURE_DEPLOYMENT_ID,
 		itemId: spec.itemId,
-		claimId: spec.claimId,
-		challengeId: spec.challengeId,
+		claimId: spec.challenge.claimId,
+		challengeId: spec.challenge.challengeId,
+		revision: spec.challenge.challengedRevision,
 		submittedBy: spec.submittedBy,
 		submittedAt: spec.submittedAt,
 		label: spec.label,
@@ -321,6 +322,7 @@ function makeBaseClaim(
 		pendingBondAdjustmentWei: null,
 		bondAdjustmentEffectiveAt: null,
 		withdrawalAvailableAt: null,
+		pausedWithdrawalSeconds: null,
 		operationalState: "Live",
 		preChallengeOperationalState: null,
 		adjudicationOutcome: "Unchallenged",
@@ -764,11 +766,15 @@ export function createFixtureDataset(): InMemoryDataset {
 	const finalizedEvidenceSubmittedAt = FIXTURE_TIMESTAMP - 49_000n;
 	const activeEvidenceSubmittedAt = FIXTURE_TIMESTAMP - 4_500n;
 	const queuedEvidenceSubmittedAt = FIXTURE_TIMESTAMP - 3_500n;
+	const challengeById = (id: bigint): Challenge => {
+		const found = challenges.find((item) => item.challengeId === id);
+		if (!found) throw new Error(`No fixture challenge ${id}`);
+		return found;
+	};
 	const evidence: readonly EvidenceItem[] = [
 		makeEvidenceItem({
 			itemId: FINALIZED_EVIDENCE_ID,
-			claimId: claimChallengeFailed.claimId,
-			challengeId: FINALIZED_CHALLENGE_ID,
+			challenge: challengeById(FINALIZED_CHALLENGE_ID),
 			submittedBy: CHALLENGER,
 			submittedAt: finalizedEvidenceSubmittedAt,
 			label: "Statistical bulletin table 4",
@@ -777,8 +783,7 @@ export function createFixtureDataset(): InMemoryDataset {
 		}),
 		makeEvidenceItem({
 			itemId: ACTIVE_EVIDENCE_ID,
-			claimId: claimChallenged.claimId,
-			challengeId: ACTIVE_CHALLENGE_ID,
+			challenge: challengeById(ACTIVE_CHALLENGE_ID),
 			submittedBy: CHALLENGER,
 			submittedAt: activeEvidenceSubmittedAt,
 			label: "Substation outage log",
@@ -787,8 +792,7 @@ export function createFixtureDataset(): InMemoryDataset {
 		}),
 		makeEvidenceItem({
 			itemId: QUEUED_EVIDENCE_ID,
-			claimId: claimChallenged.claimId,
-			challengeId: QUEUED_CHALLENGE_ID,
+			challenge: challengeById(QUEUED_CHALLENGE_ID),
 			submittedBy: BACKER_2,
 			submittedAt: queuedEvidenceSubmittedAt,
 			label: "Template checklist comparison",
@@ -801,8 +805,7 @@ export function createFixtureDataset(): InMemoryDataset {
 			}
 			return makeEvidenceItem({
 				itemId: challenge.counterEvidenceId,
-				claimId: challenge.claimId,
-				challengeId: challenge.challengeId,
+				challenge,
 				submittedBy: challenge.challenger,
 				submittedAt: debunkedChallengeOpenedAt,
 				label: `Counter-evidence for challenge ${challenge.challengeId.toString()}`,

@@ -8,6 +8,7 @@ import {
 	prepareWithdrawCredit,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import { WITHDRAWAL_PAUSE_RULE } from "../copy/status.ts";
 import type { SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Notice, Section, Time } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
@@ -69,8 +70,7 @@ export function AccuracyCredit() {
 
 const adjustmentTerms =
 	"A challenge, amendment or withdrawal during grace cancels the change and credits any increase back to the author. After grace these actions apply it first.";
-const withdrawalTerms =
-	"A challenge during cooldown cancels the withdrawal, even if it fails. After cooldown, anyone can complete withdrawal.";
+const withdrawalTerms = `${WITHDRAWAL_PAUSE_RULE} After cooldown, anyone can complete withdrawal.`;
 
 function PendingAdjustment({ claim }: { claim: Claim }) {
 	if (

@@ -98,6 +98,7 @@ export const relevanceParamsSchema = objectSchema("RelevanceParams", {
 	appealAdmissionSeconds: expectBigInt,
 	appealFundingSeconds: expectBigInt,
 	appealContributionMultiplierWad: expectBigInt,
+	minFirstContributionWei: expectBigInt,
 });
 export type RelevanceParams = InferSchema<typeof relevanceParamsSchema>;
 
@@ -280,6 +281,7 @@ export const claimSchema = objectSchema("Claim", {
 	pendingBondAdjustmentWei: expectNullable(expectBigInt),
 	bondAdjustmentEffectiveAt: expectNullable(expectBigInt),
 	withdrawalAvailableAt: expectNullable(expectBigInt),
+	pausedWithdrawalSeconds: expectNullable(expectBigInt),
 	operationalState: expectOperationalState,
 	preChallengeOperationalState: expectNullable(expectOperationalState),
 	adjudicationOutcome: expectAdjudicationOutcome,
@@ -306,6 +308,7 @@ export const evidenceItemSchema = objectSchema("EvidenceItem", {
 	itemId: expectBigInt,
 	claimId: expectBigInt,
 	challengeId: expectNullable(expectBigInt),
+	revision: expectNumber,
 	submittedBy: expectAddress,
 	submittedAt: expectBigInt,
 	label: expectNullable(expectString),
@@ -507,6 +510,7 @@ export const APPEAL_LEVEL_STATUSES = [
 	"JuryActive",
 	"Adjudicated",
 	"CancelledByExit",
+	"CancelledUndrawn",
 ] as const;
 export type AppealLevelStatus = (typeof APPEAL_LEVEL_STATUSES)[number];
 
@@ -516,6 +520,7 @@ export const APPEAL_LEVEL_OUTCOMES = [
 	"ZeroFunded",
 	"Forfeiture",
 	"CancelledPreContest",
+	"Undrawn",
 	"Adjudicated",
 ] as const;
 export type AppealLevelOutcome = (typeof APPEAL_LEVEL_OUTCOMES)[number];

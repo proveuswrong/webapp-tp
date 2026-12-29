@@ -266,7 +266,12 @@ test("appeal backers fund a contest, and the upheld position's backer collects t
 	await visitAs(page, originPath, kofi);
 	const proposal = page.getByRole("form", { name: PROPOSE_POSITION });
 	await proposal.getByLabel("Proposed score").fill(SCORE.upheld);
-	await proposal.getByLabel("Contribution (ETH)").fill(target);
+	const firstContribution = proposal.getByLabel("Contribution (ETH)");
+	await firstContribution.fill(formatEther(level.minFirstContributionWei - 1n));
+	await expect(transact(page, PROPOSE_POSITION)).rejects.toThrow(
+		`at least ${formatEther(level.minFirstContributionWei)} ETH`,
+	);
+	await firstContribution.fill(target);
 	await transact(page, PROPOSE_POSITION);
 	await switchTo(page, lina);
 	const contested = position(SCORE.contested);

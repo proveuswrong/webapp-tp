@@ -92,6 +92,7 @@ export const relevance = {
 	appealAdmissionSeconds: "Appeal admission (seconds)",
 	appealFundingSeconds: "Appeal funding (seconds)",
 	appealContributionMultiplierWad: "Appeal contribution multiplier (scaled)",
+	minFirstContributionWei: "Minimum first contribution to an appeal (wei)",
 } satisfies FieldNames<RelevanceParams>;
 export const reputation = {
 	authorReputationDecayBpsPerEpoch: "Reputation decay per epoch (basis points)",

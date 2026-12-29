@@ -11,7 +11,11 @@ import {
 } from "../src/chain/index.ts";
 import {
 	type AppealLevelStatus,
+	prepareCommitAppealJury,
 	prepareCreatePool,
+	prepareDraft,
+	prepareFund,
+	prepareRetryJury,
 	prepareSubmitPreChallengeEvidence,
 	prepareTopUp,
 	readWithFailover,
@@ -29,6 +33,8 @@ const BOND = parseEther("1");
 const DETAILED_THOUSANDTHS = 700;
 const OTHER_THOUSANDTHS = 300;
 const UNKNOWN_CLAIM = 99n;
+const NO_RETRY = 0n;
+const CONTESTED_HUNDREDTHS = [20, 60];
 const LATE_EVIDENCE = "late";
 const OTHER_DEPLOYMENT = "another-deployment";
 
@@ -201,5 +207,66 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 			(await protocol.read.level(otherLevelId)).admissionClosesAt,
 		);
 		await assertStatus("FinalNoProposal");
+	});
+
+	it("reports an appeal whose jury could never be drawn as final, with its backers refundable", async () => {
+		const { deployment, read, send, until } = protocol;
+		const { relevance } = (await read.pool(NEWS_POOL)).config;
+		await send(
+			prepareTopUp({
+				deployment,
+				poolId: NEWS_POOL,
+				value: relevance.ethFeePerSeatWei * BigInt(relevance.roundTargetSize),
+			}),
+		);
+		const claimId = await protocol.publish("undrawn", BOND);
+		const { levelId } = await protocol.runOrdinaryRound(
+			claimId,
+			DETAILED_THOUSANDTHS,
+		);
+		const { positionTargetWei, admissionClosesAt } = await read.level(levelId);
+		for (const proposalHundredths of CONTESTED_HUNDREDTHS)
+			await send(
+				prepareFund({
+					deployment,
+					levelId,
+					proposalHundredths,
+					value: positionTargetWei,
+				}),
+			);
+		await until(admissionClosesAt);
+		await send(prepareCommitAppealJury({ deployment, levelId }));
+		const { juryId } = await read.level(levelId);
+		for (;;) {
+			const attempt = await read.currentAttempt(juryId);
+			const { timetable } = await read.round(attempt);
+			await until(timetable.randomnessDeadline);
+			await send(prepareDraft({ deployment, roundId: attempt }));
+			const retryAt = await read.retryAvailableAt(juryId);
+			if (retryAt === NO_RETRY) break;
+			await until(retryAt);
+			await send(prepareRetryJury({ deployment, juryId }));
+		}
+		const detail = await readClaimDetail(local.source, NEWS_POOL, claimId);
+		const [chain] = detail?.appealChains ?? [];
+		const [level] = chain?.levels ?? [];
+		assert.deepEqual(
+			[chain?.status, level?.levelStatus, level?.outcome],
+			["Finalized", "CancelledUndrawn", "Undrawn"],
+		);
+		const { scoreNumerator, scoreDenominator } = await read.level(levelId);
+		const appealedScore = {
+			numerator: scoreNumerator,
+			denominator: scoreDenominator,
+		};
+		assert.deepEqual(chain?.terminalScore, appealedScore);
+		assert.deepEqual(detail?.claim.relevanceScore, appealedScore);
+		assert.deepEqual(
+			level?.positions.map((position) => [
+				position.cancelled,
+				position.contributions.map((item) => item.entitlementWei),
+			]),
+			CONTESTED_HUNDREDTHS.map(() => [true, [positionTargetWei]]),
+		);
 	});
 });

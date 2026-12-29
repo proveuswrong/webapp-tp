@@ -250,6 +250,8 @@ describe("createInMemoryReadSource", () => {
 							REFERENCE_NEWS_POOL_DEFAULTS.appealFundingSeconds,
 						appealContributionMultiplierWad:
 							REFERENCE_NEWS_POOL_DEFAULTS.appealContributionMultiplierWad,
+						minFirstContributionWei:
+							REFERENCE_NEWS_POOL_DEFAULTS.minFirstContributionWei,
 					},
 					reputationParams: {
 						authorReputationDecayBpsPerEpoch:

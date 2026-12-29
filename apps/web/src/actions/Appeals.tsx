@@ -7,7 +7,7 @@ import {
 	prepareRecordOutcome,
 	prepareSettleLevel,
 } from "@truth-post/sdk";
-import { formatUnits } from "viem";
+import { formatEther, formatUnits } from "viem";
 import type { SlotProps } from "../shell/index.ts";
 import { DefinitionList, EthAmount, Notice, Time } from "../ui/index.ts";
 import { contribution, ether, proposal, proposalDigits } from "./amounts.ts";
@@ -33,6 +33,10 @@ function Funding({
 	position?: AppealPosition;
 }) {
 	const { levelId, positionTargetWei: target } = level;
+	const terms = useContract(
+		position ? undefined : `terms:${levelId}`,
+		(reads) => reads.level(levelId),
+	);
 	return (
 		<Action
 			label={position ? "Contribute" : "Propose position"}
@@ -64,9 +68,12 @@ function Funding({
 					: 0n;
 				if (funded >= target)
 					throw new Error("This position is already fully funded.");
-				const amount = ether(value(data, formNames.amount) || "0");
-				if (position) positive(amount);
-				const contributing = amount > 0n;
+				const amount = ether(value(data, formNames.amount));
+				positive(amount);
+				if (!position && amount < current.minFirstContributionWei)
+					throw new Error(
+						`A new proposal needs a first contribution of at least ${formatEther(current.minFirstContributionWei)} ETH.`,
+					);
 				const { accepted, excess } = contribution(target, funded, amount);
 				return {
 					call: prepareFund({
@@ -103,34 +110,23 @@ function Funding({
 									},
 								]}
 							/>
-							{contributing ? (
-								<>
-									<p>
-										The accepted amount is locked. Earlier contributions can
-										reduce acceptance; excess returns to the sender immediately.
-										Unfunded positions, uncontested positions and pre-contest
-										cancellations receive refunds after outcomes are known.
-									</p>
-									<Notice tone="caution" title="Principal at risk">
-										In a contest, fully funded positions stay locked until the
-										appeal chain is final. There is no fixed time limit because
-										every ruling can be appealed again. Jury costs can reduce
-										the common pot. Payouts depend on distance to the terminal
-										score, not a winner-takes-all rule. Even a closer position
-										can lose principal.
-									</Notice>
-								</>
-							) : (
-								<p>
-									No funds are locked. Anyone can back this position until
-									funding closes.
-								</p>
-							)}
+							<p>
+								The accepted amount is locked. Earlier contributions can reduce
+								acceptance; excess returns to the sender immediately. Unfunded
+								positions, uncontested positions and pre-contest cancellations
+								receive refunds after outcomes are known.
+							</p>
+							<Notice tone="caution" title="Principal at risk">
+								In a contest, fully funded positions stay locked until the
+								appeal chain is final. There is no fixed time limit because
+								every ruling can be appealed again. Jury costs can reduce the
+								common pot. Payouts depend on distance to the terminal score,
+								not a winner-takes-all rule. Even a closer position can lose
+								principal.
+							</Notice>
 						</>
 					),
 					result: (receipt) => {
-						if (!contributing)
-							return "This position is on the slate. No contribution was made.";
 						const payment = fundingResult(
 							deployment,
 							receipt,
@@ -163,7 +159,6 @@ function Funding({
 				label="Contribution (ETH)"
 				name={formNames.amount}
 				inputMode="decimal"
-				required={!!position}
 				hint={
 					position ? (
 						<>
@@ -171,7 +166,13 @@ function Funding({
 							is returned.
 						</>
 					) : (
-						"Optional. Leave blank to propose without contributing."
+						terms?.data && (
+							<>
+								At least <EthAmount wei={terms.data.minFirstContributionWei} />{" "}
+								to open a proposal. It is refunded in full if the proposal
+								misses its target.
+							</>
+						)
 					)
 				}
 			/>
