@@ -1,7 +1,4 @@
-import {
-	prepareOpenSealedLeak,
-	prepareReportLeakOpenly,
-} from "@truth-post/sdk";
+import { prepareOpenSealedLeak } from "@truth-post/sdk";
 import { useEffect, useState } from "react";
 import { isAddressEqual } from "viem";
 import { type SlotProps, useShell } from "../shell/index.ts";
@@ -48,7 +45,6 @@ function bytes32(input: string) {
 
 const prove = "Open a sealed report";
 const register = "Register a sealed report";
-const disclose = "Report openly";
 
 function SealRecovery({ roundId }: { roundId: bigint }) {
 	const {
@@ -97,7 +93,7 @@ function SealRecovery({ roundId }: { roundId: bigint }) {
 					required={false}
 				/>
 				<Input
-					label="Backup passphrase"
+					label="Passphrase for the seal backup"
 					name={formNames.passphrase}
 					type="password"
 					autoComplete="off"
@@ -136,22 +132,21 @@ async function proof(
 export function LeakReport({
 	round,
 	detail,
-	proofOnly,
-}: SlotProps["round.actions"] & { proofOnly: boolean }) {
-	const [selection, setSelection] = useState(disclose);
-	const mode = proofOnly ? prove : selection;
+	registrationOpen,
+}: SlotProps["round.actions"] & { registrationOpen: boolean }) {
+	const [selection, setSelection] = useState(register);
+	const mode = registrationOpen ? selection : prove;
 	const { roundId } = round;
 	return (
 		<details>
 			<summary>Report a leak</summary>
-			<Notice tone="caution" title="Provisional leak rule">
-				Register before <Time seconds={round.revealClosesAt} /> and before the
-				first included disclosure. Open sealed proof before{" "}
-				<Time seconds={round.proofClosesAt} />. Earliest qualifying registration
-				wins. Inclusion order does not prevent someone from copying a pending
-				disclosure.
+			<Notice tone="caution" title="New leak reports close when reveals begin">
+				Register a sealed report before <Time seconds={round.commitClosesAt} />{" "}
+				and before anyone else proves a leak by the same curator. Prove it
+				before <Time seconds={round.proofClosesAt} />. The earliest registration
+				that is proved wins.
 			</Notice>
-			{!proofOnly && (
+			{registrationOpen && (
 				<Field label="Reporting method">
 					{(control) => (
 						<select
@@ -159,7 +154,7 @@ export function LeakReport({
 							value={mode}
 							onChange={(e) => setSelection(e.currentTarget.value)}
 						>
-							{[disclose, register, prove].map((name) => (
+							{[register, prove].map((name) => (
 								<option key={name}>{name}</option>
 							))}
 						</select>
@@ -168,7 +163,7 @@ export function LeakReport({
 			)}
 			<Action
 				key={mode}
-				label={mode === disclose ? "Report leak" : mode}
+				label={mode}
 				build={async ({ account, deployment, data }) => {
 					const accused = address(value(data, formNames.accused));
 					const commitment = round.commitments.find((item) =>
@@ -194,11 +189,9 @@ export function LeakReport({
 					const reporter =
 						mode === prove ? address(value(data, formNames.reporter)) : account;
 					const { call, ref } =
-						mode === disclose
-							? { call: prepareReportLeakOpenly(input), ref: undefined }
-							: mode === register
-								? await prepareSealedReport({ ...input, reporter })
-								: await proof(data, { ...input, reporter });
+						mode === register
+							? await prepareSealedReport({ ...input, reporter })
+							: await proof(data, { ...input, reporter });
 					const policy = detail.pool.relevanceParams;
 					const weight = round.draftedCurators.find((item) =>
 						isAddressEqual(item.curator, accused),

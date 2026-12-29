@@ -19,6 +19,7 @@ import {
 	http,
 	keccak256,
 	stringToHex,
+	zeroAddress,
 } from "viem";
 import { foundry } from "viem/chains";
 import {
@@ -436,12 +437,28 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 	const reporter = getSyntheticAccount("reporterMarco").address;
 	const before = await read.rewardBalance(round.poolId, reporter);
 	await visitAs(page, round.path, reporter);
-	await page.getByText("Report a leak").click();
-	await page.getByLabel("Reporting method").selectOption("Report openly");
-	await page.getByLabel("Accused curator").fill(accused);
-	await page.getByLabel("Leaked score").fill(SCORE.leaked);
-	await page.getByLabel("Leaked salt").fill(salt);
-	await transact(page, "Report leak");
+	const enterOpening = async () => {
+		await page.getByText("Report a leak").click();
+		await page.getByLabel("Accused curator").fill(accused);
+		await page.getByLabel("Leaked score").fill(SCORE.leaked);
+		await page.getByLabel("Leaked salt").fill(salt);
+	};
+	await enterOpening();
+	await transact(page, "Register a sealed report");
+	expect((await read.seat(round.roundId, accused)).leakReporter).toBe(
+		zeroAddress,
+	);
+	await travelTo((await round.timetable()).commitDeadline);
+	await refresh(page);
+	await enterOpening();
+	await expect(page.getByLabel("Reporting method")).toBeHidden();
+	const savedSeals = page.getByLabel("Seal saved on this device");
+	const sealAgainstAccused = await savedSeals
+		.locator("option", { hasText: accused })
+		.getAttribute("value");
+	await savedSeals.selectOption(sealAgainstAccused);
+	await page.getByLabel("Original reporter").fill(reporter);
+	await transact(page, "Open a sealed report");
 	const seat = await read.seat(round.roundId, accused);
 	expect(seat.leakReporter).toBe(reporter);
 	await travelTo((await round.timetable()).proofCutoff);

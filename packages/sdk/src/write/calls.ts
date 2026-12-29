@@ -309,19 +309,6 @@ export const prepareReveal = ({
 		assertReportThousandths(reportThousandths),
 		salt,
 	]);
-export const prepareReportLeakOpenly = ({
-	deployment,
-	roundId,
-	accused,
-	reportThousandths,
-	salt,
-}: Leak) =>
-	call(deployment, "relevanceEngine", "reportLeakOpenly", [
-		roundId,
-		accused,
-		assertReportThousandths(reportThousandths),
-		salt,
-	]);
 export const prepareRegisterSealedLeak = ({
 	deployment,
 	roundId,

@@ -220,16 +220,22 @@ export async function seedRounds(
 	for (const key of revealing) await commitAll(key);
 	const [accused] = await read.draftedCurators(roundIds.provenLeak);
 	assert(accused, "Leak round drafted nobody");
-	await send(
-		sdk.prepareReportLeakOpenly({
-			deployment,
-			roundId: roundIds.provenLeak,
-			accused,
-			reportThousandths: reportThousandths.provenLeak,
-			salt: saltFor("provenLeak", roundIds.provenLeak, accused),
-		}),
+	const leak = {
+		deployment,
+		roundId: roundIds.provenLeak,
+		accused,
 		reporter,
-	);
+		reportThousandths: reportThousandths.provenLeak,
+		salt: saltFor("provenLeak", roundIds.provenLeak, accused),
+		sealNonce: keccak256(stringToHex("seeded leak report")),
+	};
+	const seal = sdk.computeLeakSealHash({
+		...leak,
+		chainId: deployment.chainId,
+		engine: deployment.addresses.relevanceEngine,
+	});
+	await send(sdk.prepareRegisterSealedLeak({ ...leak, seal }), reporter);
+	await send(sdk.prepareOpenSealedLeak(leak), reporter);
 	for (const key of revealing) await revealAll(key);
 	for (const key of mature) await complete(key);
 	await fund("forfeiture");

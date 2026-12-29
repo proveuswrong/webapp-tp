@@ -410,7 +410,7 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 								: "Connect a drafted wallet to commit or reveal."}
 						</p>
 					)}
-					<LeakReport {...props} proofOnly={phase === "proof"} />
+					<LeakReport {...props} registrationOpen={phase === "commit"} />
 				</>
 			)}
 		</Section>

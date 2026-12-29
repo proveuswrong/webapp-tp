@@ -71,6 +71,7 @@ document before signing. Before requesting a commitment signature, the browser s
 encrypted opening in IndexedDB by deployment, round, signer and commitment. For sealed leak
 registrations the same store saves and verifies the reporter’s random nonce before review,
 keyed by deployment, round, accused curator and seal. Neither the store nor the nonce backup
-includes the other curator’s opening; proof requires it again. The key lives beside the
+includes the other curator’s opening; proof requires it again. Registration is offered
+only in the commit phase; opening a registered seal stays available until the proof cutoff. The key lives beside the
 ciphertext and is usable by same-origin code; recovery after storage loss needs a separate
 [passphrase-protected backup](../decisions/actions.md).

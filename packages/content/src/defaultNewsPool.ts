@@ -211,7 +211,7 @@ export const DEFAULT_NEWS_RELEVANCE_POLICY: RelevancePolicy = {
 	nonParticipationRule:
 		"Drafted curators who fail to commit and reveal a valid score before the reveal window closes forfeit their ETH service fee for the round and incur the protocol's utility-token non-participation slash.",
 	preRevealLeakRule:
-		"Disclosing an exact committed vote and its opening before the reveal deadline is punishable via a leak proof. A reporter registers before the reveal deadline (either publishing immediately or submitting a sealed registration whose proof is validated before the proof cutoff); the earliest valid registration is awarded, confiscating utility-token collateral up to the pool's leak slash multiplier and redirecting any round ETH service fee earned by the leaker to the reporter.",
+		"Disclosing an exact committed vote and its opening before reveals begin is punishable via a leak proof. A reporter registers a sealed report before reveals begin and proves it before the proof cutoff; the earliest registration that is proved is awarded, confiscating utility-token collateral up to the pool's leak slash multiplier and redirecting any round ETH service fee earned by the leaker to the reporter.",
 };
 
 export interface AddressedDocument<T> {
