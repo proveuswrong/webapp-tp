@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chainTime, formatDuration } from "./time.ts";
+import { calendarSeconds, chainTime, formatDuration } from "./time.ts";
 
 test("durations are exact whole units, largest first, with zero spelled out", () => {
 	assert.equal(formatDuration(0n), "0 seconds");
@@ -14,4 +14,11 @@ test("an unset chain time is not a date: zero and null read as not recorded", ()
 	assert.equal(chainTime(0n), null);
 	assert.equal(chainTime(null), null);
 	assert.equal(chainTime(1n)?.iso, "1970-01-01T00:00:01.000Z");
+});
+
+test("stops move only times ahead on the protocol's clock", () => {
+	const clock = { time: 100n, behindSeconds: 7n };
+	assert.equal(calendarSeconds(101n, clock), 108n);
+	assert.equal(calendarSeconds(100n, clock), 100n);
+	assert.equal(calendarSeconds(101n, null), 101n);
 });

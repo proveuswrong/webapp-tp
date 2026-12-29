@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { levelStatusNames } from "@truth-post/sdk/abis";
-import { type Address, keccak256, parseEther, stringToHex } from "viem";
+import {
+	type Address,
+	encodeFunctionData,
+	keccak256,
+	parseEther,
+	stringToHex,
+} from "viem";
 import {
 	createChainSourceHandle,
 	readClaim,
@@ -24,6 +30,7 @@ import {
 	CHAIN_SUITE,
 	type LocalChain,
 	NEWS_POOL,
+	pricedRandomness,
 	SECOND_POOL,
 	startLocalChain,
 } from "./chain-harness.ts";
@@ -37,6 +44,10 @@ const NO_RETRY = 0n;
 const CONTESTED_HUNDREDTHS = [20, 60];
 const LATE_EVIDENCE = "late";
 const OTHER_DEPLOYMENT = "another-deployment";
+
+const ODD_PRICE = 1_000_000_001n;
+const MAX_FAILED_DRAWS = 4n;
+const ONE_CONTRIBUTION = 1;
 
 describe("direct-chain claim detail", CHAIN_SUITE, () => {
 	let local: LocalChain;
@@ -209,6 +220,23 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 		await assertStatus("FinalNoProposal");
 	});
 
+	async function chargeForRandomness(price: bigint) {
+		const { address, abi, bytecode } = await pricedRandomness(local);
+		await local.source.client.request({
+			method: "anvil_setCode",
+			params: [address, bytecode],
+		} as never);
+		await protocol.send({
+			...prepareTopUp({ ...protocol, poolId: NEWS_POOL, value: 0n }),
+			address,
+			data: encodeFunctionData({
+				abi,
+				functionName: "setPrice",
+				args: [price],
+			}),
+		});
+	}
+
 	it("reports an appeal whose jury could never be drawn as final, with its backers refundable", async () => {
 		const { deployment, read, send, until } = protocol;
 		const { relevance } = (await read.pool(NEWS_POOL)).config;
@@ -235,6 +263,7 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 				}),
 			);
 		await until(admissionClosesAt);
+		await chargeForRandomness(ODD_PRICE);
 		await send(prepareCommitAppealJury({ deployment, levelId }));
 		const { juryId } = await read.level(levelId);
 		for (;;) {
@@ -261,12 +290,19 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 		};
 		assert.deepEqual(chain?.terminalScore, appealedScore);
 		assert.deepEqual(detail?.claim.relevanceScore, appealedScore);
+		assert.equal(level?.randomnessWei, ODD_PRICE * MAX_FAILED_DRAWS);
 		assert.deepEqual(
-			level?.positions.map((position) => [
-				position.cancelled,
-				position.contributions.map((item) => item.entitlementWei),
-			]),
-			CONTESTED_HUNDREDTHS.map(() => [true, [positionTargetWei]]),
+			level?.positions.map(({ contributions }) => contributions.length),
+			CONTESTED_HUNDREDTHS.map(() => ONE_CONTRIBUTION),
 		);
+		for (const { cancelled, contributions } of level?.positions ?? []) {
+			assert.ok(cancelled);
+			for (const { contributionId, entitlementWei } of contributions) {
+				const { amountWei } =
+					await read.contributionEntitlement(contributionId);
+				assert.ok(amountWei < positionTargetWei);
+				assert.equal(entitlementWei, amountWei);
+			}
+		}
 	});
 });

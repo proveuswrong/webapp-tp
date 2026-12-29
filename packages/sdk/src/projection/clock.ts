@@ -1,10 +1,5 @@
 import type { Hex, PublicClient } from "viem";
-
-/** What contracts read as `block.timestamp` and `block.number` in one block. */
-export interface BlockClock {
-	readonly timestamp: bigint;
-	readonly contractBlock: bigint;
-}
+import type { BlockClock } from "./protocol-clock.ts";
 
 /**
  * The clock of block `blockNumber`. Where the header carries `l1BlockNumber`, as on Arbitrum,

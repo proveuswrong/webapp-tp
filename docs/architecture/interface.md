@@ -24,6 +24,12 @@ pool's policy. The system status and pool health pages
 probe every configured indexer and gateway on its own, outside failover, so a reader can see
 which one is not answering.
 
+`apps/web/src/shell/Safeguards.tsx` reads the pause, stop, deposit caps and protocol time from the
+chain, again every minute, and announces them above every page. It also gives `Time` the distance between that clock and
+the calendar, so a deadline ahead shows the date it falls on if no further stop follows;
+`CalendarTime` shows the times a stop does not move, such as a court's. Without an RPC endpoint
+neither the notices nor that correction appear.
+
 `apps/web/src/actions/index.ts` registers wallet and transaction providers, pool creation,
 authoring and curation routes, and contextual pool, claim, challenge, round and appeal panels
 via `ActionExtension`. A shared dialog shows signer, network, costs
@@ -64,7 +70,7 @@ simulates the reviewed destination, value and data on the configured network bef
 injected wallets or, only on a verified loopback development chain, the node's unlocked synthetic
 accounts; no private keys enter the application.
 
-Actions derive from page state and chain time. They check claim targets on chain and filing
+Actions derive from page state and the protocol time that contracts measure deadlines with. They check claim targets on chain and filing
 quotes against client pricing; contracts decide at inclusion. Pool packages and claim documents
 are staged locally, checked against reviewed bytes and pinned by at least one gateway per
 document before signing. Before requesting a commitment signature, the browser stores the

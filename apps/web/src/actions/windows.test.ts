@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appealStep, claimActions, queueStep, roundStep } from "./windows.ts";
+import {
+	appealStep,
+	claimActions,
+	queueCanEnd,
+	queueStep,
+	roundStep,
+} from "./windows.ts";
 
 const author = "0x0000000000000000000000000000000000000001";
 const other = "0x0000000000000000000000000000000000000002";
@@ -79,6 +85,15 @@ test("a queue cancellation needs the right owner and a live cancellation window,
 	assert.equal(queueStep(queued, author, 100n, 0n), "activate");
 	assert.equal(queueStep(queued, author, 100n, 1n), "cancel");
 	assert.equal(queueStep(queued, author, 100n, undefined), "wait");
+});
+
+test("a queue can end only from its front, without an active dispute and once the court had its time", () => {
+	const front = { status: "Queued", cancellationWindowEndsAt: 100n } as const;
+	assert.equal(queueCanEnd(front, null, 129n, 30n), false);
+	assert.equal(queueCanEnd(front, null, 130n, 30n), true);
+	assert.equal(queueCanEnd(front, 1n, 130n, 30n), false);
+	const behind = { ...front, cancellationWindowEndsAt: null };
+	assert.equal(queueCanEnd(behind, null, 130n, 30n), false);
 });
 
 test("the proof interval holds issuance even after the last reveal", () => {

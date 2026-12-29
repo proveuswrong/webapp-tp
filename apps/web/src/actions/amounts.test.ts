@@ -8,6 +8,7 @@ import {
 	integer,
 	proposal,
 	report,
+	requireMinimumBond,
 } from "./amounts.ts";
 
 test("a single wei survives the review and amounts outside uint256 never reach a wallet", () => {
@@ -55,4 +56,9 @@ test("only added collateral is sent now; decreases do not pay out during grace",
 	assert.deepEqual(bondChange(9n, 10n), { send: 1n, releaseLater: 0n });
 	assert.deepEqual(bondChange(9n, 1n), { send: 0n, releaseLater: 8n });
 	assert.throws(() => bondChange(9n, 9n), /different/);
+});
+
+test("a bond may equal the pool minimum and not fall below it", () => {
+	assert.equal(requireMinimumBond(5n, 5n), 5n);
+	assert.throws(() => requireMinimumBond(4n, 5n), /at least/);
 });

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { type Abi, createPublicClient, createWalletClient, http } from "viem";
 import {
 	contractsDirectory,
 	contractsVariable,
@@ -171,6 +171,24 @@ function connect(
 			account: deployer as `0x${string}`,
 		}),
 		stop,
+	};
+}
+
+/** The deployment's randomness address and the runtime code of the contracts' paid stand-in. */
+export async function pricedRandomness({ source }: LocalChain) {
+	const artifact = JSON.parse(
+		await readFile(
+			new URL(
+				"out/PricedRandomness.sol/PricedRandomness.json",
+				requireContracts(),
+			),
+			"utf8",
+		),
+	) as { abi: Abi; deployedBytecode: { object: `0x${string}` } };
+	return {
+		address: source.config.addresses.randomness,
+		abi: artifact.abi,
+		bytecode: artifact.deployedBytecode.object,
 	};
 }
 

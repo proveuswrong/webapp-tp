@@ -68,7 +68,10 @@ type Build = (input: {
 type Actions = {
 	reads: Reads | undefined;
 	publicClient: PublicClient | undefined;
+	/** Protocol time, which deadlines are measured with; an emergency stop holds it. */
 	now: bigint | undefined;
+	/** The latest block's own time, which the court goes by. */
+	calendarNow: bigint | undefined;
 	open: (review: Review) => void;
 	busy: boolean;
 };
@@ -151,6 +154,7 @@ function Transactions({ children }: { children: ReactNode }) {
 	const [clock, setClock] = useState<{
 		refreshed: Shell["refreshed"];
 		time: bigint;
+		calendarTime: bigint;
 	}>();
 	const [review, setReview] = useState<Review>();
 	const [progress, setProgress] = useState("");
@@ -161,12 +165,15 @@ function Transactions({ children }: { children: ReactNode }) {
 	const [hidden, setHidden] = useState(false);
 	const locked = useRef(false);
 	useEffect(() => {
-		if (!publicClient) return;
+		if (!reads || !publicClient) return;
 		let current = true;
 		const update = () =>
-			refreshed(() => publicClient.getBlock({ blockTag: "latest" })).then(
-				(block) => {
-					if (current) setClock({ refreshed, time: block.timestamp });
+			refreshed(() =>
+				Promise.all([reads.protocolTime(), publicClient.getBlock()]),
+			).then(
+				([time, block]) => {
+					if (current)
+						setClock({ refreshed, time, calendarTime: block.timestamp });
 				},
 				() => {
 					if (current) setClock(undefined);
@@ -178,7 +185,7 @@ function Transactions({ children }: { children: ReactNode }) {
 			current = false;
 			window.clearInterval(id);
 		};
-	}, [publicClient, refreshed]);
+	}, [reads, publicClient, refreshed]);
 
 	function close() {
 		if (locked.current) {
@@ -269,6 +276,8 @@ function Transactions({ children }: { children: ReactNode }) {
 		reads,
 		publicClient,
 		now: clock?.refreshed === refreshed ? clock.time : undefined,
+		calendarNow:
+			clock?.refreshed === refreshed ? clock.calendarTime : undefined,
 		busy: !!review,
 		open: (next) => {
 			const unique = new Map(next.documents?.map((doc) => [doc.cid, doc]));

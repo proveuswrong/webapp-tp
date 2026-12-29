@@ -22,13 +22,13 @@ export function Simulation({
 	dispute: Dispute;
 	reviewPrice: () => ReactNode;
 }) {
-	const { now } = useActions();
 	const { externalDisputeId, appealDeadline } = dispute;
+	const { calendarNow } = useActions();
 	const phase =
 		dispute.phase === "Appeal" &&
 		appealDeadline !== null &&
-		now !== undefined &&
-		now >= appealDeadline
+		calendarNow !== undefined &&
+		calendarNow >= appealDeadline
 			? "Executable"
 			: dispute.phase;
 	const review = (

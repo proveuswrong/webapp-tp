@@ -37,6 +37,7 @@ import {
 	encodeEventTopics,
 	encodeFunctionResult,
 	getAbiItem,
+	getAddress,
 	type Log,
 	numberToHex,
 	size,
@@ -121,7 +122,7 @@ test("prepared challenge preserves its destination, payment and reason; local si
 });
 
 test("the development faucet cannot run on a reference deployment or a non-test token; staking approval remains available", () => {
-	const to = deployment.addresses.stakeLedger;
+	const to = getAddress(deployment.addresses.stakeLedger);
 	const amount = 220n;
 	const call = prepareMint({ deployment, to, amount });
 	assert.equal(call.address, deployment.addresses.utilityToken);

@@ -37,7 +37,10 @@ export function createContractReads({
 	const scheduler = at("ordinaryRoundScheduler").read;
 	const claims = at("claimRegistry").read;
 	const pools = at("poolRegistry").read;
+	const safeguards = at("safeguards").read;
 	return {
+		/** Now, on the clock that deadlines are measured with. */
+		protocolTime: () => safeguards.time(),
 		poolCount: () => pools.poolCount(),
 		pool: (id: bigint) => pools.pool([id]),
 		budget: (poolId: bigint) => budget.budget([poolId]),
@@ -49,6 +52,7 @@ export function createContractReads({
 		challenge: (id: bigint) => challenge.challenge([id]),
 		quoteChallenge: (id: bigint) => challenge.quoteChallenge([id]),
 		cancellationWindowSeconds: () => challenge.cancellationWindowSeconds(),
+		activationPeriodSeconds: () => challenge.activationPeriodSeconds(),
 		requiredTopUpWei: (id: bigint) => challenge.requiredTopUpWei([id]),
 		feeTopUp: (id: bigint) => challenge.feeTopUp([id]),
 		refundAvailable: (id: bigint) => challenge.refundAvailable([id]),

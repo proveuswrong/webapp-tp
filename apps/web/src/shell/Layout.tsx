@@ -3,6 +3,7 @@ import { Link, type RouteDefinition, useRouter } from "../router/Router.tsx";
 import { PAGE_TITLE, PATTERN, SITE_NAME } from "../routes.ts";
 import { Notice } from "../ui/index.ts";
 import { Slot } from "./actionMount.tsx";
+import { Safeguards } from "./Safeguards.tsx";
 import { useShell } from "./ShellContext.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
@@ -72,81 +73,86 @@ export function Layout({
 	const { location } = useRouter();
 	const mainRef = useRouteAnnouncement(title);
 	return (
-		<>
-			<a className="skip-link" href={`#${MAIN_ID}`}>
-				Skip to content
-			</a>
-			<div className="page">
-				<header className="masthead">
-					<div className="masthead__row">
-						<p className="masthead__title">
-							<Link to={PATTERN.directory}>{SITE_NAME}</Link>
-						</p>
-						<div className="masthead__tools">
-							<ThemeSwitch />
-							<Slot name="header.wallet" props={{}} />
+		<Safeguards>
+			{(safeguardNotices) => (
+				<>
+					<a className="skip-link" href={`#${MAIN_ID}`}>
+						Skip to content
+					</a>
+					<div className="page">
+						<header className="masthead">
+							<div className="masthead__row">
+								<p className="masthead__title">
+									<Link to={PATTERN.directory}>{SITE_NAME}</Link>
+								</p>
+								<div className="masthead__tools">
+									<ThemeSwitch />
+									<Slot name="header.wallet" props={{}} />
+								</div>
+							</div>
+							<p className="masthead__tagline">
+								Bonded claims, open to challenge. Confidence measures exposure,
+								not truth.
+							</p>
+							<nav className="primary-nav" aria-label="Primary">
+								<ul>
+									<li>
+										<Link
+											to={PATTERN.directory}
+											current={location.pathname === PATTERN.directory}
+										>
+											{PAGE_TITLE.directory}
+										</Link>
+									</li>
+									{nav.map((route) => (
+										<li key={route.id}>
+											<Link
+												to={route.pattern}
+												current={location.pathname === route.pattern}
+											>
+												{route.nav?.label}
+											</Link>
+										</li>
+									))}
+									<li>
+										<Link
+											to={PATTERN.status}
+											current={location.pathname === PATTERN.status}
+										>
+											{PAGE_TITLE.status}
+										</Link>
+									</li>
+								</ul>
+							</nav>
+						</header>
+						<div className="banner-stack">
+							{safeguardNotices}
+							<SimulationNotices />
+							<DeploymentNotice />
 						</div>
+						<main id={MAIN_ID} ref={mainRef} tabIndex={-1}>
+							{children}
+						</main>
+						<footer className="site-footer">
+							<p>
+								{config.label ?? "Unnamed deployment"} ·{" "}
+								{config.profile === "development"
+									? "Development profile"
+									: "Reference profile"}{" "}
+								· chain {config.chainId}
+							</p>
+							<p>
+								Deployment{" "}
+								<code className="hash hash--full">{config.deploymentId}</code>
+							</p>
+							<p>
+								The reference profile's pool parameters are illustrative, not
+								validated economics.
+							</p>
+						</footer>
 					</div>
-					<p className="masthead__tagline">
-						Bonded claims, open to challenge. Confidence measures exposure, not
-						truth.
-					</p>
-					<nav className="primary-nav" aria-label="Primary">
-						<ul>
-							<li>
-								<Link
-									to={PATTERN.directory}
-									current={location.pathname === PATTERN.directory}
-								>
-									{PAGE_TITLE.directory}
-								</Link>
-							</li>
-							{nav.map((route) => (
-								<li key={route.id}>
-									<Link
-										to={route.pattern}
-										current={location.pathname === route.pattern}
-									>
-										{route.nav?.label}
-									</Link>
-								</li>
-							))}
-							<li>
-								<Link
-									to={PATTERN.status}
-									current={location.pathname === PATTERN.status}
-								>
-									{PAGE_TITLE.status}
-								</Link>
-							</li>
-						</ul>
-					</nav>
-				</header>
-				<div className="banner-stack">
-					<SimulationNotices />
-					<DeploymentNotice />
-				</div>
-				<main id={MAIN_ID} ref={mainRef} tabIndex={-1}>
-					{children}
-				</main>
-				<footer className="site-footer">
-					<p>
-						{config.label ?? "Unnamed deployment"} ·{" "}
-						{config.profile === "development"
-							? "Development profile"
-							: "Reference profile"}{" "}
-						· chain {config.chainId}
-					</p>
-					<p>
-						Deployment{" "}
-						<code className="hash hash--full">{config.deploymentId}</code>
-					</p>
-					<p>
-						The reference profile's pool parameters are illustrative, not
-						validated economics.
-					</p>
-				</footer>
-			</div>
-		</>
+				</>
+			)}
+		</Safeguards>
 	);
 }

@@ -6,6 +6,8 @@ import type { DeploymentAddressKey } from "../src/types.ts";
 import { requireContracts } from "./contracts.ts";
 
 const targets = {
+	releaseDirectory: "IReleaseDirectory",
+	safeguards: "ISafeguards",
 	utilityToken: "TestUtilityToken",
 	randomness: "IRandomnessSource",
 	arbitrator: "MockArbitrator",

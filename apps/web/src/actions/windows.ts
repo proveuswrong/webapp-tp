@@ -89,6 +89,20 @@ export function queueStep(
 		: "wait";
 }
 
+/** Whether anyone may end the whole queue because the court has not taken its front for too long. */
+export function queueCanEnd(
+	challenge: Queued,
+	activeChallengeId: bigint | null,
+	now: bigint,
+	activationPeriodSeconds: bigint,
+): boolean {
+	return (
+		reachedQueueFront(challenge) &&
+		activeChallengeId === null &&
+		now >= challenge.cancellationWindowEndsAt + activationPeriodSeconds
+	);
+}
+
 export function roundStep(
 	round: Pick<
 		RelevanceRound,

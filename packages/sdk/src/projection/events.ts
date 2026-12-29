@@ -1,6 +1,7 @@
 import type { Address, PublicClient } from "viem";
 import type { DeploymentConfig } from "../deployment.ts";
-import { type BlockClock, readBlockClock } from "./clock.ts";
+import { readBlockClock } from "./clock.ts";
+import type { BlockClock } from "./protocol-clock.ts";
 import {
 	compareLogOrder,
 	type DecodedLogEvent,

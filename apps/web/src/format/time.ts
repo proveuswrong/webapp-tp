@@ -1,5 +1,6 @@
 import {
 	optionalTime,
+	type SafeguardsStatus,
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
 } from "@truth-post/sdk";
@@ -28,6 +29,21 @@ export function chainTime(seconds: bigint | null): ChainTime | null {
 	if (set === null) return null;
 	const date = dateOf(set);
 	return { iso: date.toISOString(), text: DATE_TIME.format(date) };
+}
+
+/** The protocol's own time, and how far emergency stops have put it behind the calendar. */
+export type ProtocolClock = Pick<SafeguardsStatus, "time" | "behindSeconds">;
+
+/**
+ * Where `seconds` on the protocol's clock falls on the calendar. Emergency stops put that clock
+ * behind, which moves times ahead; times already past keep the value recorded.
+ */
+export function calendarSeconds(
+	seconds: bigint,
+	clock: ProtocolClock | null,
+): bigint {
+	const ahead = clock !== null && seconds > clock.time;
+	return ahead ? seconds + clock.behindSeconds : seconds;
 }
 
 /** Formats an ISO 8601 instant, such as an indexer's last sync time, like other timestamps. */

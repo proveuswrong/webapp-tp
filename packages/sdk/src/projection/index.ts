@@ -5,7 +5,7 @@ export {
 	inverseDistanceAllocations,
 	scaledAppealDistance,
 } from "./appeal-math.ts";
-export { type BlockClock, readBlockClock } from "./clock.ts";
+export { readBlockClock } from "./clock.ts";
 export {
 	type BlockClockLookup,
 	type DeploymentEventRpcClient,
@@ -14,6 +14,7 @@ export {
 	type ReadDeploymentEventsResult,
 	readDeploymentEvents,
 } from "./events.ts";
+export { type BlockClock, protocolTime } from "./protocol-clock.ts";
 export {
 	applyProjectedEvent,
 	compareLogOrder,

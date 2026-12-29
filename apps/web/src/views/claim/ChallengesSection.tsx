@@ -17,6 +17,7 @@ import {
 import { Slot } from "../../shell/actionMount.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
 import {
+	CalendarTime,
 	DefinitionList,
 	EthAmount,
 	Hash,
@@ -60,7 +61,7 @@ function disputeSteps(dispute: Dispute): TimelineStep[] {
 			? {
 					when: (
 						<>
-							Appeal deadline <Time seconds={dispute.appealDeadline} />
+							Appeal deadline <CalendarTime seconds={dispute.appealDeadline} />
 						</>
 					),
 				}

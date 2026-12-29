@@ -33,6 +33,8 @@ export type DevelopmentAdapters = Readonly<
 >;
 
 export const DEPLOYMENT_ADDRESS_KEYS = [
+	"releaseDirectory",
+	"safeguards",
 	"utilityToken",
 	"randomness",
 	"arbitrator",
@@ -99,6 +101,7 @@ export const relevanceParamsSchema = objectSchema("RelevanceParams", {
 	appealFundingSeconds: expectBigInt,
 	appealContributionMultiplierWad: expectBigInt,
 	minFirstContributionWei: expectBigInt,
+	maxRandomnessFeeWei: expectBigInt,
 });
 export type RelevanceParams = InferSchema<typeof relevanceParamsSchema>;
 
@@ -126,6 +129,7 @@ export const poolSchema = objectSchema("Pool", {
 	relevancePolicy: policyRefSchema,
 	withdrawalCooldownSeconds: expectBigInt,
 	protocolGracePeriodSeconds: expectBigInt,
+	minAuthorBondWei: expectBigInt,
 	challengeParams: challengeParamsSchema,
 	relevanceParams: relevanceParamsSchema,
 	reputationParams: reputationParamsSchema,
@@ -539,6 +543,7 @@ export const appealLevelSchema = objectSchema("AppealLevel", {
 	contestReservedWei: expectBigInt,
 	poolChargedWei: expectBigInt,
 	contestChargedWei: expectBigInt,
+	randomnessWei: expectBigInt,
 	netPotWei: expectNullable(expectBigInt),
 	dustToPoolWei: expectNullable(expectBigInt),
 	positions: expectArray(appealPositionSchema),

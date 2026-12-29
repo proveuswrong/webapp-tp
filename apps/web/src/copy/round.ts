@@ -124,7 +124,7 @@ export const APPEAL_LEVEL_STATUS: Readonly<
 	CancelledUndrawn: {
 		label: "Cancelled: no jury could be drawn",
 		tone: "neutral",
-		explanation: `The appeal was contested, but its jury repeatedly could not be drawn, so the appeal was cancelled: ${RULING_STANDS} and every contribution to this level is refundable in full.`,
+		explanation: `The appeal was contested, but its jury repeatedly could not be drawn or its money ran short, so the appeal was cancelled: ${RULING_STANDS}. Contributions to this level are refundable; fully funded positions bear what the draws cost.`,
 	},
 };
 

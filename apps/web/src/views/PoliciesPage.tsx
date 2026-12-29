@@ -225,6 +225,10 @@ function Parameters({ pool }: { pool: Pool }) {
 						compact
 						items={[
 							{
+								term: "Minimum author bond",
+								detail: <EthAmount wei={pool.minAuthorBondWei} />,
+							},
+							{
 								term: "Minimum challenge stake",
 								detail: <EthAmount wei={c.minChallengeStakeWei} />,
 							},
@@ -274,6 +278,10 @@ function Parameters({ pool }: { pool: Pool }) {
 							{
 								term: "Round reward floor",
 								detail: <EthAmount wei={pool.roundRewardFloorWei} />,
+							},
+							{
+								term: "Most a draw's random value may cost",
+								detail: <EthAmount wei={r.maxRandomnessFeeWei} />,
 							},
 							{
 								term: "Appeal admission window",

@@ -7,16 +7,16 @@ import {
 	prepareInitiateWithdrawal,
 	prepareWithdrawCredit,
 } from "@truth-post/sdk";
-import { isAddressEqual } from "viem";
+import { formatEther, isAddressEqual } from "viem";
 import { WITHDRAWAL_PAUSE_RULE } from "../copy/status.ts";
 import type { SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Notice, Section, Time } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { BondRisk, Publication, RevisionRisk } from "./Author.tsx";
-import { bondChange, ether } from "./amounts.ts";
+import { bondChange, ether, requireMinimumBond } from "./amounts.ts";
 import { EvidenceAction, FileChallenge } from "./Challenges.tsx";
 import { Input } from "./Fields.tsx";
-import { address, fieldNames, positive, value } from "./input.ts";
+import { address, fieldNames, value } from "./input.ts";
 import { Action, useActions, useContract } from "./Transaction.tsx";
 import { claimActions } from "./windows.ts";
 
@@ -118,8 +118,9 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 						claim={claim}
 						label="Adjust bond"
 						build={({ deployment, data }) => {
-							const newBondWei = positive(
+							const newBondWei = requireMinimumBond(
 								ether(value(data, formNames.newBond)),
+								pool.minAuthorBondWei,
 							);
 							const { send, releaseLater } = bondChange(
 								authorBondWei,
@@ -159,6 +160,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 							label="New bond (ETH)"
 							name={formNames.newBond}
 							inputMode="decimal"
+							hint={`At least ${formatEther(pool.minAuthorBondWei)} ETH in this pool.`}
 						/>
 					</Action>
 				</Section>

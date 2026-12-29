@@ -60,6 +60,7 @@ export function toPool(
 		relevancePolicy: config.relevancePolicy,
 		withdrawalCooldownSeconds: config.withdrawalCooldownSeconds,
 		protocolGracePeriodSeconds: config.protocolGracePeriodSeconds,
+		minAuthorBondWei: config.minAuthorBondWei,
 		challengeParams: config.challenge,
 		relevanceParams: config.relevance,
 		reputationParams: config.reputation,

@@ -4,4 +4,5 @@ export * from "./detail.ts";
 export * from "./entitlements.ts";
 export * from "./handle.ts";
 export * from "./pools.ts";
+export * from "./safeguards.ts";
 export * from "./source.ts";

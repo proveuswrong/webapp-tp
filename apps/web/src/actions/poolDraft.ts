@@ -62,11 +62,17 @@ export const policyDrafts = {
 
 type Settings = Omit<typeof defaults, "illustrativeOnly">;
 type FieldNames<T> = Record<keyof T, string>;
-export const timing = {
+export const publication = {
+	minAuthorBondWei: "Minimum author bond (wei)",
 	withdrawalCooldownSeconds: "Withdrawal cooldown (seconds)",
 	protocolGracePeriodSeconds: "Bond adjustment grace (seconds)",
 } satisfies FieldNames<
-	Pick<Settings, "withdrawalCooldownSeconds" | "protocolGracePeriodSeconds">
+	Pick<
+		Settings,
+		| "minAuthorBondWei"
+		| "withdrawalCooldownSeconds"
+		| "protocolGracePeriodSeconds"
+	>
 >;
 export const challenge = {
 	minChallengeStakeWei: "Minimum counter-stake (wei)",
@@ -93,6 +99,7 @@ export const relevance = {
 	appealFundingSeconds: "Appeal funding (seconds)",
 	appealContributionMultiplierWad: "Appeal contribution multiplier (scaled)",
 	minFirstContributionWei: "Minimum first contribution to an appeal (wei)",
+	maxRandomnessFeeWei: "Most a random value for a draw may cost (wei)",
 } satisfies FieldNames<RelevanceParams>;
 export const reputation = {
 	authorReputationDecayBpsPerEpoch: "Reputation decay per epoch (basis points)",
@@ -171,7 +178,7 @@ export async function stagePool(data: FormData) {
 		claimTemplate: pkg.claimTemplate,
 		evidencePolicy: pkg.evidencePolicy,
 		relevancePolicy: pkg.relevancePolicy,
-		...parameters(data, timing),
+		...parameters(data, publication),
 		challenge: {
 			...parameters(data, challenge),
 			arbitrator: address(value(data, poolFields.arbitrator)),

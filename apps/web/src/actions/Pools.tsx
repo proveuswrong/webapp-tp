@@ -27,10 +27,10 @@ import {
 	keys,
 	policyDrafts,
 	poolFields,
+	publication,
 	relevance,
 	reputation,
 	stagePool,
-	timing,
 } from "./poolDraft.ts";
 import { Action } from "./Transaction.tsx";
 
@@ -48,7 +48,7 @@ function group<K extends keyof Omit<typeof defaults, "illustrativeOnly">>(
 	};
 }
 const groups = [
-	group("Publication and disputes", { ...timing, ...challenge }),
+	group("Publication and disputes", { ...publication, ...challenge }),
 	group("Juries and appeals", relevance),
 	group("Author reputation", reputation),
 ];

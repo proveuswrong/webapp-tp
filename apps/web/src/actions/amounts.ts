@@ -4,7 +4,7 @@ import {
 	PROPOSAL_GRID,
 	REPORT_GRID,
 } from "@truth-post/sdk";
-import { etherUnits, maxUint256, parseUnits } from "viem";
+import { etherUnits, formatEther, maxUint256, parseUnits } from "viem";
 
 export const reportDigits = Math.log10(REPORT_GRID);
 export const proposalDigits = Math.log10(PROPOSAL_GRID);
@@ -57,6 +57,14 @@ export function contribution(target: bigint, funded: bigint, offered: bigint) {
 	const remaining = target - funded;
 	const accepted = offered < remaining ? offered : remaining;
 	return { accepted, excess: offered - accepted };
+}
+
+export function requireMinimumBond(bondWei: bigint, minimumWei: bigint) {
+	if (bondWei < minimumWei)
+		throw new Error(
+			`This pool needs a bond of at least ${formatEther(minimumWei)} ETH.`,
+		);
+	return bondWei;
 }
 
 export function bondChange(current: bigint, next: bigint) {

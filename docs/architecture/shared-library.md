@@ -41,9 +41,14 @@ datasets with exact `bigint` appeal-payout math, recomputes live 1-based queue p
 non-mooted queued challenges per claim, and records per-deployment snapshot timestamps. Alongside that pure core, `readDeploymentEvents` provides the bounded `getLogs` and block-clock
 RPC reader over a supplied viem client (used by the indexer follower and exported for browser-safe
 callers). `readBlockClock` gives the timestamp and the block number contracts read in a block. On
-Arbitrum that is an Ethereum number, so confidence is evaluated against it, once, where a claim is
-read or projected; feeds and claim pages use the evaluated value. RPC reads, logs, heads and lag use
+Arbitrum that is an Ethereum number. Confidence is evaluated once, where a claim is read or projected,
+against that number less the blocks of emergency stops; feeds and claim pages use the evaluated value. RPC reads, logs, heads and lag use
 the chain's own number.
+
+Module deadlines run on the protocol's clock, which stands still during an emergency stop. Confidence
+counts no block between the start of a stop and its settlement, which can come after the stop expired. `packages/sdk/src/projection/protocol-clock.ts` derives both from the safeguards' and release directory's
+events, because past state is often unavailable; direct-chain reads ask the safeguards contract.
+`readSafeguards` reports pause, stop, deposit caps and how far that clock lies behind the calendar.
 
 The direct-chain fallback lives in `packages/sdk/src/chain`: given a `DeploymentConfig` and a viem
 public client, it rebuilds pools and claims from contract views and event queries, with no indexer.
@@ -53,7 +58,7 @@ the deployment block in windows of `LOG_WINDOW_BLOCKS`. Derived fields follow th
 confidence integral is evaluated at the read block, and a queued relevance round time is reported
 only for a live claim, because the scheduler parks items that fall due outside `Live`. An appeal
 level whose jury could not be drawn is final: the appealed score stands and its contributions are
-refunds. A withdrawal that a challenge interrupts reports the wait that will resume. Entitlement
+refunds, from which fully funded positions bear what the draws cost. A withdrawal that a challenge interrupts reports the wait that will resume. Entitlement
 reads take record ids from exported id functions that every read source shares, so sources yield
 equal records; a
 locked appeal contribution, which owes nothing yet, appears only as a payment, never as an

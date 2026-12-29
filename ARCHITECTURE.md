@@ -46,7 +46,8 @@ its runtime directory.
 action code: actions are registered as extensions of the reading pages. The endpoints come from
 the runtime configuration file; reading pages then take their data through the failover reader
 and the verifying content client, and each result names its source. Action panels also check
-their target and quote costs against the chain directly.
+their target and quote costs against the chain directly. The shell reads the pause, stop and
+protocol time from the chain on every page, to announce them and to put deadlines on the calendar.
 
 Feed eligibility and ranking are computed by one function in the client library, from claims whose
 confidence is already evaluated at the read block, so sources given the same chain state return the same feed. Single records fall back to direct chain reads

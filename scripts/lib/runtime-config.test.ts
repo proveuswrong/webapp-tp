@@ -29,6 +29,8 @@ function makeSampleDeployment() {
 			utilityToken: true,
 		},
 		addresses: {
+			releaseDirectory: SAMPLE_ADDRESS,
+			safeguards: SAMPLE_ADDRESS,
 			utilityToken: SAMPLE_ADDRESS,
 			randomness: SAMPLE_ADDRESS,
 			arbitrator: SAMPLE_ADDRESS,

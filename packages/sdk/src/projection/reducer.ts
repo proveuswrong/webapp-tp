@@ -69,7 +69,15 @@ import {
 	reportMeanDenominator,
 	scaledAppealDistance,
 } from "./appeal-math.ts";
-import type { BlockClock } from "./clock.ts";
+import {
+	type BlockClock,
+	countedBlocks,
+	NO_STOPS,
+	protocolTime,
+	recordPowerEnd,
+	recordSafeguardsEvent,
+	type StopRecord,
+} from "./protocol-clock.ts";
 
 const ZERO_BIGINT = 0n;
 
@@ -82,6 +90,8 @@ function maxBigInt(a: bigint, b: bigint): bigint {
 const CONTESTED_POSITION_COUNT = 2;
 
 export const INDEXED_CONTRACTS = [
+	"releaseDirectory",
+	"safeguards",
 	"poolRegistry",
 	"reputationLedger",
 	"claimRegistry",
@@ -107,12 +117,17 @@ interface DecodedLogMetadata<K extends IndexedContractName> {
 	readonly transactionHash: Hex;
 }
 
-type ContractDecodedLogEvent<K extends IndexedContractName> =
+export type ContractDecodedLogEvent<K extends IndexedContractName> =
 	DecodedLogMetadata<K> & DecodeEventLogReturnType<(typeof contracts)[K]>;
 
 export type DecodedLogEvent = {
 	[K in IndexedContractName]: ContractDecodedLogEvent<K>;
 }[IndexedContractName];
+
+/** An event with the protocol time of its block, which modules measure deadlines with. */
+type TimedEvent<K extends IndexedContractName> = ContractDecodedLogEvent<K> & {
+	readonly protocolTime: bigint;
+};
 
 function decodeContractLog<K extends IndexedContractName>(
 	contract: K,
@@ -215,6 +230,14 @@ function enumName<T extends string>(
 ): T {
 	const index = Number(code);
 	return table[index] ?? table[0];
+}
+
+function isRefunded(
+	state: DeploymentProjectionState,
+	{ claimId, challengeId, status }: Challenge,
+): boolean {
+	const refundedThrough = state.refundedThrough.get(claimId) ?? ZERO_BIGINT;
+	return status === "Queued" && challengeId <= refundedThrough;
 }
 
 function addressKey(address: Address): string {
@@ -488,6 +511,7 @@ interface MutableLevel {
 	contestReservedWei: bigint;
 	poolChargedWei: bigint;
 	contestChargedWei: bigint;
+	randomnessWei: bigint;
 	settled: boolean;
 	netPotWei: bigint | null;
 	dustToPoolWei: bigint | null;
@@ -516,7 +540,8 @@ export interface DeploymentProjectionState {
 	readonly challenges: Map<bigint, Challenge>;
 	readonly disputes: Map<bigint, Dispute>;
 	readonly queues: Map<bigint, MutableQueue>;
-	readonly mootedClaims: Set<bigint>;
+	readonly refundedThrough: Map<bigint, bigint>;
+	stops: StopRecord;
 	readonly schedulerNextAt: Map<string, bigint>;
 	readonly schedulerState: Map<string, string>;
 	readonly stakes: Map<string, MutableStake>;
@@ -553,7 +578,8 @@ export function createEmptyProjectionState(
 		challenges: new Map(),
 		disputes: new Map(),
 		queues: new Map(),
-		mootedClaims: new Set(),
+		refundedThrough: new Map(),
+		stops: NO_STOPS,
 		schedulerNextAt: new Map(),
 		schedulerState: new Map(),
 		stakes: new Map(),
@@ -660,7 +686,7 @@ function addRewardBalance(
 
 function applyPoolRegistryEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"poolRegistry">,
+	event: TimedEvent<"poolRegistry">,
 ): void {
 	if (event.eventName === "PoolCreated") {
 		const { poolId, createdBy, createdAt, config } = event.args;
@@ -684,6 +710,7 @@ function applyPoolRegistryEvent(
 				config.relevance.appealContributionMultiplierWad,
 			),
 			minFirstContributionWei: config.relevance.minFirstContributionWei,
+			maxRandomnessFeeWei: config.relevance.maxRandomnessFeeWei,
 		};
 		const pool: Pool = {
 			deploymentId: state.deployment.deploymentId,
@@ -710,6 +737,7 @@ function applyPoolRegistryEvent(
 			},
 			withdrawalCooldownSeconds: BigInt(config.withdrawalCooldownSeconds),
 			protocolGracePeriodSeconds: BigInt(config.protocolGracePeriodSeconds),
+			minAuthorBondWei: config.minAuthorBondWei,
 			challengeParams: {
 				minChallengeStakeWei: BigInt(config.challenge.minChallengeStakeWei),
 				challengeTaxBps: Number(config.challenge.challengeTaxBps),
@@ -766,7 +794,7 @@ function applyPoolRegistryEvent(
 
 function applyReputationEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"reputationLedger">,
+	event: TimedEvent<"reputationLedger">,
 ): void {
 	if (event.eventName !== "ReputationUpdated") {
 		return;
@@ -784,7 +812,7 @@ function applyReputationEvent(
 
 function applyClaimRegistryEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"claimRegistry">,
+	event: TimedEvent<"claimRegistry">,
 ): void {
 	if (event.eventName === "RevisionPublished") {
 		const { claimId, revisionNumber: rawRevision, data } = event.args;
@@ -867,7 +895,7 @@ function applyClaimRegistryEvent(
 
 function applyChallengeManagerEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"challengeManager">,
+	event: TimedEvent<"challengeManager">,
 ): void {
 	if (event.eventName === "ChallengeUpdated") {
 		const { challengeId, data } = event.args;
@@ -988,7 +1016,7 @@ function applyChallengeManagerEvent(
 		return;
 	}
 	if (event.eventName === "QueueRefunded") {
-		state.mootedClaims.add(event.args.claimId);
+		state.refundedThrough.set(event.args.claimId, event.args.throughId);
 		return;
 	}
 	if (event.eventName === "AccuracyCredit") {
@@ -1012,7 +1040,7 @@ function applyChallengeManagerEvent(
 
 function applyArbitratorEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"arbitrator">,
+	event: TimedEvent<"arbitrator">,
 ): void {
 	if (event.eventName !== "MockPhaseChanged") {
 		return;
@@ -1044,14 +1072,14 @@ function applyArbitratorEvent(
 
 function applyPoolBudgetEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"poolBudgetLedger">,
+	event: TimedEvent<"poolBudgetLedger">,
 ): void {
 	switch (event.eventName) {
 		case "BudgetCredited": {
 			const { poolId, unencumberedAfter } = event.args;
 			const budget = getOrCreateBudget(state, poolId);
 			budget.unencumberedWei = unencumberedAfter;
-			budget.lastCreditedAt = event.blockTimestamp;
+			budget.lastCreditedAt = event.protocolTime;
 			return;
 		}
 		case "FeeReserved": {
@@ -1059,16 +1087,17 @@ function applyPoolBudgetEvent(
 			const budget = getOrCreateBudget(state, poolId);
 			budget.reservedWei += amount;
 			budget.unencumberedWei = unencumberedAfter;
-			budget.lastDebitedAt = event.blockTimestamp;
+			budget.lastDebitedAt = event.protocolTime;
 			state.reservations.set(juryId, { poolId, amount });
 			return;
 		}
+		case "RandomnessBought":
 		case "ReservationEarned": {
 			const { poolId, juryId, amount } = event.args;
 			const budget = getOrCreateBudget(state, poolId);
 			budget.reservedWei =
 				budget.reservedWei > amount ? budget.reservedWei - amount : ZERO_BIGINT;
-			budget.lastDebitedAt = event.blockTimestamp;
+			budget.lastDebitedAt = event.protocolTime;
 			const held = state.reservations.get(juryId);
 			if (held !== undefined) {
 				held.amount = held.amount > amount ? held.amount - amount : ZERO_BIGINT;
@@ -1171,7 +1200,7 @@ function isPositionFullyFunded(
 
 function applyStakeLedgerEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"stakeLedger">,
+	event: TimedEvent<"stakeLedger">,
 ): void {
 	switch (event.eventName) {
 		case "StakeDeposited": {
@@ -1182,11 +1211,11 @@ function applyStakeLedgerEvent(
 				state,
 				poolId,
 				curator,
-				event.blockTimestamp,
+				event.protocolTime,
 			);
 			if (existing === undefined || existing.status !== "Active") {
 				stake.status = "Active";
-				stake.joinedAt = event.blockTimestamp;
+				stake.joinedAt = event.protocolTime;
 				stake.lastSlashedAt = null;
 			}
 			stake.depositedTokens = depositedAfter;
@@ -1198,7 +1227,7 @@ function applyStakeLedgerEvent(
 				state,
 				poolId,
 				curator,
-				event.blockTimestamp,
+				event.protocolTime,
 			);
 			stake.depositedTokens = depositedAfter;
 			return;
@@ -1209,7 +1238,7 @@ function applyStakeLedgerEvent(
 				state,
 				poolId,
 				curator,
-				event.blockTimestamp,
+				event.protocolTime,
 			);
 			stake.status = "Exited";
 			stake.depositedTokens = ZERO_BIGINT;
@@ -1232,7 +1261,7 @@ function applyStakeLedgerEvent(
 				state,
 				poolId,
 				curator,
-				event.blockTimestamp,
+				event.protocolTime,
 			);
 			stake.lockedTokens += amount;
 			stake.roundLocks.set(
@@ -1258,7 +1287,7 @@ function applyStakeLedgerEvent(
 			const stake = state.stakes.get(pairKey(poolId, addressKey(curator)));
 			if (stake !== undefined) {
 				debitStakeLock(stake, roundId, amount);
-				debitStakePenalty(stake, amount, event.blockTimestamp);
+				debitStakePenalty(stake, amount, event.protocolTime);
 			}
 			getOrCreateBudget(state, poolId).utilityTokenBalance += amount;
 			const round = state.rounds.get(roundId);
@@ -1276,7 +1305,7 @@ function applyStakeLedgerEvent(
 			const stake = state.stakes.get(pairKey(poolId, addressKey(curator)));
 			if (stake !== undefined) {
 				debitStakeLock(stake, roundId, fromRoundLock);
-				debitStakePenalty(stake, total, event.blockTimestamp);
+				debitStakePenalty(stake, total, event.protocolTime);
 			}
 			const round = state.rounds.get(roundId);
 			if (round !== undefined) {
@@ -1299,7 +1328,7 @@ function applyStakeLedgerEvent(
 			const stake = state.stakes.get(pairKey(poolId, addressKey(curator)));
 			if (stake !== undefined) {
 				debitStakeLock(stake, roundId, slashed + returned);
-				debitStakePenalty(stake, slashed, event.blockTimestamp);
+				debitStakePenalty(stake, slashed, event.protocolTime);
 			}
 			const round = state.rounds.get(roundId);
 			if (round !== undefined) {
@@ -1339,7 +1368,7 @@ function applyStakeLedgerEvent(
 
 function applySchedulerEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"ordinaryRoundScheduler">,
+	event: TimedEvent<"ordinaryRoundScheduler">,
 ): void {
 	if (event.eventName === "ItemQueued") {
 		const { poolId, itemId, nextRelevanceRoundAt } = event.args;
@@ -1358,7 +1387,7 @@ function applySchedulerEvent(
 
 function applyRelevanceEngineEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"relevanceEngine">,
+	event: TimedEvent<"relevanceEngine">,
 ): void {
 	switch (event.eventName) {
 		case "JuryOpened": {
@@ -1544,7 +1573,7 @@ function applyRelevanceEngineEvent(
 				denominator: reportMeanDenominator(validSeats),
 			};
 			round.storedStatus = "Finalized";
-			round.finalizedAt = event.blockTimestamp;
+			round.finalizedAt = event.protocolTime;
 			round.meanScore = score;
 			round.relevanceScore = score;
 			round.stdDevWad = computeStdDevWad(
@@ -1616,7 +1645,7 @@ function applyRelevanceEngineEvent(
 
 function applyAppealChainsEvent(
 	state: DeploymentProjectionState,
-	event: ContractDecodedLogEvent<"appealChains">,
+	event: TimedEvent<"appealChains">,
 ): void {
 	switch (event.eventName) {
 		case "ChainOpened": {
@@ -1684,6 +1713,7 @@ function applyAppealChainsEvent(
 				contestReservedWei: ZERO_BIGINT,
 				poolChargedWei: ZERO_BIGINT,
 				contestChargedWei: ZERO_BIGINT,
+				randomnessWei: ZERO_BIGINT,
 				settled: false,
 				netPotWei: null,
 				dustToPoolWei: null,
@@ -1763,9 +1793,14 @@ function applyAppealChainsEvent(
 				return;
 			}
 			level.juryId = juryId;
-			level.juryCommittedAt = event.blockTimestamp;
+			level.juryCommittedAt = event.protocolTime;
 			level.poolReservedWei = poolReservedWei;
 			level.contestReservedWei = potReservedWei;
+			return;
+		}
+		case "RandomnessBought": {
+			const level = state.levels.get(event.args.levelId);
+			if (level !== undefined) level.randomnessWei += event.args.amountWei;
 			return;
 		}
 		case "AppealRulingRecorded": {
@@ -1836,8 +1871,21 @@ function applyAppealChainsEvent(
 
 export function applyProjectedEvent(
 	state: DeploymentProjectionState,
-	event: DecodedLogEvent,
+	recorded: DecodedLogEvent,
 ): void {
+	if (recorded.contract === "safeguards") {
+		state.stops = recordSafeguardsEvent(state.stops, recorded);
+		return;
+	}
+	if (recorded.contract === "releaseDirectory") {
+		if (recorded.eventName === "PowerEnded")
+			state.stops = recordPowerEnd(state.stops, recorded.blockTimestamp);
+		return;
+	}
+	const event = {
+		...recorded,
+		protocolTime: protocolTime(state.stops, recorded.blockTimestamp),
+	};
 	switch (event.contract) {
 		case "poolRegistry":
 			applyPoolRegistryEvent(state, event);
@@ -2034,6 +2082,27 @@ function evaluateRoundStatus(
 	return "Scoring";
 }
 
+function contestingPositions(
+	state: DeploymentProjectionState,
+	level: MutableLevel,
+): MutablePosition[] {
+	return level.positionIds
+		.map((id) => state.positions.get(id))
+		.filter(isPositionFullyFunded);
+}
+
+function unspentPotWei(level: MutableLevel, contesting: number): bigint {
+	return BigInt(contesting) * level.positionTargetWei - level.randomnessWei;
+}
+
+function undrawnPositionRefundWei(
+	state: DeploymentProjectionState,
+	level: MutableLevel,
+): bigint {
+	const { length } = contestingPositions(state, level);
+	return unspentPotWei(level, length) / BigInt(length);
+}
+
 function computeLevelAllocations(
 	state: DeploymentProjectionState,
 	level: MutableLevel,
@@ -2043,19 +2112,9 @@ function computeLevelAllocations(
 	readonly netPotWei: bigint;
 	readonly remainderWei: bigint;
 } {
-	const includedPositions: MutablePosition[] = [];
-	for (const positionId of level.positionIds) {
-		const position = state.positions.get(positionId);
-		if (isPositionFullyFunded(position)) {
-			includedPositions.push(position);
-		}
-	}
-	const grossPotWei =
-		BigInt(includedPositions.length) * level.positionTargetWei;
+	const includedPositions = contestingPositions(state, level);
 	const netPotWei =
-		grossPotWei > level.contestChargedWei
-			? grossPotWei - level.contestChargedWei
-			: ZERO_BIGINT;
+		unspentPotWei(level, includedPositions.length) - level.contestChargedWei;
 	const distances = includedPositions.map((position) =>
 		scaledAppealDistance(
 			position.proposalHundredths,
@@ -2099,8 +2158,8 @@ export function materializeDeploymentDataset(
 	options: MaterializeOptions,
 ): InMemoryDataset {
 	const deploymentId = state.deployment.deploymentId;
-	const { asOfBlock, asOfClock } = options;
-	const asOfTimestamp = asOfClock.timestamp;
+	const { asOfBlock } = options;
+	const asOfTimestamp = protocolTime(state.stops, options.asOfClock.timestamp);
 
 	const pools = Array.from(state.pools.values()).sort((a, b) =>
 		a.poolId < b.poolId ? -1 : a.poolId > b.poolId ? 1 : 0,
@@ -2122,10 +2181,7 @@ export function materializeDeploymentDataset(
 
 	const queuedIdsByClaim = new Map<bigint, bigint[]>();
 	for (const challenge of state.challenges.values()) {
-		if (
-			challenge.status === "Queued" &&
-			!state.mootedClaims.has(challenge.claimId)
-		) {
+		if (challenge.status === "Queued" && !isRefunded(state, challenge)) {
 			const list = queuedIdsByClaim.get(challenge.claimId);
 			if (list !== undefined) {
 				list.push(challenge.challengeId);
@@ -2147,10 +2203,7 @@ export function materializeDeploymentDataset(
 
 	const challenges: Challenge[] = Array.from(state.challenges.values()).map(
 		(challenge) => {
-			if (
-				state.mootedClaims.has(challenge.claimId) &&
-				challenge.status === "Queued"
-			) {
+			if (isRefunded(state, challenge)) {
 				return {
 					...challenge,
 					status: "Refunded",
@@ -2315,7 +2368,15 @@ export function materializeDeploymentDataset(
 					if (!isOpenLevel) {
 						if (!contestedPosition) {
 							entitlementKind = "EthAppealRefund";
-							entitlementWei = contribution.amountWei;
+							entitlementWei =
+								fullyFunded && status === "CancelledUndrawn"
+									? cumulativeContributionShare(
+											undrawnPositionRefundWei(state, level),
+											contribution.intervalStart,
+											contribution.intervalEnd,
+											level.positionTargetWei,
+										)
+									: contribution.amountWei;
 						} else if (canComputePayouts && payoutAllocationWei !== null) {
 							entitlementKind = "EthAppealPayout";
 							entitlementWei = cumulativeContributionShare(
@@ -2392,6 +2453,7 @@ export function materializeDeploymentDataset(
 				contestReservedWei: level.contestReservedWei,
 				poolChargedWei: level.poolChargedWei,
 				contestChargedWei: level.contestChargedWei,
+				randomnessWei: level.randomnessWei,
 				netPotWei: computedAllocations?.netPotWei ?? level.netPotWei,
 				dustToPoolWei: computedAllocations?.remainderWei ?? level.dustToPoolWei,
 				positions,
@@ -2523,7 +2585,7 @@ export function materializeDeploymentDataset(
 					operationalState: raw.operationalState,
 					confidenceAccrualState,
 				},
-				asOfClock.contractBlock,
+				countedBlocks(state.stops, options.asOfClock.contractBlock),
 			);
 
 			const queue = state.queues.get(raw.claimId);
@@ -2687,7 +2749,7 @@ export function materializeDeploymentDataset(
 		manifests: [],
 		receivingAddresses,
 		deploymentTimestamps: {
-			[deploymentId]: asOfTimestamp,
+			[deploymentId]: options.asOfClock.timestamp,
 		},
 	};
 }

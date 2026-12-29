@@ -5,6 +5,7 @@ import {
 	filedChallengeResult,
 	prepareActivateChallenge,
 	prepareCancelChallenge,
+	prepareCancelQueue,
 	prepareCollectRefund,
 	prepareFileChallenge,
 	prepareResolveTimeout,
@@ -34,7 +35,12 @@ import { expectedPosition, filing } from "./filing.ts";
 import { fieldNames, problem, value } from "./input.ts";
 import { Simulation } from "./Simulation.tsx";
 import { Action, useActions, useContract } from "./Transaction.tsx";
-import { feeIsShort, queueStep, reachedQueueFront } from "./windows.ts";
+import {
+	feeIsShort,
+	queueCanEnd,
+	queueStep,
+	reachedQueueFront,
+} from "./windows.ts";
 
 const formNames = fieldNames("reason", "proposition");
 
@@ -313,6 +319,10 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 		challenge.status === "Queued" ? String(challengeId) : undefined,
 		(reads) => reads.cancellationWindowSeconds(),
 	);
+	const activationPeriod = useContract(
+		reachedQueueFront(challenge) ? `activation:${challengeId}` : undefined,
+		(reads) => reads.activationPeriodSeconds(),
+	);
 	const refund = useContract<boolean>(String(challengeId), (reads) =>
 		reads.refundAvailable(challengeId),
 	);
@@ -428,6 +438,35 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 					/>
 				</>
 			)}
+			{now !== undefined &&
+				activationPeriod?.data !== undefined &&
+				queueCanEnd(
+					challenge,
+					detail.claim.activeChallengeId,
+					now,
+					activationPeriod.data,
+				) && (
+					<Action
+						label="End the whole queue"
+						build={({ deployment }) => ({
+							call: prepareCancelQueue({
+								deployment,
+								claimId: challenge.claimId,
+							}),
+							review: (
+								<p>
+									The court has not taken this challenge for{" "}
+									{formatDuration(activationPeriod.data)}, so anyone may end the
+									claim’s queue. Every waiting challenger can then collect the
+									full amount paid, nobody is penalized, and the claim returns
+									to its earlier state.
+								</p>
+							),
+							result:
+								"The queue has ended. Each waiting challenger can collect a full refund.",
+						})}
+					/>
+				)}
 			{step === "activate" && (
 				<Action
 					label="Activate queued challenge"

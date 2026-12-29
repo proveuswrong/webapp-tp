@@ -217,6 +217,7 @@ describe("createInMemoryReadSource", () => {
 						REFERENCE_NEWS_POOL_DEFAULTS.withdrawalCooldownSeconds,
 					protocolGracePeriodSeconds:
 						REFERENCE_NEWS_POOL_DEFAULTS.protocolGracePeriodSeconds,
+					minAuthorBondWei: REFERENCE_NEWS_POOL_DEFAULTS.minAuthorBondWei,
 					challengeParams: {
 						minChallengeStakeWei:
 							REFERENCE_NEWS_POOL_DEFAULTS.minChallengeStakeWei,
@@ -252,6 +253,8 @@ describe("createInMemoryReadSource", () => {
 							REFERENCE_NEWS_POOL_DEFAULTS.appealContributionMultiplierWad,
 						minFirstContributionWei:
 							REFERENCE_NEWS_POOL_DEFAULTS.minFirstContributionWei,
+						maxRandomnessFeeWei:
+							REFERENCE_NEWS_POOL_DEFAULTS.maxRandomnessFeeWei,
 					},
 					reputationParams: {
 						authorReputationDecayBpsPerEpoch:

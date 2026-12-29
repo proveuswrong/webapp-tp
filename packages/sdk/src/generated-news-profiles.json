@@ -5,6 +5,7 @@
 		"reference": {
 			"withdrawalCooldownSeconds": "604800",
 			"protocolGracePeriodSeconds": "604800",
+			"minAuthorBondWei": "100000000000000000",
 			"minChallengeStakeWei": "12500000000000000",
 			"challengeTaxBps": "50",
 			"counterStakeAuthorSplitBps": "8000",
@@ -24,6 +25,7 @@
 			"appealFundingSeconds": "259200",
 			"appealContributionMultiplierWad": "2000000000000000000",
 			"minFirstContributionWei": "10000000000000000",
+			"maxRandomnessFeeWei": "2000000000000000",
 			"authorReputationDecayBpsPerEpoch": "100",
 			"authorReputationDecayEpochSeconds": "2592000",
 			"authorBustSlashBps": "5000",
@@ -32,6 +34,7 @@
 		"development": {
 			"withdrawalCooldownSeconds": "86400",
 			"protocolGracePeriodSeconds": "86400",
+			"minAuthorBondWei": "100000000000000000",
 			"minChallengeStakeWei": "12500000000000000",
 			"challengeTaxBps": "50",
 			"counterStakeAuthorSplitBps": "8000",
@@ -51,6 +54,7 @@
 			"appealFundingSeconds": "3600",
 			"appealContributionMultiplierWad": "2000000000000000000",
 			"minFirstContributionWei": "10000000000000000",
+			"maxRandomnessFeeWei": "2000000000000000",
 			"authorReputationDecayBpsPerEpoch": "100",
 			"authorReputationDecayEpochSeconds": "2592000",
 			"authorBustSlashBps": "5000",
@@ -60,6 +64,7 @@
 	"sources": {
 		"withdrawalCooldownSeconds": "BP:84",
 		"protocolGracePeriodSeconds": "BP:108",
+		"minAuthorBondWei": "Author decision AC-19 (departs from BP:77)",
 		"minChallengeStakeWei": "BP:86",
 		"challengeTaxBps": "BP:87",
 		"counterStakeAuthorSplitBps": "BP:97",
@@ -79,6 +84,7 @@
 		"appealFundingSeconds": "FP:370",
 		"appealContributionMultiplierWad": "FP:385",
 		"minFirstContributionWei": "author decision; the rule is AP-11 in docs/decisions/appeals.md",
+		"maxRandomnessFeeWei": "implementation choice; the rule is RL-17 in docs/decisions/relevance.md",
 		"authorReputationDecayBpsPerEpoch": "BP:98",
 		"authorReputationDecayEpochSeconds": "BP:98",
 		"authorBustSlashBps": "BP:99",

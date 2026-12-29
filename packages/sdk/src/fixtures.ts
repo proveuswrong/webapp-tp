@@ -95,6 +95,7 @@ function makeFixturePool(): Pool {
 		},
 		withdrawalCooldownSeconds: d.withdrawalCooldownSeconds,
 		protocolGracePeriodSeconds: d.protocolGracePeriodSeconds,
+		minAuthorBondWei: d.minAuthorBondWei,
 		challengeParams: {
 			minChallengeStakeWei: d.minChallengeStakeWei,
 			challengeTaxBps: d.challengeTaxBps,
@@ -120,6 +121,7 @@ function makeFixturePool(): Pool {
 			appealFundingSeconds: d.appealFundingSeconds,
 			appealContributionMultiplierWad: d.appealContributionMultiplierWad,
 			minFirstContributionWei: d.minFirstContributionWei,
+			maxRandomnessFeeWei: d.maxRandomnessFeeWei,
 		},
 		reputationParams: {
 			authorReputationDecayBpsPerEpoch: d.authorReputationDecayBpsPerEpoch,
@@ -1086,6 +1088,7 @@ export function createFixtureDataset(): InMemoryDataset {
 					contestReservedWei: 0n,
 					poolChargedWei: 0n,
 					contestChargedWei: 0n,
+					randomnessWei: 0n,
 					netPotWei: null,
 					dustToPoolWei: null,
 					positions: appealPositionSpecs.map((spec) => ({

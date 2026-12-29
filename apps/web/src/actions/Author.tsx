@@ -6,12 +6,13 @@ import {
 	prepareFinalizeAmendment,
 	publishedClaimId,
 } from "@truth-post/sdk";
+import { formatEther } from "viem";
 import { noVerdictTerms } from "../copy/status.ts";
 import { claimPath, PATTERN, poolPath, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
 import { EthAmount, Notice, Section } from "../ui/index.ts";
-import { ether } from "./amounts.ts";
+import { ether, requireMinimumBond } from "./amounts.ts";
 import { stagePublication } from "./documents.ts";
 import {
 	attachments,
@@ -21,7 +22,7 @@ import {
 	Repeater,
 	Text,
 } from "./Fields.tsx";
-import { fieldNames, positive, value } from "./input.ts";
+import { fieldNames, value } from "./input.ts";
 import { Action } from "./Transaction.tsx";
 
 const formNames = fieldNames(
@@ -166,7 +167,10 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 				build={async ({ deployment, data }) => {
 					const amount = claim
 						? claim.authorBondWei
-						: positive(ether(value(data, formNames.bond)));
+						: requireMinimumBond(
+								ether(value(data, formNames.bond)),
+								pool.minAuthorBondWei,
+							);
 					const previous = claim
 						? {
 								history: (
@@ -321,7 +325,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 							label="Author bond (ETH)"
 							inputMode="decimal"
 							name={formNames.bond}
-							hint="Any positive amount, down to one wei. A small bond builds confidence slowly."
+							hint={`At least ${formatEther(pool.minAuthorBondWei)} ETH in this pool. A small bond builds confidence slowly.`}
 						/>
 					)}
 					<BondRisk {...(claim ? { amount: claim.authorBondWei } : {})} />

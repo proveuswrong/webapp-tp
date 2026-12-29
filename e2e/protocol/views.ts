@@ -196,6 +196,7 @@ export function contractViews(
 			const { arbitrator, ddrProviderId, arbitratorExtraData, ...challenge } =
 				pool.challenge;
 			return {
+				minAuthorBondWei: pool.minAuthorBondWei,
 				withdrawalCooldownSeconds: pool.withdrawalCooldownSeconds,
 				protocolGracePeriodSeconds: pool.protocolGracePeriodSeconds,
 				...challenge,

@@ -1,5 +1,6 @@
 import { type ContentClient, createContentClient } from "@truth-post/content";
 import {
+	type ChainSource,
 	createChainSourceHandle,
 	createIndexerClient,
 	createIndexerSourceHandle,
@@ -22,15 +23,15 @@ function ordinal(index: number): number {
 	return index + 1;
 }
 
-function chainHandle(
+export function chainSource(
 	config: DeploymentConfig,
 	rpcUrl: string,
-): SourceHandle<ReadSource> {
+): ChainSource {
 	const client = createPublicClient({
 		chain: createTruthPostChain(config.chainId, rpcUrl),
 		transport: http(rpcUrl),
 	});
-	return createChainSourceHandle({ config, client });
+	return { config, client };
 }
 
 /**
@@ -48,7 +49,7 @@ export function readHandles(
 		),
 	);
 	return config.rpcUrl
-		? [...indexers, chainHandle(config, config.rpcUrl)]
+		? [...indexers, createChainSourceHandle(chainSource(config, config.rpcUrl))]
 		: indexers;
 }
 

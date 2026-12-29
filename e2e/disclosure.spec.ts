@@ -15,6 +15,9 @@ const region = (page: Page, name: string) =>
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
 
+const MINIMUM_BOND = "0.1";
+const BELOW_MINIMUM_BOND = "0.0999";
+
 test("without a wallet forms ask to connect and pages stay readable; with one, any reader is offered posting, challenging and staking", async ({
 	page,
 	seed,
@@ -219,11 +222,18 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 		"Proposition 1": "The ferry is probably the best.",
 		"Evidence title": "Note",
 		"Evidence text": "A synthetic note.",
-		"Author bond (ETH)": "0.01",
+		"Author bond (ETH)": BELOW_MINIMUM_BOND,
 	};
 	for (const [label, answer] of Object.entries(answers)) {
 		await form.getByLabel(label, { exact: true }).fill(answer);
 	}
+	await button(page, "Post claim").click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: /bond of at least 0\.1 ETH/ }),
+	).toBeVisible();
+	await form
+		.getByLabel("Author bond (ETH)", { exact: true })
+		.fill(MINIMUM_BOND);
 	await button(page, "Post claim").click();
 	const review = page.getByRole("dialog");
 	await expect(review).toContainText("Warnings, not editorial approval");

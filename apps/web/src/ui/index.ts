@@ -6,6 +6,7 @@ export { Dialog } from "./Dialog.tsx";
 export { Field, type FieldControlProps } from "./Field.tsx";
 export { Hash } from "./Hash.tsx";
 export { Notice } from "./Notice.tsx";
+export { ProtocolClockContext } from "./protocolClock.ts";
 export {
 	ClaimScore,
 	ConfidenceValue,
@@ -15,7 +16,7 @@ export {
 } from "./Score.tsx";
 export { Section } from "./Section.tsx";
 export { StatusBadge } from "./StatusBadge.tsx";
-export { Time } from "./Time.tsx";
+export { CalendarTime, Time } from "./Time.tsx";
 export { Timeline, type TimelineStep } from "./Timeline.tsx";
 export { ToastProvider, useToast } from "./Toast.tsx";
 export type { Tone } from "./Tone.ts";

@@ -169,6 +169,8 @@ export const prepareCancelChallenge = ({
 	challengeId,
 }: Challenge) =>
 	call(deployment, "challengeManager", "cancelChallenge", [challengeId]);
+export const prepareCancelQueue = ({ deployment, claimId }: Claim) =>
+	call(deployment, "challengeManager", "cancelQueue", [claimId]);
 export const prepareTopUpArbitrationFee = ({
 	deployment,
 	challengeId,
@@ -389,3 +391,14 @@ export const prepareSetAppealReceivingAddress = ({
 	receiver,
 }: Receiver) =>
 	call(deployment, "appealChains", "setReceivingAddress", [receiver]);
+
+export const preparePause = ({ deployment }: Target) =>
+	call(deployment, "safeguards", "pause", []);
+export const prepareUnpause = ({ deployment }: Target) =>
+	call(deployment, "safeguards", "unpause", []);
+export const prepareStop = ({ deployment }: Target) =>
+	call(deployment, "safeguards", "stop", []);
+export const prepareEndStop = ({ deployment }: Target) =>
+	call(deployment, "safeguards", "endStop", []);
+export const prepareSettleStop = ({ deployment }: Target) =>
+	call(deployment, "safeguards", "settleStop", []);
