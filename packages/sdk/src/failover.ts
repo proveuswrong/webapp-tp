@@ -1,10 +1,14 @@
+import { arbitrum, arbitrumSepolia } from "viem/chains";
 import type { ReadSource } from "./read-source.ts";
 import type { IndexerHealth } from "./types.ts";
 
 export type SourceKind = "indexer" | "chain";
 
 export type Freshness = Pick<IndexerHealth, "headBlock" | "chainHeadBlock"> &
-	Partial<Pick<IndexerHealth, "lagBlocks">>;
+	Partial<Pick<IndexerHealth, "lagBlocks">> & {
+		/** How far behind the source may be before it counts as stale. */
+		readonly maxLagBlocks?: bigint;
+	};
 
 export interface SourceIdentity {
 	readonly id: string;
@@ -39,6 +43,17 @@ export type ReadRequirement = {
 };
 
 export const MAX_INDEXER_LAG_BLOCKS = 12n;
+const MIN_TOLERATED_LAG_MS = 30_000;
+const FAST_CHAINS = [arbitrum, arbitrumSepolia];
+
+/** The lag an indexer of this chain may have: never less than half a minute where blocks are fast. */
+export function maxIndexerLagBlocks(chainId: number): bigint {
+	const fastChain = FAST_CHAINS.find(({ id }) => id === chainId);
+	return fastChain
+		? BigInt(Math.ceil(MIN_TOLERATED_LAG_MS / fastChain.blockTime))
+		: MAX_INDEXER_LAG_BLOCKS;
+}
+
 const ZERO_BLOCKS = 0n;
 const DEFAULT_FRESHNESS_PROBE_TIMEOUT_MS = 3_000;
 
@@ -101,13 +116,14 @@ export function assessLag(
 	headBlock: bigint,
 	chainHeadBlock: bigint,
 	reportedLag: bigint = ZERO_BLOCKS,
+	maxLagBlocks: bigint = MAX_INDEXER_LAG_BLOCKS,
 ): Pick<Provenance, "lagBlocks" | "stale"> {
 	const headLag =
 		chainHeadBlock > headBlock ? chainHeadBlock - headBlock : ZERO_BLOCKS;
 	const lagBlocks = reportedLag > headLag ? reportedLag : headLag;
 	return {
 		lagBlocks,
-		stale: lagBlocks > MAX_INDEXER_LAG_BLOCKS,
+		stale: lagBlocks > maxLagBlocks,
 	};
 }
 
@@ -118,13 +134,19 @@ export function provenanceAtBlock(
 	if (provenance.kind !== "indexer" || provenance.freshness === null) {
 		return provenance;
 	}
-	const chainHeadBlock = provenance.freshness.chainHeadBlock;
-	const { lagBlocks, stale } = assessLag(asOfBlock, chainHeadBlock);
+	const { chainHeadBlock, maxLagBlocks } = provenance.freshness;
+	const { lagBlocks, stale } = assessLag(
+		asOfBlock,
+		chainHeadBlock,
+		ZERO_BLOCKS,
+		maxLagBlocks,
+	);
 	return {
 		...provenance,
 		freshness: {
 			headBlock: asOfBlock,
 			chainHeadBlock,
+			...(maxLagBlocks !== undefined ? { maxLagBlocks } : {}),
 		},
 		lagBlocks,
 		stale,
@@ -184,15 +206,13 @@ async function assess<Source>(
 			entry.freshness.headBlock,
 			head,
 			entry.freshness.lagBlocks,
+			entry.freshness.maxLagBlocks,
 		);
 		candidates.push({
 			handle: entry.handle,
 			freshness: {
-				headBlock: entry.freshness.headBlock,
+				...entry.freshness,
 				chainHeadBlock: head,
-				...(entry.freshness.lagBlocks !== undefined
-					? { lagBlocks: entry.freshness.lagBlocks }
-					: {}),
 			},
 			lagBlocks,
 			stale,
@@ -259,6 +279,7 @@ export function createIndexerSourceHandle(
 	id: string,
 	label: string,
 	source: ReadSource,
+	chainId: number,
 ): SourceHandle<ReadSource> {
 	return {
 		id,
@@ -274,6 +295,7 @@ export function createIndexerSourceHandle(
 				headBlock: health.headBlock,
 				chainHeadBlock: health.chainHeadBlock,
 				lagBlocks: health.lagBlocks,
+				maxLagBlocks: maxIndexerLagBlocks(chainId),
 			};
 		},
 	};

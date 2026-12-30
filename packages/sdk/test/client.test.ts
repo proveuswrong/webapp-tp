@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { describe, it } from "node:test";
+import { foundry } from "viem/chains";
 import {
 	API_VERSION,
 	CHALLENGE_REASON_TYPES,
@@ -288,16 +289,19 @@ describe("HTTP IndexerClient with readWithFailover", () => {
 				"failing",
 				"Failing Indexer",
 				failingClient,
+				foundry.id,
 			);
 			const unhealthyHandle = createIndexerSourceHandle(
 				"unhealthy",
 				"Unhealthy Indexer",
 				unhealthyClient,
+				foundry.id,
 			);
 			const healthyHandle = createIndexerSourceHandle(
 				"healthy",
 				"Healthy Indexer",
 				healthyClient,
+				foundry.id,
 			);
 
 			const sourced = await readWithFailover(

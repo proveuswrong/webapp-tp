@@ -46,6 +46,7 @@ export function readHandles(
 			baseUrl,
 			`Indexer ${ordinal(index)} (${hostLabel(baseUrl)})`,
 			createIndexerClient({ baseUrl }),
+			config.chainId,
 		),
 	);
 	return config.rpcUrl

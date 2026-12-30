@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { arbitrumSepolia, foundry, sepolia } from "viem/chains";
 import {
 	API_VERSION,
 	createIndexerSourceHandle,
 	createInMemoryReadSource,
 	isTerminalRoundStatus,
 	MAX_INDEXER_LAG_BLOCKS,
+	maxIndexerLagBlocks,
 	provenanceAtBlock,
 	ReadUnavailableError,
 	readWithFailover,
@@ -85,6 +87,46 @@ describe("readWithFailover", () => {
 		);
 		assert.equal(result.data, "from chain");
 		assert.equal(result.provenance.kind, "chain");
+	});
+
+	it("allows an indexer of a fast chain the blocks of half a minute, also when recomputed", async () => {
+		const maxLagBlocks = maxIndexerLagBlocks(arbitrumSepolia.id);
+		assert.equal(maxLagBlocks, 120n);
+		assert.equal(maxIndexerLagBlocks(sepolia.id), MAX_INDEXER_LAG_BLOCKS);
+		const behind = (lagBlocks: bigint): SourceHandle<TestSource> => ({
+			...makeIndexer("a", CHAIN_HEAD),
+			freshness: async () => ({
+				headBlock: CHAIN_HEAD - lagBlocks,
+				chainHeadBlock: CHAIN_HEAD,
+				lagBlocks,
+				maxLagBlocks,
+			}),
+		});
+		const { provenance } = await readWithFailover(
+			[behind(maxLagBlocks), chainHandle],
+			ask,
+			anyRead,
+		);
+		assert.equal(provenance.kind, "indexer");
+		assert.equal(provenance.stale, false);
+		assert.equal(
+			provenanceAtBlock(provenance, CHAIN_HEAD - maxLagBlocks).stale,
+			false,
+		);
+		assert.equal(
+			provenanceAtBlock(provenance, CHAIN_HEAD - maxLagBlocks - 1n).stale,
+			true,
+		);
+		assert.equal(
+			(
+				await readWithFailover(
+					[behind(maxLagBlocks + 1n), chainHandle],
+					ask,
+					anyRead,
+				)
+			).data,
+			"from chain",
+		);
 	});
 
 	it("serves an indexer-only read from a stale indexer, labelled stale, rather than the chain", async () => {
@@ -222,11 +264,13 @@ describe("readWithFailover", () => {
 			"unhealthy",
 			"Unhealthy Indexer",
 			unhealthySource,
+			foundry.id,
 		);
 		const healthyHandle = createIndexerSourceHandle(
 			"healthy",
 			"Healthy Indexer",
 			healthySource,
+			foundry.id,
 		);
 		const res = await readWithFailover(
 			[unhealthyHandle, healthyHandle],
@@ -278,6 +322,7 @@ describe("readWithFailover", () => {
 			"multi",
 			"Multi-deployment Indexer",
 			laggingMultiSource,
+			foundry.id,
 		);
 		const multiResult = await readWithFailover(
 			[multiHandle],
