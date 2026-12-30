@@ -439,6 +439,7 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 	const round = await freshRound();
 	const [accused] = round.drafted;
 	const { salt } = await commitDirectly(round.roundId, accused, SCORE.leaked);
+	await stack.chain.waitForIndexers();
 	const reporter = getSyntheticAccount("reporterMarco").address;
 	const before = await read.rewardBalance(round.poolId, reporter);
 	await visitAs(page, round.path, reporter);

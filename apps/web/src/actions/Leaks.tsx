@@ -171,7 +171,7 @@ export function LeakReport({
 					)?.commitmentHash;
 					if (!commitment)
 						throw new Error(
-							"No commitment found for that curator in this round.",
+							"The indexer shows no commitment by that curator in this round. If they have just committed, refresh the page and try again.",
 						);
 					const salt = bytes32(value(data, formNames.salt));
 					const reportThousandths = report(value(data, formNames.score));
