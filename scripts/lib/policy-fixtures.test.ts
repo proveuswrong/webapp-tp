@@ -14,7 +14,7 @@ import {
 	buildPolicyRefsFromBundle,
 	DEFAULT_NEWS_POOL_SLUG,
 	loadPoolPolicyBundle,
-	loadTestNetworkDocuments,
+	loadUnseededPoolDocuments,
 	POLICY_FILENAMES,
 	POOL_SLUGS,
 	poolDirectory,
@@ -139,7 +139,7 @@ describe("policy-fixtures", () => {
 	);
 
 	it(
-		"refuses test network documents that differ from the pinned references",
+		"refuses reference and test network documents that differ from the pinned references",
 		CONTRACTS_TEST_OPTIONS,
 		async () => {
 			const { contractsDir } = requireCheckoutDirs(
@@ -153,26 +153,28 @@ describe("policy-fixtures", () => {
 				);
 				const copyDir = path.join(tmpDir, "contracts");
 				await fs.mkdir(copyDir);
-				const { testNetworkDir } = resolveContractsFixtures(copyDir);
-				for (const file of [
-					POLICY_FILENAMES.poolPackage,
-					POLICY_FILENAMES.relevancePolicy,
+				const source = resolveContractsFixtures(contractsDir);
+				const copy = resolveContractsFixtures(copyDir);
+				const load = () => loadUnseededPoolDocuments(copyDir, synthetic);
+				for (const directory of [
+					copy.referenceDir,
+					path.join(copy.testNetworkDir, "fast"),
 				]) {
-					await fs.cp(
-						resolveContractsFixtures(contractsDir).testNetworkDir,
-						testNetworkDir,
-						{ recursive: true },
-					);
-					assert.ok(
-						(await loadTestNetworkDocuments(copyDir, synthetic)).length > 0,
-					);
-					const target = path.join(testNetworkDir, "fast", file);
-					const document = JSON.parse(await fs.readFile(target, "utf8"));
-					await writeJsonAtomic(target, { ...document, tampered: true });
-					const load = () => loadTestNetworkDocuments(copyDir, synthetic);
-					await assert.rejects(load, /fast/);
-					await fs.rm(target);
-					await assert.rejects(load, /fast/);
+					for (const file of [
+						POLICY_FILENAMES.poolPackage,
+						POLICY_FILENAMES.relevancePolicy,
+					]) {
+						for (const key of ["referenceDir", "testNetworkDir"] as const)
+							await fs.cp(source[key], copy[key], { recursive: true });
+						assert.ok((await load()).length > 0);
+						const refused = new RegExp(path.basename(directory));
+						const target = path.join(directory, file);
+						const document = JSON.parse(await fs.readFile(target, "utf8"));
+						await writeJsonAtomic(target, { ...document, tampered: true });
+						await assert.rejects(load, refused);
+						await fs.rm(target);
+						await assert.rejects(load, refused);
+					}
 				}
 			} finally {
 				await fs.rm(tmpDir, { recursive: true, force: true });

@@ -221,8 +221,10 @@ describe("protocol math and grid validation", () => {
 		);
 		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.seatSize, WAD);
 		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.seatSize, WAD);
-		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.commitWindowSeconds, 3_600n);
-		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.revealWindowSeconds, 3_600n);
+		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.commitWindowSeconds, 86_400n);
+		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.revealWindowSeconds, 86_400n);
+		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.commitWindowSeconds, 3_600n);
+		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.revealWindowSeconds, 3_600n);
 		assert.ok(
 			DEVELOPMENT_NEWS_POOL_DEFAULTS.withdrawalCooldownSeconds <
 				REFERENCE_NEWS_POOL_DEFAULTS.withdrawalCooldownSeconds,
@@ -257,12 +259,22 @@ describe("protocol math and grid validation", () => {
 				join(workDir, "policy-refs.json"),
 				JSON.stringify({ relevancePolicy: { commitWindowSeconds: 180 } }),
 			);
+			assert.throws(
+				() => buildNewsProfilesJson(pathToFileURL(workDir)),
+				/reference\/policy-refs\.json/,
+			);
+			mkdirSync(join(workDir, "reference"));
+			writeFileSync(
+				join(workDir, "reference", "policy-refs.json"),
+				JSON.stringify({ relevancePolicy: { commitWindowSeconds: 7200 } }),
+			);
 			const built = JSON.parse(
 				buildNewsProfilesJson(pathToFileURL(workDir)),
 			) as {
 				profiles: Record<string, Record<string, string>>;
 			};
-			assert.equal(built.profiles.reference?.commitWindowSeconds, "180");
+			assert.equal(built.profiles.reference?.commitWindowSeconds, "7200");
+			assert.equal(built.profiles.development?.commitWindowSeconds, "180");
 			assert.equal(
 				built.profiles.development?.authorChallengeFailedRepReward,
 				"1",

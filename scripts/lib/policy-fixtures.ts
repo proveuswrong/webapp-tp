@@ -288,23 +288,29 @@ type PublishedDocument = Pick<
 	PoolPolicyBundle["documents"][number],
 	"cid" | "bytes"
 >;
-type TestNetworkRefs = Omit<PolicyRefsDocument, "slug">;
+type UnseededPoolRefs = Omit<PolicyRefsDocument, "slug">;
 
 /**
- * The documents kept with the public test network's pools. Throws unless these and `shared` together
+ * The documents kept with the pools that no scenario seeds: the reference pool and the public test network's. Throws unless these and `shared` together
  * hold every document those pools' references name.
  */
-export async function loadTestNetworkDocuments(
+export async function loadUnseededPoolDocuments(
 	contractsDir: string,
 	shared: readonly PublishedDocument[],
 ): Promise<readonly PublishedDocument[]> {
-	const { testNetworkDir } = resolveContractsFixtures(contractsDir);
+	const { referenceDir, testNetworkDir } =
+		resolveContractsFixtures(contractsDir);
 	const entries = await fsp.readdir(testNetworkDir, { withFileTypes: true });
-	const pools = entries.filter((entry) => entry.isDirectory());
+	const directories = [
+		referenceDir,
+		...entries
+			.filter((entry) => entry.isDirectory())
+			.map(({ name }) => path.join(testNetworkDir, name)),
+	];
 	const documents = await Promise.all(
-		pools.map(async ({ name }) => {
-			const directory = path.join(testNetworkDir, name);
-			const refs = await readJson<TestNetworkRefs>(
+		directories.map(async (directory) => {
+			const name = path.basename(directory);
+			const refs = await readJson<UnseededPoolRefs>(
 				path.join(directory, path.basename(FIXTURE_PATHS.policyRefs)),
 			);
 			const files = await fsp.readdir(directory);

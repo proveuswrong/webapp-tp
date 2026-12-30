@@ -19,7 +19,7 @@ import {
 } from "../stack-config.ts";
 import { writeJsonAtomic } from "./json-file.ts";
 import {
-	loadTestNetworkDocuments,
+	loadUnseededPoolDocuments,
 	type PoolPolicyBundle,
 	verifyPolicyFixtures,
 } from "./policy-fixtures.ts";
@@ -616,7 +616,7 @@ export async function publishPolicyFixturesToGateways(
 	const synthetic = bundles.flatMap((bundle) => bundle.documents);
 	const documents = [
 		...synthetic,
-		...(await loadTestNetworkDocuments(resolvedContractsDir, synthetic)),
+		...(await loadUnseededPoolDocuments(resolvedContractsDir, synthetic)),
 	];
 	for (const { bytes, cid } of documents) {
 		const published = await client.publishBytes(bytes);

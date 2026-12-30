@@ -97,6 +97,7 @@ export const FIXTURE_PATHS = {
 	root: FIXTURES_ROOT,
 	policyRefs: `${FIXTURES_ROOT}/policy-refs.json`,
 	poolsDir: `${FIXTURES_ROOT}/pools`,
+	referenceDir: `${FIXTURES_ROOT}/reference`,
 	testNetworkDir: `${FIXTURES_ROOT}/test-network`,
 	newsProfiles: `${FIXTURES_ROOT}/news-profiles.json`,
 } as const;
@@ -104,6 +105,7 @@ export const FIXTURE_PATHS = {
 export interface ContractsFixturePaths {
 	readonly rootDir: string;
 	readonly poolsDir: string;
+	readonly referenceDir: string;
 	readonly testNetworkDir: string;
 	readonly policyRefs: string;
 	readonly newsProfiles: string;
@@ -135,6 +137,7 @@ export function resolveContractsFixtures(
 	return {
 		rootDir: path.join(contractsRepoRoot, FIXTURE_PATHS.root),
 		poolsDir: path.join(contractsRepoRoot, FIXTURE_PATHS.poolsDir),
+		referenceDir: path.join(contractsRepoRoot, FIXTURE_PATHS.referenceDir),
 		testNetworkDir: path.join(contractsRepoRoot, FIXTURE_PATHS.testNetworkDir),
 		policyRefs: path.join(contractsRepoRoot, FIXTURE_PATHS.policyRefs),
 		newsProfiles: path.join(contractsRepoRoot, FIXTURE_PATHS.newsProfiles),

@@ -107,9 +107,10 @@ export function buildNewsProfilesJson(fixturesDir: URL): string {
 	const rawProfiles = JSON.parse(
 		readFileSync(new URL("news-profiles.json", base), "utf8"),
 	) as RawNewsProfiles;
-	const rawPolicyRefs = JSON.parse(
-		readFileSync(new URL("policy-refs.json", base), "utf8"),
-	) as RawPolicyRefs;
+	const policyRefs = (path: string) =>
+		JSON.parse(readFileSync(new URL(path, base), "utf8")) as RawPolicyRefs;
+	const developmentRefs = policyRefs("policy-refs.json");
+	const referenceRefs = policyRefs("reference/policy-refs.json");
 
 	const reference: Record<string, string> = {};
 	const development: Record<string, string> = {};
@@ -118,12 +119,10 @@ export function buildNewsProfilesJson(fixturesDir: URL): string {
 		const targetKey = KEY_REMAP.get(rawKey) ?? rawKey;
 		sources[targetKey] = entry.source;
 		if ("policy" in entry) {
-			const decimal = parseUnsignedPolicyValue(
-				rawPolicyRefs.relevancePolicy[rawKey],
-				rawKey,
-			);
-			reference[targetKey] = decimal;
-			development[targetKey] = decimal;
+			const windowOf = ({ relevancePolicy }: RawPolicyRefs) =>
+				parseUnsignedPolicyValue(relevancePolicy[rawKey], rawKey);
+			reference[targetKey] = windowOf(referenceRefs);
+			development[targetKey] = windowOf(developmentRefs);
 			continue;
 		}
 		reference[targetKey] = entry.reference;

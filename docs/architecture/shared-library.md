@@ -28,7 +28,7 @@ burden of proof, the lint warns an author whose evidence includes no record from
 `packages/sdk` (`@truth-post/sdk`, browser-safe root export plus `@truth-post/sdk/node` for file
 loading) owns deployment-keyed read-model types, `DeploymentConfig` validation, protocol constants
 (news-pool defaults synced into `packages/sdk/src/generated-news-profiles.json` by
-`packages/sdk/scripts/sync-news-profiles.ts` from the shared profile and policy fixtures resolved
+`packages/sdk/scripts/sync-news-profiles.ts` from the shared profiles and the policy each profile pins, resolved
 beside `TRUTH_POST_CONTRACTS_DIR`),
 exact-fraction arithmetic, the single feed eligibility, confidence percentile and ranking
 implementation (emitting `feedId`, filter and ranking policy versions, and per-deployment
