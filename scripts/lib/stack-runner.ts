@@ -4,6 +4,7 @@ import { type SeedManifest, seedScenario } from "../seed/index.ts";
 import {
 	ALL_STACK_CHECKOUT_KEYS,
 	DEV_PATHS,
+	JUROR_GATEWAY_URL,
 	requireCheckoutDirs,
 	resolveStackPorts,
 	resolveStackUrls,
@@ -69,6 +70,7 @@ export interface StartLocalStackOptions
 	readonly deploymentPath?: string;
 	readonly runtimeConfigPath?: string;
 	readonly gatewayStores?: readonly [string, string];
+	readonly pinningServiceFiles?: readonly string[];
 	readonly indexerDataDirs?: readonly [string, string];
 	readonly contractsDir?: string;
 	readonly indexerDir?: string;
@@ -117,7 +119,7 @@ export async function startLocalStack(
 	const repoRoot = options.repoRoot ?? resolveRepoRoot();
 	const host = options.host ?? STACK_HOST;
 	const ports = options.ports ?? resolveStackPorts(process.env);
-	const { existing } = options;
+	const { existing, pinningServiceFiles = [] } = options;
 	const localUrls = resolveStackUrls(ports, host);
 	const urls = existing ? { ...localUrls, rpc: existing.rpcUrl } : localUrls;
 	const devPath = (relative: string) =>
@@ -234,6 +236,7 @@ export async function startLocalStack(
 			host,
 			enableFaultSwitches: true,
 			...(gatewayStores ? { stores: gatewayStores } : {}),
+			pinningServiceFiles,
 			...readyTimeoutOption,
 		});
 
@@ -273,6 +276,8 @@ export async function startLocalStack(
 			deploymentPath,
 			outputPath: runtimeConfigPath,
 			urls,
+			publicGatewayUrl:
+				pinningServiceFiles.length > 0 ? JUROR_GATEWAY_URL : undefined,
 		});
 
 		if (shouldStartWeb) {

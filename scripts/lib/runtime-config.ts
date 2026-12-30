@@ -34,6 +34,7 @@ export async function readDeploymentRecord(
 export function buildRuntimeConfig(
 	deployment: DeploymentRecord,
 	urls: StackUrls,
+	publicGatewayUrl?: string,
 ): RuntimeDeploymentConfig {
 	const hasSyntheticAccounts = deployment.chainId === STACK_CHAIN_ID;
 	const developmentAccounts: readonly DevelopmentAccount[] = (
@@ -49,6 +50,7 @@ export function buildRuntimeConfig(
 		rpcUrl: urls.rpc,
 		indexerUrls: [...urls.indexers],
 		gatewayUrls: [...urls.gateways],
+		...(publicGatewayUrl === undefined ? {} : { publicGatewayUrl }),
 		developmentAccounts,
 	}) as RuntimeDeploymentConfig;
 }
@@ -57,9 +59,14 @@ export async function writeRuntimeConfigFromDeployment(options: {
 	readonly deploymentPath: string;
 	readonly outputPath: string;
 	readonly urls: StackUrls;
+	readonly publicGatewayUrl?: string | undefined;
 }): Promise<RuntimeDeploymentConfig> {
 	const deployment = await readDeploymentRecord(options.deploymentPath);
-	const runtimeConfig = buildRuntimeConfig(deployment, options.urls);
+	const runtimeConfig = buildRuntimeConfig(
+		deployment,
+		options.urls,
+		options.publicGatewayUrl,
+	);
 	await writeJsonAtomic(options.outputPath, runtimeConfig);
 	return runtimeConfig;
 }

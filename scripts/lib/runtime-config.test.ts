@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+	JUROR_GATEWAY_URL,
 	resolveStackUrls,
 	STACK_CHAIN_ID,
 	STACK_PORTS,
@@ -57,6 +58,11 @@ describe("runtime-config", () => {
 		assert.equal(config.deploymentId, deployment.deploymentId);
 		assert.equal(config.rpcUrl, urls.rpc);
 		assert.deepEqual(config.gatewayUrls, [...urls.gateways]);
+		assert.equal(config.publicGatewayUrl, undefined);
+		assert.equal(
+			buildRuntimeConfig(deployment, urls, JUROR_GATEWAY_URL).publicGatewayUrl,
+			JUROR_GATEWAY_URL,
+		);
 		assert.deepEqual(config.indexerUrls, [...urls.indexers]);
 		assert.deepEqual(
 			config.developmentAccounts,

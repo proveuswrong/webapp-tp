@@ -11,6 +11,8 @@ import {
 } from "@truth-post/sdk";
 import { createPublicClient, http } from "viem";
 
+const PUBLIC_GATEWAY_TIMEOUT_MS = 15_000;
+
 function hostLabel(url: string): string {
 	try {
 		return new URL(url).host;
@@ -62,6 +64,18 @@ export function gateways(config: DeploymentConfig): GatewayInfo[] {
 		label: `Gateway ${ordinal(index)} (${hostLabel(baseUrl)})`,
 		baseUrl,
 	}));
+}
+
+/** Reads from the public gateway that the court's jurors use; `null` where the deployment names none. */
+export function publicContentClient({
+	publicGatewayUrl,
+}: DeploymentConfig): ContentClient | null {
+	return publicGatewayUrl
+		? createContentClient({
+				gateways: [{ id: "public", baseUrl: publicGatewayUrl }],
+				timeoutMs: PUBLIC_GATEWAY_TIMEOUT_MS,
+			})
+		: null;
 }
 
 export function contentClient(config: DeploymentConfig): ContentClient {

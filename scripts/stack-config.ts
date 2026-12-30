@@ -58,6 +58,9 @@ export const SERVICE_IDS = {
 } as const;
 
 const DEV_ROOT = ".dev" as const;
+/** The gateway Kleros's own page uses, so what opens there opens for its jurors. */
+export const JUROR_GATEWAY_URL = "https://cdn.kleros.link" as const;
+
 const DEV_GATEWAYS_DIR = `${DEV_ROOT}/gateways` as const;
 const DEV_INDEXERS_DIR = `${DEV_ROOT}/indexers` as const;
 

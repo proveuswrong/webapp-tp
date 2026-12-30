@@ -80,7 +80,12 @@ no chain is started and nothing is deployed or seeded:
 pnpm dev --deployment "$DEPLOYMENT_RECORD" --rpc-url "$RPC_URL"
 ```
 
-Its gateways hold only the pool policies and what you publish. Signing on a public network needs a browser wallet.
+Its gateways hold only the pool policies and what you publish. The court's jurors read those documents on public
+IPFS, so name a pinning service in a private JSON file with `kind` (`pinata` or `ipfs-rpc`), `endpoint` and `token`,
+and add `--pinning-service "$FILE"`; a second file, for a service on another host, adds an
+independent copy. Each file goes to one gateway, and whatever that gateway accepts is public; a gateway without a
+file stays local. With a service, the interface files a
+challenge only when jurors can open every document. Signing on a public network needs a browser wallet.
 
 While it runs, from another terminal:
 

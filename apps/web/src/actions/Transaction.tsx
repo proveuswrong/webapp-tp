@@ -43,6 +43,7 @@ import {
 } from "../wallet/Wallet.tsx";
 import { type DocumentBytes, publishDocuments } from "./documents.ts";
 import { problem } from "./input.ts";
+import { type JurorDocument, requireJurorAccess } from "./jurorAccess.ts";
 import { assertClaimTarget, authorizeReview } from "./review.ts";
 
 type Reads = ReturnType<typeof createContractReads>;
@@ -51,6 +52,8 @@ type Plan = {
 	review: ReactNode;
 	result: ReactNode | ((receipt: TransactionReceipt) => ReactNode);
 	documents?: readonly DocumentBytes[];
+	/** Checked on the public gateway after publishing and before signing, where the deployment names one. */
+	jurorsRead?: readonly JurorDocument[];
 	beforeSigning?: () => Promise<void>;
 };
 type Review = Plan & {
@@ -127,7 +130,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
 const BLOCK_REFRESH_MS = 12_000;
 
 function Transactions({ children }: { children: ReactNode }) {
-	const { config, refreshed, refresh, content } = useShell();
+	const { config, refreshed, refresh, content, publicContent } = useShell();
 	const { location } = useRouter();
 	const { session, chain } = useWallet();
 	const latest = useRef(session);
@@ -235,6 +238,11 @@ function Transactions({ children }: { children: ReactNode }) {
 					if (review.documents?.length) {
 						setProgress("Publishing public documents…");
 						setPartial(!(await publishDocuments(content, review.documents)));
+						await verifyTarget();
+					}
+					if (review.jurorsRead && publicContent) {
+						setProgress("Checking that jurors can open every document…");
+						await requireJurorAccess(publicContent, review.jurorsRead);
 						await verifyTarget();
 					}
 					await review.beforeSigning?.();

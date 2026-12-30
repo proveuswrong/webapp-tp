@@ -73,7 +73,9 @@ accounts; no private keys enter the application.
 Actions derive from page state and the protocol time that contracts measure deadlines with. They check claim targets on chain and filing
 quotes against client pricing; contracts decide at inclusion. Pool packages and claim documents
 are staged locally, checked against reviewed bytes and pinned by at least one gateway per
-document before signing. Before requesting a commitment signature, the browser stores the
+document before signing. Where the deployment names a public gateway, a challenge is signed only after that
+gateway served the policy, the claim, its article, the current revision's evidence
+kept on IPFS and the new evidence, since jurors read them there. Before requesting a commitment signature, the browser stores the
 encrypted opening in IndexedDB by deployment, round, signer and commitment. For sealed leak
 registrations the same store saves and verifies the reporter’s random nonce before review,
 keyed by deployment, round, accused curator and seal. Neither the store nor the nonce backup

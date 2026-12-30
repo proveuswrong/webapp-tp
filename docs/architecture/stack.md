@@ -50,7 +50,9 @@ documents via `@truth-post/content` so content identifiers and hashes stay singl
 `scripts/seed` pins `fixtures/scenario` on both gateways and drives claims, rounds and appeals
 via SDK transactions; only local Anvil time advances out of band. Contract views verify the
 state-keyed manifest of pool, claim, challenge, round, level and contribution identifiers
-before atomic publication and on repeat runs.
+before atomic publication and on repeat runs. With pinning services, given one per gateway through
+`--pinning-service`, the gateways also put every document on public IPFS and the interface gets the address of the
+public gateway that the court's jurors use.
 
 `e2e/protocol` runs a private chain, gateways and indexer without a browser. It compares
 contract views, direct reads and indexed responses at the same block and checks feed order

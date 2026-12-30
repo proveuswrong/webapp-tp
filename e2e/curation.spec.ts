@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { DEFAULT_NEWS_POOL_SLUG } from "@truth-post/content";
 import * as sdk from "@truth-post/sdk";
 import {
 	appealChainsAbi,
@@ -8,6 +9,7 @@ import {
 } from "@truth-post/sdk/abis";
 import { getSyntheticAccount } from "@truth-post/stack/config";
 import type { SeedManifest } from "@truth-post/stack/seed";
+import { RUNTIME_CONFIG_ROUTE } from "@truth-post/stack/services";
 import {
 	type Address,
 	createPublicClient,
@@ -51,6 +53,7 @@ const hundredths = (score: string) =>
 const STACK_BOOT_MS = 300_000;
 const JOURNEY_MS = 180_000;
 const SERVICE_READY_MS = 90_000;
+const JUROR_CHECK_TIMEOUT_MS = 70_000;
 
 let stack: IsolatedStackHandle;
 let seed: SeedManifest;
@@ -564,4 +567,62 @@ test("a bystander covers a risen arbitration fee, then cancels the queue head on
 	);
 	const [, queue] = await read.claim(claimId);
 	expect(queue.queuedChallengeCount).toBe(0n);
+});
+
+test("a challenge is not sent while jurors cannot open its documents, and is sent once they can", async ({
+	page,
+}) => {
+	const publicGatewayUrl = "https://public-gateway.example";
+	const [localGateway] = stack.urls.gateways;
+	let jurorsCanOpen = false;
+	await page.route(`**${RUNTIME_CONFIG_ROUTE}`, async (route) => {
+		const response = await route.fetch();
+		const config = { ...(await response.json()), publicGatewayUrl };
+		await route.fulfill({ response, json: config });
+	});
+	await page.route(`${publicGatewayUrl}/**`, async (route) => {
+		if (!jurorsCanOpen) return route.abort();
+		const { pathname } = new URL(route.request().url());
+		return route.fulfill({
+			response: await route.fetch({ url: `${localGateway}${pathname}` }),
+		});
+	});
+	const poolId = seed.poolIds[DEFAULT_NEWS_POOL_SLUG];
+	const challenger = getSyntheticAccount("participantNora").address;
+	const { publicClient } = protocol();
+	const transactionsSent = () =>
+		publicClient.getTransactionCount({ address: challenger });
+	const before = await transactionsSent();
+	await visitAs(
+		page,
+		`/pools/${poolId}/claims/${seed.claimIds.routine}`,
+		challenger,
+	);
+	const form = page.getByRole("form", { name: "File challenge" });
+	const dialog = page.getByRole("dialog");
+	const file = async () => {
+		for (const [label, answer] of Object.entries({
+			"Challenged proposition": "The service has not run since Friday.",
+			"Evidence title": "Station log",
+			"Evidence text": "No train was recorded.",
+		}))
+			await form.getByLabel(label, { exact: true }).fill(answer);
+		await form.getByRole("button", { name: "File challenge" }).click();
+		await dialog.getByRole("button", { name: "Confirm transaction" }).click();
+	};
+
+	await file();
+	await expect(dialog).toContainText("Jurors could not open these documents", {
+		timeout: JUROR_CHECK_TIMEOUT_MS,
+	});
+	for (const document of ["evidence policy", "claim", "your evidence"])
+		await expect(dialog).toContainText(document);
+	await expect(dialog).toContainText("No transaction was sent");
+	expect(await transactionsSent()).toBe(before);
+
+	jurorsCanOpen = true;
+	await page.keyboard.press("Escape");
+	await file();
+	await expect(dialog).toContainText(/Challenge #\d+ filed/);
+	expect(await transactionsSent()).toBe(before + 1);
 });

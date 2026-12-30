@@ -21,6 +21,7 @@ import {
 	contentClient,
 	type GatewayInfo,
 	gateways,
+	publicContentClient,
 	readHandles,
 } from "../data/sources.ts";
 import { RUNTIME_CONFIG_PATH } from "../runtimeConfig.ts";
@@ -34,6 +35,7 @@ export type Shell = {
 	) => Promise<Sourced<T>>;
 	refreshed: <T>(task: () => Promise<T>) => Promise<T>;
 	content: ContentClient;
+	publicContent: ContentClient | null;
 	refresh: () => void;
 	sources: readonly SourceHandle<ReadSource>[];
 	gateways: readonly GatewayInfo[];
@@ -58,6 +60,7 @@ function createShell(
 		config,
 		sources,
 		content: contentClient(config),
+		publicContent: publicContentClient(config),
 		refresh,
 	};
 }

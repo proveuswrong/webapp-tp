@@ -33,6 +33,7 @@ import { debunkingTerms } from "./Author.tsx";
 import { EvidenceFields, singleEvidence, Text } from "./Fields.tsx";
 import { expectedPosition, filing } from "./filing.ts";
 import { fieldNames, problem, value } from "./input.ts";
+import { jurorDocuments } from "./jurorAccess.ts";
 import { Simulation } from "./Simulation.tsx";
 import { Action, useActions, useContract } from "./Transaction.tsx";
 import {
@@ -241,6 +242,7 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 							value: price.totalValueWei,
 						}),
 						documents,
+						jurorsRead: jurorDocuments(detail, documents),
 						review: (
 							<>
 								<p>

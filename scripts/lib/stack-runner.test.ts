@@ -129,6 +129,11 @@ describe("stack-runner and dev CLI", () => {
 				existing: { deploymentPath: "d.json", rpcUrl: "https://rpc" },
 			},
 		);
+		assert.deepEqual(
+			parseDevCliArgs(["--pinning-service", "a", "--pinning-service", "b"])
+				.pinningServiceFiles,
+			["a", "b"],
+		);
 		for (const refused of [
 			deploymentFlag,
 			rpcFlag,
@@ -136,6 +141,8 @@ describe("stack-runner and dev CLI", () => {
 			[...deploymentFlag, "--rpc-url", "--no-web"],
 			[...deploymentFlag, ...rpcFlag, "--reset"],
 			["toString"],
+			["--pinning-service"],
+			["a", "b", "c"].flatMap((file) => ["--pinning-service", file]),
 		])
 			assert.throws(() => parseDevCliArgs(refused));
 

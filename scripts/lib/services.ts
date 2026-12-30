@@ -480,6 +480,7 @@ export async function startGateway(options: {
 	readonly gatewayId: string;
 	readonly port: number;
 	readonly storeDir: string;
+	readonly pinningServiceFile?: string | undefined;
 	readonly host?: string;
 	readonly enableFaultSwitches?: boolean;
 	readonly readyTimeoutMs?: number;
@@ -511,6 +512,10 @@ export async function startGateway(options: {
 			command: process.execPath,
 			args,
 			cwd: options.repoRoot,
+			env: {
+				...process.env,
+				GATEWAY_PINNING_SERVICE_FILE: options.pinningServiceFile,
+			},
 		},
 		() =>
 			waitForHttpHealth(healthUrl, {
@@ -542,6 +547,8 @@ export async function startGateways(options: {
 	readonly ports: Pick<StackPorts, "gatewayPrimary" | "gatewaySecondary">;
 	readonly host?: string;
 	readonly stores?: readonly [string, string];
+	/** One service file for each gateway in order; a gateway without one keeps documents only on this machine. */
+	readonly pinningServiceFiles?: readonly string[];
 	readonly enableFaultSwitches?: boolean;
 	readonly readyTimeoutMs?: number;
 }): Promise<readonly [ManagedChild, ManagedChild]> {
@@ -575,6 +582,7 @@ export async function startGateways(options: {
 				gatewayId: SERVICE_IDS.gatewayPrimary,
 				port: options.ports.gatewayPrimary,
 				storeDir: primaryStore,
+				pinningServiceFile: options.pinningServiceFiles?.[0],
 			}),
 		() =>
 			startGateway({
@@ -583,6 +591,7 @@ export async function startGateways(options: {
 				gatewayId: SERVICE_IDS.gatewaySecondary,
 				port: options.ports.gatewaySecondary,
 				storeDir: secondaryStore,
+				pinningServiceFile: options.pinningServiceFiles?.[1],
 			}),
 	);
 }

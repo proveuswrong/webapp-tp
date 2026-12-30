@@ -7,11 +7,13 @@ import {
 	startLocalStack,
 } from "./lib/stack-runner.ts";
 import { runReset } from "./reset.ts";
+import { resolveStackUrls, STACK_PORTS } from "./stack-config.ts";
 
 export interface DevCliOptions extends LocalStackToggleOptions {
 	readonly reset: boolean;
 	readonly once: boolean;
 	readonly existing?: ExistingDeployment;
+	readonly pinningServiceFiles?: readonly string[];
 }
 
 const DEFAULT_DEV_OPTIONS: DevCliOptions = {
@@ -38,9 +40,13 @@ const EXISTING_FLAGS = {
 const isExistingFlag = (arg: string): arg is keyof typeof EXISTING_FLAGS =>
 	Object.hasOwn(EXISTING_FLAGS, arg);
 
+const PINNING_FLAG = "--pinning-service";
+const GATEWAY_COUNT = resolveStackUrls(STACK_PORTS).gateways.length;
+
 const VALID_FLAGS_TEXT = [
 	...DEV_FLAG_HANDLERS.keys(),
 	...Object.keys(EXISTING_FLAGS),
+	PINNING_FLAG,
 ].join(", ");
 
 export function parseDevCliArgs(argv: readonly string[]): DevCliOptions {
@@ -48,11 +54,19 @@ export function parseDevCliArgs(argv: readonly string[]): DevCliOptions {
 	const existing: Partial<ExistingDeployment> = {};
 	const rest = [...argv];
 	for (let arg = rest.shift(); arg !== undefined; arg = rest.shift()) {
-		if (isExistingFlag(arg)) {
+		if (isExistingFlag(arg) || arg === PINNING_FLAG) {
 			const value = rest.shift();
 			if (!value || value.startsWith("-"))
 				throw new Error(`Missing value for ${arg}.`);
-			Object.assign(existing, { [EXISTING_FLAGS[arg]]: value });
+			if (arg === PINNING_FLAG) {
+				const pinningServiceFiles = [
+					...(options.pinningServiceFiles ?? []),
+					value,
+				];
+				if (pinningServiceFiles.length > GATEWAY_COUNT)
+					throw new Error(`${PINNING_FLAG} can be given once per gateway.`);
+				options = { ...options, pinningServiceFiles };
+			} else Object.assign(existing, { [EXISTING_FLAGS[arg]]: value });
 			continue;
 		}
 		const apply = DEV_FLAG_HANDLERS.get(arg);
@@ -86,6 +100,9 @@ async function main(): Promise<void> {
 		startIndexers: options.startIndexers,
 		startWeb: options.startWeb,
 		...(options.existing ? { existing: options.existing } : {}),
+		...(options.pinningServiceFiles
+			? { pinningServiceFiles: options.pinningServiceFiles }
+			: {}),
 		installSignals: !options.once,
 		onSignal(signal) {
 			process.stderr.write(`Received ${signal}; stopping local stack...\n`);
