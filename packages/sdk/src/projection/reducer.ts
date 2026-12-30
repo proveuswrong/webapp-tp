@@ -1249,10 +1249,8 @@ function applyStakeLedgerEvent(
 		}
 		case "TicketsChanged": {
 			const { poolId, curator, tickets } = event.args;
-			const stake = state.stakes.get(pairKey(poolId, addressKey(curator)));
-			if (stake !== undefined) {
-				stake.tickets = tickets;
-			}
+			getOrCreateStake(state, poolId, curator, event.protocolTime).tickets =
+				tickets;
 			return;
 		}
 		case "SeatLocked": {
