@@ -138,19 +138,11 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 		<DefinitionList
 			items={[
 				{
-					term: "Issued score",
+					term: "Issued score, the seat-weighted median",
 					detail: <RoundScore round={round} label="Score" />,
 				},
 				{
-					term: "Seat-weighted mean of reveals",
-					detail: round.meanScore ? (
-						<FractionValue value={round.meanScore} />
-					) : (
-						"Not computed"
-					),
-				},
-				{
-					term: "Dispersion (standard deviation)",
+					term: "Dispersion (standard deviation from the median)",
 					detail:
 						round.stdDevWad !== null ? (
 							<FractionValue value={wadFraction(round.stdDevWad)} />

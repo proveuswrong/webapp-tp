@@ -466,7 +466,6 @@ export const relevanceRoundSchema = objectSchema("RelevanceRound", {
 	finalizedAt: expectNullable(expectBigInt),
 	revealedScores: expectArray(revealedScoreSchema),
 	settlements: expectArray(curatorRoundSettlementSchema),
-	meanScore: expectNullable(exactFractionSchema),
 	stdDevWad: expectNullable(expectBigInt),
 	epsilonSigmaWad: expectBigInt,
 	coherentCurators: expectArray(expectAddress),

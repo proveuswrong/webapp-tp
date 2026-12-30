@@ -128,7 +128,6 @@ function makeSampleRound(roundId: bigint): RelevanceRound {
 		finalizedAt: 1_700_025_000n,
 		revealedScores: [],
 		settlements: [],
-		meanScore: null,
 		stdDevWad: null,
 		epsilonSigmaWad: REFERENCE_NEWS_POOL_DEFAULTS.epsilonSigmaWad,
 		coherentCurators: [],

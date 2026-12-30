@@ -66,7 +66,7 @@ import {
 	computeStdDevWad,
 	cumulativeContributionShare,
 	inverseDistanceAllocations,
-	reportMeanDenominator,
+	rulingDenominator,
 	scaledAppealDistance,
 } from "./appeal-math.ts";
 import {
@@ -450,7 +450,6 @@ interface MutableRound {
 			redirectedEthFeeWei: bigint;
 		}
 	>;
-	meanScore: ExactFraction | null;
 	stdDevWad: bigint | null;
 	relevanceScore: ExactFraction | null;
 	totalDistanceSlashedTokens: bigint;
@@ -1439,7 +1438,6 @@ function applyRelevanceEngineEvent(
 				settlements: new Map(),
 				coherentCurators: new Map(),
 				leakReports: new Map(),
-				meanScore: null,
 				stdDevWad: null,
 				relevanceScore: null,
 				totalDistanceSlashedTokens: ZERO_BIGINT,
@@ -1568,11 +1566,10 @@ function applyRelevanceEngineEvent(
 			}
 			const score: ExactFraction = {
 				numerator: weightedReportSum,
-				denominator: reportMeanDenominator(validSeats),
+				denominator: rulingDenominator(validSeats),
 			};
 			round.storedStatus = "Finalized";
 			round.finalizedAt = event.protocolTime;
-			round.meanScore = score;
 			round.relevanceScore = score;
 			round.stdDevWad = computeStdDevWad(
 				validSeats,
@@ -2269,7 +2266,6 @@ export function materializeDeploymentDataset(
 					({ settledSeat, ...totals }) =>
 						settledSeat === null ? [] : [{ ...totals, ...settledSeat }],
 				),
-				meanScore: round.meanScore,
 				stdDevWad: round.stdDevWad,
 				epsilonSigmaWad: pool?.relevanceParams.epsilonSigmaWad ?? ZERO_BIGINT,
 				coherentCurators: Array.from(round.coherentCurators.values()),

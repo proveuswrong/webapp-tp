@@ -20,7 +20,7 @@ export function bigintSqrtFloor(value: bigint): bigint {
 	return estimate;
 }
 
-export function reportMeanDenominator(validSeats: bigint): bigint {
+export function rulingDenominator(validSeats: bigint): bigint {
 	return validSeats * BigInt(REPORT_GRID);
 }
 
@@ -37,8 +37,7 @@ export function computeStdDevWad(
 	if (dispersionNumerator <= ZERO) {
 		return ZERO;
 	}
-	const meanDenominator = reportMeanDenominator(validSeats);
-	const denominator = meanDenominator * meanDenominator;
+	const denominator = rulingDenominator(validSeats) ** 2n;
 	return bigintSqrtFloor((dispersionNumerator * WAD * WAD) / denominator);
 }
 

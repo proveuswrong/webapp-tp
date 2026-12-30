@@ -22,9 +22,7 @@ import { Action, useActions, useContract } from "./Transaction.tsx";
 import { Voting } from "./Voting.tsx";
 import { roundStep } from "./windows.ts";
 
-const quorum = new Intl.NumberFormat("en", { style: "percent" }).format(
-	Number(RELEVANCE_QUORUM_NUMERATOR) / Number(RELEVANCE_QUORUM_DENOMINATOR),
-);
+const quorum = `${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR}`;
 const outcome =
 	(deployment: Parameters<typeof roundResult>[0]) =>
 	(receipt: Parameters<typeof roundResult>[1]) => {

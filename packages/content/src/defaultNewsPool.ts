@@ -207,7 +207,7 @@ export const DEFAULT_NEWS_RELEVANCE_POLICY: RelevancePolicy = {
 	commitWindowSeconds: DEFAULT_COMMIT_WINDOW_SECONDS,
 	revealWindowSeconds: DEFAULT_REVEAL_WINDOW_SECONDS,
 	coherenceRule:
-		"Drafted curators commit and reveal scores independently. Coherence is evaluated against the terminal adjudicated ruling (the final valid jury ruling after appeals, or the round's seat-weighted mean if unappealed): curators within K * max(sigma, epsilon_sigma) of that terminal reference mean are coherent and share utility-token coherence redistributions; outliers beyond that band are slashed proportionally in the utility token.",
+		"Drafted curators commit and reveal scores independently. Coherence is evaluated against the terminal adjudicated ruling (the final valid jury ruling after appeals, or the round's own if unappealed), the seat-weighted median of its jury: curators within K * max(sigma, epsilon_sigma) of that terminal median are coherent and share utility-token coherence redistributions; outliers beyond that band are slashed proportionally in the utility token.",
 	nonParticipationRule:
 		"Drafted curators who fail to commit and reveal a valid score before the reveal window closes forfeit their ETH service fee for the round and incur the protocol's utility-token non-participation slash.",
 	preRevealLeakRule:
