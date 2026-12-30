@@ -13,6 +13,7 @@ import {
 	EvidenceItemSchema,
 	type EvidencePolicy,
 	lintClaimSubmission,
+	NO_ACCEPTED_RECORD_CODE,
 	type PoolPackage,
 	type RevisionHistoryDocument,
 	RevisionHistorySchema,
@@ -138,6 +139,13 @@ export async function stagePublication(
 	});
 	if (!lint.canPublish)
 		throw new Error(lint.errors.map((finding) => finding.message).join(" · "));
+	const missingRecord = lint.warnings.find(
+		({ code }) => code === NO_ACCEPTED_RECORD_CODE,
+	);
+	if (missingRecord)
+		throw new Error(
+			`${missingRecord.message} Add such evidence before publishing. This site only looks at the kind of source you name. It does not check the record.`,
+		);
 	const record = await cidFromJson(manifest);
 	const history = checked(RevisionHistorySchema, {
 		schema: DOCUMENT_SCHEMAS.revisionHistory,

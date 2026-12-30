@@ -56,7 +56,8 @@ against its identifier before use, from any gateway. A gateway can front a servi
 public IPFS, where the court's jurors read them; it then
 refuses documents over `MAX_PUBLIC_DOCUMENT_BYTES`, which such services would store under another identifier. The evidence policy is plain text that carries its rules as data
 and is refused when the two disagree. Where a
-public gateway is configured, the interface sends a challenge only after opening every document jurors need there.
+public gateway is configured, the interface sends a challenge only after opening every document jurors need there. It refuses to publish
+a claim that names no accepted source where the pool's policy lets such a claim fail; the contracts do not.
 
 ## Local stack
 

@@ -34,10 +34,10 @@ const draft = {
 	language: "en",
 	publishedAt,
 };
-async function evidence() {
+async function evidence(sourceClass = "official-record") {
 	return stageEvidence({
 		bytes: new TextEncoder().encode("Train 77 crossed at noon."),
-		sourceClass: "observer",
+		sourceClass,
 		label: "Signal log",
 		publishedAt,
 		retrievedAt: publishedAt,
@@ -46,6 +46,27 @@ async function evidence() {
 		challengeId: null,
 	});
 }
+
+test("a claim, new or amended, needs evidence of a kind its pool accepts, among any other", async () => {
+	const photo = await evidence("dated-photo");
+	const accepted = await evidence();
+	for (const notes of [[], [photo]])
+		await assert.rejects(stagePublication(policies, draft, notes));
+	await assert.rejects(
+		stagePublication(policies, draft, [photo]),
+		/official-record.*does not check the record/s,
+	);
+	const first = await stagePublication(policies, draft, [photo, accepted]);
+	await assert.rejects(
+		stagePublication(policies, draft, [photo], {
+			history: first.history,
+			manifestCid: first.revision.claimManifestCid,
+			revision: 1,
+			outcome: "Unchallenged",
+		}),
+		/official-record/,
+	);
+});
 
 test("a warned multi-proposition claim still stages its body, raw evidence, metadata and revision history", async () => {
 	const note = await evidence();

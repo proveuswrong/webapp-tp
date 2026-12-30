@@ -50,6 +50,8 @@ const NON_FALSIFIABLE_PATTERNS: readonly RegExp[] = [
 const CONCRETE_ANCHOR_PATTERN = /\b\d+(?:\.\d+)?%?\b/;
 
 const FIELD_RULE_VIOLATION_CODE = "FIELD_RULE_VIOLATION";
+/** The warning that a claim names no evidence of a class that its pool's policy accepts, where the policy asks for one. */
+export const NO_ACCEPTED_RECORD_CODE = "NO_ACCEPTED_RECORD";
 
 function isNonBlankString(value: unknown): value is string {
 	return validate(NonBlankStringSchema, value).ok;
@@ -296,7 +298,7 @@ export function lintClaimSubmission(
 	) {
 		warnings.push({
 			severity: "warning",
-			code: "NO_ACCEPTED_RECORD",
+			code: NO_ACCEPTED_RECORD_CODE,
 			path: "initialEvidence",
 			message: `No evidence here comes from an accepted source (${[...accepted].join(", ")}). ${evidencePolicy.insufficientEvidenceRule}`,
 		});

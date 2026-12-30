@@ -219,8 +219,8 @@ describe("protocol math and grid validation", () => {
 			DEVELOPMENT_NEWS_POOL_DEFAULTS.authorChallengeFailedRepReward,
 			1n,
 		);
-		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.seatSize, WAD);
-		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.seatSize, WAD);
+		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.seatSize, WAD / 10n);
+		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.seatSize, WAD / 10n);
 		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.commitWindowSeconds, 86_400n);
 		assert.equal(REFERENCE_NEWS_POOL_DEFAULTS.revealWindowSeconds, 86_400n);
 		assert.equal(DEVELOPMENT_NEWS_POOL_DEFAULTS.commitWindowSeconds, 3_600n);

@@ -94,6 +94,7 @@ export {
 	type LintSeverity,
 	lintClaimSubmission,
 	lintPolicyAgainstChain,
+	NO_ACCEPTED_RECORD_CODE,
 } from "./lint.ts";
 export {
 	publishedEvidencePolicy,

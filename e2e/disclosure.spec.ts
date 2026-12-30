@@ -236,9 +236,15 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 		.getByLabel("Author bond (ETH)", { exact: true })
 		.fill(MINIMUM_BOND);
 	await button(page, "Post claim").click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: /accepted source/ }),
+	).toContainText("does not check the record");
+	await form
+		.getByLabel("Source class", { exact: true })
+		.fill("municipal-register");
+	await button(page, "Post claim").click();
 	const review = page.getByRole("dialog");
 	await expect(review).toContainText("Warnings, not editorial approval");
 	await expect(review).toContainText("falsifiability criteria");
-	await expect(review).toContainText("the claim fails if challenged");
 	await expect(button(page, "Confirm transaction")).toBeEnabled();
 });

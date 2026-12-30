@@ -71,7 +71,9 @@ injected wallets or, only on a verified loopback development chain, the node's u
 accounts; no private keys enter the application.
 
 Actions derive from page state and the protocol time that contracts measure deadlines with. They check claim targets on chain and filing
-quotes against client pricing; contracts decide at inclusion. Pool packages and claim documents
+quotes against client pricing; where the
+pool's policy lets a claim without an accepted record fail, one whose evidence names no accepted source is refused
+(WEB-A7); contracts decide at inclusion. Pool packages and claim documents
 are staged locally, checked against reviewed bytes and pinned by at least one gateway per
 document before signing. Where the deployment names a public gateway, a challenge is signed only after that
 gateway served the policy, the claim, its article, the current revision's evidence
