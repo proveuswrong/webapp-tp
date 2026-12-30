@@ -74,6 +74,23 @@ describe("Claim submission linter", () => {
 		assert.equal(report.canPublish, true);
 		assert.equal(report.errors.length, 0);
 		assert.equal(report.warnings.length, 0);
+
+		const warningsFor = (...sourceClasses: string[]) =>
+			lintClaimSubmission({
+				manifest,
+				articleBody: article,
+				initialEvidence: sourceClasses.map((sourceClass) => ({
+					...evidence,
+					sourceClass,
+				})),
+				template: DEFAULT_NEWS_CLAIM_TEMPLATE,
+				evidencePolicy: DEFAULT_NEWS_EVIDENCE_POLICY,
+			}).warnings;
+		const [warning, ...others] = warningsFor("dated-photo", "press-release");
+		assert.equal(warning?.code, "NO_ACCEPTED_RECORD");
+		assert.match(warning.message, /the claim fails if challenged/);
+		assert.deepEqual(others, []);
+		assert.deepEqual(warningsFor("dated-photo", "official-record"), []);
 	});
 
 	it("reports structural errors that block publication", async () => {

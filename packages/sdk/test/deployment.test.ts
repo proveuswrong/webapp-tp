@@ -74,5 +74,16 @@ describe("DeploymentConfig parsing", () => {
 			chainId: Number.MAX_SAFE_INTEGER + 1,
 		};
 		assert.throws(() => parseDeploymentConfig(unsafeChain), /chainId/i);
+
+		const publicGatewayUrl = "https://gateway.example";
+		const named = { ...validRawDeployment(true), publicGatewayUrl };
+		assert.equal(
+			parseDeploymentConfig(named).publicGatewayUrl,
+			publicGatewayUrl,
+		);
+		assert.throws(
+			() => parseDeploymentConfig({ ...named, publicGatewayUrl: "" }),
+			/publicGatewayUrl/,
+		);
 	});
 });

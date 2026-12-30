@@ -1,6 +1,17 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { type Cid, cidFromJson, type Hex32 } from "@truth-post/content";
+import {
+	type AddressedDocument,
+	buildPoolPackageBundle,
+	type Cid,
+	type ClaimTemplate,
+	cidFromJson,
+	type EvidencePolicy,
+	type Hex32,
+	type PoolPackage,
+	publishedEvidencePolicy,
+	type RelevancePolicy,
+} from "@truth-post/content";
 import { FIXTURE_PATHS, resolveContractsFixtures } from "../stack-config.ts";
 import { writeJsonAtomic } from "./json-file.ts";
 
@@ -28,7 +39,6 @@ export const POOL_METADATA = {
 export type PoolSlug = keyof typeof POOL_METADATA;
 
 export const POOL_SLUGS = Object.keys(POOL_METADATA) as readonly PoolSlug[];
-const POOL_PACKAGE_SCHEMA = "truth-post/pool-package/v1" as const;
 const SCORE_BAND_DECIMALS = 3;
 
 export const POLICY_FILENAMES = {
@@ -49,15 +59,9 @@ export interface RelevancePolicyRefRecord extends PolicyRefRecord {
 	readonly revealWindowSeconds: number;
 }
 
-export interface PoolPackageDocument {
-	readonly schema: typeof POOL_PACKAGE_SCHEMA;
+export type PoolPackageDocument = Omit<PoolPackage, "slug"> & {
 	readonly slug: PoolSlug;
-	readonly name: string;
-	readonly topicDescription: string;
-	readonly claimTemplate: PolicyRefRecord;
-	readonly evidencePolicy: PolicyRefRecord;
-	readonly relevancePolicy: PolicyRefRecord;
-}
+};
 
 export interface PolicyRefsDocument {
 	readonly slug: PoolSlug;
@@ -69,49 +73,19 @@ export interface PolicyRefsDocument {
 	readonly relevancePolicy: RelevancePolicyRefRecord;
 }
 
-export interface ClaimTemplateDoc {
-	readonly schema: string;
-	readonly templateVersion: number;
-	readonly [key: string]: unknown;
-}
-
-export interface EvidencePolicyDoc {
-	readonly schema: string;
-	readonly policyVersion: number;
-	readonly [key: string]: unknown;
-}
-
-export interface RelevanceRubricBandDoc {
-	readonly scoreBand: string;
-	readonly minScore: number;
-	readonly maxScore: number;
-	readonly label: string;
-	readonly description: string;
-}
-
-export interface RelevancePolicyDoc {
-	readonly schema: string;
-	readonly policyVersion: number;
-	readonly scoringRubric: readonly RelevanceRubricBandDoc[];
-	readonly commitWindowSeconds: number;
-	readonly revealWindowSeconds: number;
-	readonly [key: string]: unknown;
-}
+type PoolPolicyFile = Omit<AddressedDocument<unknown>, "document"> & {
+	readonly filename: string;
+};
 
 export interface PoolPolicyBundle {
 	readonly slug: PoolSlug;
-	readonly claimTemplate: ClaimTemplateDoc;
-	readonly evidencePolicy: EvidencePolicyDoc;
-	readonly relevancePolicy: RelevancePolicyDoc;
+	readonly claimTemplate: ClaimTemplate;
+	readonly evidencePolicy: EvidencePolicy;
+	readonly relevancePolicy: RelevancePolicy;
 	readonly poolPackage: PoolPackageDocument;
 	readonly packageCid: Cid;
 	readonly packageHash: Hex32;
-	readonly documents: readonly {
-		readonly filename: string;
-		readonly cid: Cid;
-		readonly contentHash: Hex32;
-		readonly bytes: Uint8Array;
-	}[];
+	readonly documents: readonly PoolPolicyFile[];
 }
 
 export function poolDirectory(contractsDir: string, slug: PoolSlug): string {
@@ -132,7 +106,7 @@ function formatScoreBand(minScore: number, maxScore: number): string {
 
 function assertRelevancePolicyConsistent(
 	slug: PoolSlug,
-	policy: RelevancePolicyDoc,
+	policy: RelevancePolicy,
 ): void {
 	if (
 		!Number.isInteger(policy.commitWindowSeconds) ||
@@ -163,81 +137,46 @@ async function computePoolBundleFromSources(
 	contractsDir: string,
 	slug: PoolSlug,
 ): Promise<PoolPolicyBundle> {
-	const claimTemplate = await readJson<ClaimTemplateDoc>(
+	const claimTemplate = await readJson<ClaimTemplate>(
 		poolPolicyFilePath(contractsDir, slug, "claimTemplate"),
 	);
-	const evidencePolicy = await readJson<EvidencePolicyDoc>(
+	const evidencePolicy = await readJson<EvidencePolicy>(
 		poolPolicyFilePath(contractsDir, slug, "evidencePolicy"),
 	);
-	const relevancePolicy = await readJson<RelevancePolicyDoc>(
+	const relevancePolicy = await readJson<RelevancePolicy>(
 		poolPolicyFilePath(contractsDir, slug, "relevancePolicy"),
 	);
 	assertRelevancePolicyConsistent(slug, relevancePolicy);
 
-	const [claimDigest, evidenceDigest, relevanceDigest] = await Promise.all([
-		cidFromJson(claimTemplate),
-		cidFromJson(evidencePolicy),
-		cidFromJson(relevancePolicy),
-	]);
-
-	const meta = POOL_METADATA[slug];
-	const poolPackage: PoolPackageDocument = {
-		schema: POOL_PACKAGE_SCHEMA,
+	const bundle = await buildPoolPackageBundle({
 		slug,
-		name: meta.name,
-		topicDescription: meta.topicDescription,
-		claimTemplate: {
-			version: claimTemplate.templateVersion,
-			cid: claimDigest.cid,
-			contentHash: claimDigest.contentHash,
-		},
-		evidencePolicy: {
-			version: evidencePolicy.policyVersion,
-			cid: evidenceDigest.cid,
-			contentHash: evidenceDigest.contentHash,
-		},
-		relevancePolicy: {
-			version: relevancePolicy.policyVersion,
-			cid: relevanceDigest.cid,
-			contentHash: relevanceDigest.contentHash,
-		},
-	};
-
-	const packageDigest = await cidFromJson(poolPackage);
+		...POOL_METADATA[slug],
+		claimTemplate,
+		evidencePolicy,
+		relevancePolicy,
+	});
+	const file = (
+		name: keyof typeof POLICY_FILENAMES,
+		{ cid, contentHash, bytes }: Omit<PoolPolicyFile, "filename">,
+	) => ({ filename: POLICY_FILENAMES[name], cid, contentHash, bytes });
 
 	return {
 		slug,
 		claimTemplate,
 		evidencePolicy,
 		relevancePolicy,
-		poolPackage,
-		packageCid: packageDigest.cid,
-		packageHash: packageDigest.contentHash,
+		poolPackage: { ...bundle.poolPackage, slug },
+		packageCid: bundle.poolPackageCid,
+		packageHash: bundle.packageHash,
 		documents: [
-			{
-				filename: POLICY_FILENAMES.claimTemplate,
-				cid: claimDigest.cid,
-				contentHash: claimDigest.contentHash,
-				bytes: claimDigest.bytes,
-			},
-			{
-				filename: POLICY_FILENAMES.evidencePolicy,
-				cid: evidenceDigest.cid,
-				contentHash: evidenceDigest.contentHash,
-				bytes: evidenceDigest.bytes,
-			},
-			{
-				filename: POLICY_FILENAMES.relevancePolicy,
-				cid: relevanceDigest.cid,
-				contentHash: relevanceDigest.contentHash,
-				bytes: relevanceDigest.bytes,
-			},
-			{
-				filename: POLICY_FILENAMES.poolPackage,
-				cid: packageDigest.cid,
-				contentHash: packageDigest.contentHash,
-				bytes: packageDigest.bytes,
-			},
+			file("claimTemplate", bundle.claimTemplate),
+			file("evidencePolicy", bundle.evidencePolicy),
+			file("relevancePolicy", bundle.relevancePolicy),
+			file("poolPackage", {
+				cid: bundle.poolPackageCid,
+				contentHash: bundle.packageHash,
+				bytes: bundle.poolPackageBytes,
+			}),
 		],
 	};
 }
@@ -372,9 +311,12 @@ export async function loadTestNetworkDocuments(
 			const own = await Promise.all(
 				Object.values(POLICY_FILENAMES)
 					.filter((file) => files.includes(file))
-					.map(async (file) =>
-						cidFromJson(await readJson(path.join(directory, file))),
-					),
+					.map(async (file) => {
+						const filePath = path.join(directory, file);
+						return file === POLICY_FILENAMES.evidencePolicy
+							? publishedEvidencePolicy(await readJson(filePath))
+							: cidFromJson(await readJson(filePath));
+					}),
 			);
 			if (!own.some(({ contentHash }) => contentHash === refs.packageHash)) {
 				throw new Error(`No pool package matches the references of ${name}.`);

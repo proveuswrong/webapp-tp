@@ -1,3 +1,4 @@
+import type { Cid, Hex32 } from "./cid.ts";
 import { cidToContentHash } from "./cid.ts";
 import { type Infer, s } from "./schema.ts";
 
@@ -67,28 +68,60 @@ export const ClaimTemplateSchema = s.object({
 	}),
 });
 
+const WORD_SEPARATOR = "-";
+const WORD_PATTERN = /^[a-z0-9]+$/;
+const sourceClass = s.refine(
+	nonEmptyString,
+	(name) => name.split(WORD_SEPARATOR).every((word) => WORD_PATTERN.test(word)),
+	"a source class is lowercase letters and digits, in words joined by single hyphens",
+);
+
 export const CanonicalSourceSchema = s.object({
 	name: nonEmptyString,
-	sourceClass: nonEmptyString,
+	sourceClass,
 	uri: nonEmptyString,
 	description: nonEmptyString,
 });
 
-export const EvidencePolicySchema = s.object({
-	schema: s.literal(DOCUMENT_SCHEMAS.evidencePolicy),
-	policyVersion: positiveInt,
-	admissibleSourceClasses: s.array(nonEmptyString, { minItems: 1 }),
-	canonicalSources: s.array(CanonicalSourceSchema),
-	tieBreakRules: s.array(nonEmptyString, { minItems: 1 }),
-	insufficientEvidenceRule: nonEmptyString,
-	nonFalsifiabilityRule: nonEmptyString,
-	evidenceFreshnessRules: s.object({
-		maxAgeDaysForBreakingNews: s.optional(positiveInt),
-		requireRetrievalTimestamp: s.boolean(),
-		requireOpenFileFormats: s.boolean(),
-		notes: nonEmptyString,
+export interface AddressedDocument<T> {
+	document: T;
+	cid: Cid;
+	contentHash: Hex32;
+	bytes: Uint8Array;
+}
+
+/** The rule on the burden of proof that the author's checks know. */
+export const ACCEPTED_RECORD_RULE =
+	"A claim needs at least one record from an accepted source when it's published. With one, the challenger must show that the claim is false. Without one, the claim fails if challenged.";
+
+/** The name of a source class as people read it. */
+export const sourceClassLabel = (sourceClass: string) =>
+	sourceClass.replaceAll(WORD_SEPARATOR, " ");
+
+export const EvidencePolicySchema = s.refine(
+	s.object({
+		schema: s.literal(DOCUMENT_SCHEMAS.evidencePolicy),
+		policyVersion: positiveInt,
+		admissibleSourceClasses: s.array(sourceClass, { minItems: 1 }),
+		/** Classes that may support either side of a dispute but are not accepted records. */
+		supportingSourceClasses: s.optional(s.array(sourceClass, { minItems: 1 })),
+		canonicalSources: s.array(CanonicalSourceSchema),
+		tieBreakRules: s.array(nonEmptyString, { minItems: 1 }),
+		insufficientEvidenceRule: nonEmptyString,
+		nonFalsifiabilityRule: nonEmptyString,
+		evidenceFreshnessRules: s.object({
+			maxAgeDaysForBreakingNews: s.optional(positiveInt),
+			requireRetrievalTimestamp: s.boolean(),
+			requireOpenFileFormats: s.boolean(),
+			notes: nonEmptyString,
+		}),
 	}),
-});
+	({ admissibleSourceClasses, supportingSourceClasses = [] }) =>
+		!supportingSourceClasses.some((name) =>
+			admissibleSourceClasses.includes(name),
+		),
+	"a source class cannot be both admissible and only supporting",
+);
 
 export function formatRubricScoreBand(
 	minScore: number,

@@ -31,7 +31,6 @@ export {
 	type VerifiedFetchResult,
 } from "./client.ts";
 export {
-	type AddressedDocument,
 	buildDefaultNewsPoolPackage,
 	buildPoolPackageBundle,
 	DEFAULT_NEWS_CLAIM_TEMPLATE,
@@ -44,7 +43,9 @@ export {
 	type PoolPackageBundle,
 } from "./defaultNewsPool.ts";
 export {
+	ACCEPTED_RECORD_RULE,
 	ADJUDICATION_OUTCOMES,
+	type AddressedDocument,
 	type AdjudicationOutcome,
 	ARTICLE_BODY_FORMATS,
 	type ArticleBody,
@@ -94,6 +95,11 @@ export {
 	lintClaimSubmission,
 	lintPolicyAgainstChain,
 } from "./lint.ts";
+export {
+	publishedEvidencePolicy,
+	readEvidencePolicy,
+	renderEvidencePolicy,
+} from "./policyText.ts";
 export { GATEWAY_ROUTES } from "./protocol.ts";
 export {
 	type Infer,

@@ -21,8 +21,8 @@ export function usePolicyDocument<K extends PolicyKind>(
 	kind: K,
 ): PolicyDocumentState<K> {
 	const ref = pool[kind];
-	const { schema, version } = POLICY_KINDS[kind];
-	const fetched = useContent(ref.cid, schema);
+	const { format, version } = POLICY_KINDS[kind];
+	const fetched = useContent(ref.cid, format);
 	const problems = policyProblems(
 		ref,
 		fetched.state === "ok" ? version(fetched.value) : null,

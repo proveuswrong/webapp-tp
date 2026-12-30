@@ -1,4 +1,5 @@
 import {
+	ACCEPTED_RECORD_RULE,
 	type ArticleBody,
 	ArticleBodyCidSchema,
 	type ClaimManifest,
@@ -281,8 +282,25 @@ export function lintClaimSubmission(
 	}
 
 	const allowedByTemplate = new Set(template.allowedSourceClasses);
-	const admissibleByPolicy = new Set(evidencePolicy.admissibleSourceClasses);
+	const accepted = new Set(evidencePolicy.admissibleSourceClasses);
+	const usable = new Set([
+		...accepted,
+		...(evidencePolicy.supportingSourceClasses ?? []),
+	]);
 	const evidenceItems = initialEvidence ?? [];
+	const needsAcceptedRecord =
+		evidencePolicy.insufficientEvidenceRule === ACCEPTED_RECORD_RULE;
+	if (
+		needsAcceptedRecord &&
+		!evidenceItems.some((item) => accepted.has(item?.sourceClass ?? ""))
+	) {
+		warnings.push({
+			severity: "warning",
+			code: "NO_ACCEPTED_RECORD",
+			path: "initialEvidence",
+			message: `No evidence here comes from an accepted source (${[...accepted].join(", ")}). ${evidencePolicy.insufficientEvidenceRule}`,
+		});
+	}
 	for (let i = 0; i < evidenceItems.length; i++) {
 		const item = evidenceItems[i];
 		if (!item) {
@@ -292,7 +310,7 @@ export function lintClaimSubmission(
 		if (
 			!isNonBlankString(sourceClass) ||
 			!allowedByTemplate.has(sourceClass) ||
-			!admissibleByPolicy.has(sourceClass)
+			!usable.has(sourceClass)
 		) {
 			warnings.push({
 				severity: "warning",

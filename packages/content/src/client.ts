@@ -14,10 +14,12 @@ import {
 	GATEWAY_UPLOAD_PATHS,
 	type GatewayBlobUploadResponse,
 	type GatewayHealthResponse,
+	PINNING_TIMEOUT_MS,
 } from "./protocol.ts";
 import { type Schema, validate } from "./schema.ts";
 
 const DEFAULT_TIMEOUT_MS = 5_000;
+const DEFAULT_PUBLISH_TIMEOUT_MS = PINNING_TIMEOUT_MS + DEFAULT_TIMEOUT_MS;
 const DEFAULT_MIN_REDUNDANCY_PINS = 2;
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -29,6 +31,8 @@ export interface GatewayEndpoint {
 export interface ContentClientConfig {
 	gateways: readonly GatewayEndpoint[];
 	timeoutMs?: number;
+	/** Must leave a gateway `PINNING_TIMEOUT_MS` for its public service. Defaults to `timeoutMs` if that is set. */
+	publishTimeoutMs?: number;
 	minRedundancyPins?: number;
 	fetchImpl?: typeof fetch;
 }
@@ -128,6 +132,11 @@ export interface ContentClient {
 	fetchBytes(cid: string): Promise<VerifiedFetchResult<Uint8Array>>;
 	fetchJson(cid: string): Promise<VerifiedFetchResult<unknown>>;
 	fetchJson<T>(cid: string, schema: Schema<T>): Promise<VerifiedFetchResult<T>>;
+	/** Reads a text document with `read`, which throws when the text is not what it should be. */
+	fetchText<T>(
+		cid: string,
+		read: (text: string) => T,
+	): Promise<VerifiedFetchResult<T>>;
 	publishBytes(bytes: Uint8Array): Promise<PublishResult>;
 	publishJson(value: unknown): Promise<PublishResult>;
 	checkHealth(): Promise<GatewayHealthReport[]>;
@@ -183,6 +192,8 @@ export function createContentClient(
 	config: ContentClientConfig,
 ): ContentClient {
 	const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const publishTimeoutMs =
+		config.publishTimeoutMs ?? config.timeoutMs ?? DEFAULT_PUBLISH_TIMEOUT_MS;
 	const minPins = config.minRedundancyPins ?? DEFAULT_MIN_REDUNDANCY_PINS;
 	const fetchImpl = config.fetchImpl ?? globalThis.fetch;
 
@@ -293,6 +304,22 @@ export function createContentClient(
 		return { ...raw, value: parsed };
 	}
 
+	async function fetchText<T>(
+		cid: string,
+		read: (text: string) => T,
+	): Promise<VerifiedFetchResult<T>> {
+		const raw = await fetchBytes(cid);
+		try {
+			return { ...raw, value: read(utf8Decoder.decode(raw.value)) };
+		} catch (err) {
+			throw new ContentFetchError(
+				cid,
+				raw.attempts,
+				`Failed to read ${cid}: ${errorMessage(err)}`,
+			);
+		}
+	}
+
 	async function publishBytes(bytes: Uint8Array): Promise<PublishResult> {
 		const snapshot = new Uint8Array(bytes.byteLength);
 		snapshot.set(bytes);
@@ -309,7 +336,7 @@ export function createContentClient(
 				try {
 					const outcome = await requestWithTimeout(
 						fetchImpl,
-						timeoutMs,
+						publishTimeoutMs,
 						url,
 						{
 							method: GATEWAY_ENDPOINT_METHODS.uploadBlob,
@@ -350,6 +377,9 @@ export function createContentClient(
 						outcome.value.body.gatewayId.length > 0
 					) {
 						keys.push(`gateway:${outcome.value.body.gatewayId}`);
+					}
+					if (typeof outcome.value.body.publicService === "string") {
+						keys.push(`service:${outcome.value.body.publicService}`);
 					}
 					pinIdentityKeys.push(keys);
 				} catch (err) {
@@ -423,6 +453,7 @@ export function createContentClient(
 	return {
 		fetchBytes,
 		fetchJson,
+		fetchText,
 		publishBytes,
 		publishJson,
 		checkHealth,

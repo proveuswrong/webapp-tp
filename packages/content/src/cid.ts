@@ -5,12 +5,12 @@ const HEX_PREFIX = "0x" as const;
 export type Cid = string;
 export type Hex32 = `${typeof HEX_PREFIX}${string}`;
 
-const CID_V1 = 0x01;
+export const CID_VERSION = 0x01;
 const RAW_CODEC = 0x55;
 const SHA2_256_CODE = 0x12;
 export const SHA2_256_LENGTH = 0x20;
 const CID_RAW_SHA256_HEADER = new Uint8Array([
-	CID_V1,
+	CID_VERSION,
 	RAW_CODEC,
 	SHA2_256_CODE,
 	SHA2_256_LENGTH,

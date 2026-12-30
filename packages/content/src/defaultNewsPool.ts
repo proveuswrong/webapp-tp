@@ -1,5 +1,7 @@
 import { type Cid, cidFromJson, type Hex32 } from "./cid.ts";
 import {
+	ACCEPTED_RECORD_RULE,
+	type AddressedDocument,
 	type ClaimTemplate,
 	DOCUMENT_SCHEMAS,
 	type EvidencePolicy,
@@ -11,6 +13,7 @@ import {
 	SCORE_MAX,
 	SCORE_MIN,
 } from "./documents.ts";
+import { publishedEvidencePolicy } from "./policyText.ts";
 
 const DEFAULT_NEWS_LANGUAGE = {
 	code: "en",
@@ -24,6 +27,8 @@ export const DEFAULT_NEWS_POOL_TOPIC = `General public-interest news reporting v
 const DEFAULT_COMMIT_WINDOW_SECONDS = 86_400;
 const DEFAULT_REVEAL_WINDOW_SECONDS = 86_400;
 
+const RECORD_LIMITS_RULE =
+	"Exception to what must be shown: a record from an accepted source does not protect a claim that is not falsifiable, is outside the pool's scope or breaks its template.";
 const WHOLE_BLOB_DEBUNKING_RULE =
 	"Whole-blob accuracy rule: if any challenged proposition inside the claim blob is proven inaccurate, the entire claim is adjudicated Debunked.";
 
@@ -35,11 +40,14 @@ const NEWS_SOURCE_CLASS = {
 	statisticalDataset: "statistical-dataset",
 	firsthandReporting: "firsthand-reporting",
 	archivalSnapshot: "archival-snapshot",
-	multimediaPrimary: "multimedia-primary",
 } as const;
 
 export const DEFAULT_NEWS_SOURCE_CLASSES: readonly string[] = Object.freeze(
 	Object.values(NEWS_SOURCE_CLASS),
+);
+
+export const DEFAULT_NEWS_SUPPORTING_CLASSES: readonly string[] = Object.freeze(
+	["witness-statement", "dated-photo", "press-release"],
 );
 
 function deepFreeze<T>(value: T): T {
@@ -103,7 +111,10 @@ export const DEFAULT_NEWS_CLAIM_TEMPLATE: ClaimTemplate = {
 			pattern: `^${DEFAULT_NEWS_LANGUAGE.code}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$`,
 		},
 	},
-	allowedSourceClasses: [...DEFAULT_NEWS_SOURCE_CLASSES],
+	allowedSourceClasses: [
+		...DEFAULT_NEWS_SOURCE_CLASSES,
+		...DEFAULT_NEWS_SUPPORTING_CLASSES,
+	],
 	challengeabilityRequirements: {
 		requireExplicitPropositions: true,
 		requireTimeframe: true,
@@ -124,6 +135,7 @@ export const DEFAULT_NEWS_EVIDENCE_POLICY: EvidencePolicy = {
 	schema: DOCUMENT_SCHEMAS.evidencePolicy,
 	policyVersion: 1,
 	admissibleSourceClasses: [...DEFAULT_NEWS_SOURCE_CLASSES],
+	supportingSourceClasses: [...DEFAULT_NEWS_SUPPORTING_CLASSES],
 	canonicalSources: [
 		{
 			name: "Official public registries and filings",
@@ -149,12 +161,12 @@ export const DEFAULT_NEWS_EVIDENCE_POLICY: EvidencePolicy = {
 	],
 	tieBreakRules: [
 		WHOLE_BLOB_DEBUNKING_RULE,
+		RECORD_LIMITS_RULE,
 		"Primary documents, official records, and cryptographically verifiable on-chain records outrank secondary commentary or unsourced reporting.",
 		"Time-sensitive claims must be judged within the article's stated timeframe rather than against events occurring after that window.",
 		"Submissions must satisfy the pool ClaimTemplate language rule and pertain to real-world news within the pool's declared topic scope.",
 	],
-	insufficientEvidenceRule:
-		"The challenger bears the burden of providing a specific reason and supporting evidence targeting an explicit proposition. If submitted evidence is insufficient to establish inaccuracy, non-falsifiability, scope violation, or template violation, the challenge fails (ChallengeFailed).",
+	insufficientEvidenceRule: ACCEPTED_RECORD_RULE,
 	nonFalsifiabilityRule:
 		"A claim blob that fails to state a concrete, empirically checkable proposition — including pure opinion, unfalsifiable predictions without a bounded timeframe, or vague assertions that cannot be tested against admissible sources — is challengeable under reasonType NonFalsifiable and resolves to Debunked.",
 	evidenceFreshnessRules: {
@@ -214,13 +226,6 @@ export const DEFAULT_NEWS_RELEVANCE_POLICY: RelevancePolicy = {
 		"Disclosing an exact committed vote and its opening before reveals begin is punishable via a leak proof. A reporter registers a sealed report before reveals begin and proves it before the proof cutoff; the earliest registration that is proved is awarded, confiscating utility-token collateral up to the pool's leak slash multiplier and redirecting any round ETH service fee earned by the leaker to the reporter.",
 };
 
-export interface AddressedDocument<T> {
-	document: T;
-	cid: Cid;
-	contentHash: Hex32;
-	bytes: Uint8Array;
-}
-
 export interface PoolPackageBundle {
 	claimTemplate: AddressedDocument<ClaimTemplate>;
 	evidencePolicy: AddressedDocument<EvidencePolicy>;
@@ -242,6 +247,13 @@ export async function buildPoolPackageBundle(params: {
 	const claimTemplate = deepFreeze(structuredClone(params.claimTemplate));
 	const evidencePolicy = deepFreeze(structuredClone(params.evidencePolicy));
 	const relevancePolicy = deepFreeze(structuredClone(params.relevancePolicy));
+	const refusedByTemplate = evidencePolicy.admissibleSourceClasses.filter(
+		(sourceClass) => !claimTemplate.allowedSourceClasses.includes(sourceClass),
+	);
+	if (refusedByTemplate.length > 0)
+		throw new Error(
+			`The claim template must allow the policy's accepted sources: ${refusedByTemplate.join(", ")}`,
+		);
 	const { slug, name, topicDescription } = params;
 	const templateVersion = claimTemplate.templateVersion;
 	const evidencePolicyVersion = evidencePolicy.policyVersion;
@@ -249,7 +261,7 @@ export async function buildPoolPackageBundle(params: {
 
 	const [templateRef, evidenceRef, relevanceRef] = await Promise.all([
 		cidFromJson(claimTemplate),
-		cidFromJson(evidencePolicy),
+		publishedEvidencePolicy(evidencePolicy),
 		cidFromJson(relevancePolicy),
 	]);
 
@@ -278,7 +290,10 @@ export async function buildPoolPackageBundle(params: {
 	const pkgRef = await cidFromJson(poolPackage);
 	return {
 		claimTemplate: { document: claimTemplate, ...templateRef },
-		evidencePolicy: { document: evidencePolicy, ...evidenceRef },
+		evidencePolicy: {
+			...evidenceRef,
+			document: deepFreeze(evidenceRef.document),
+		},
 		relevancePolicy: { document: relevancePolicy, ...relevanceRef },
 		poolPackage,
 		poolPackageCid: pkgRef.cid,

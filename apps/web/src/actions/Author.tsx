@@ -307,8 +307,10 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 					)}
 				</Repeater>
 				<p>
-					Admissible source classes: {policy.admissibleSourceClasses.join(", ")}
-					.
+					Accepted sources: {policy.admissibleSourceClasses.join(", ")}.{" "}
+					{policy.supportingSourceClasses &&
+						`Supporting only: ${policy.supportingSourceClasses.join(", ")}. `}
+					{policy.insufficientEvidenceRule}
 				</p>
 				<Repeater title="Initial evidence" add="Add evidence">
 					{(i) => (

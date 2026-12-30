@@ -221,6 +221,7 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 		Timeframe: "2026",
 		"Proposition 1": "The ferry is probably the best.",
 		"Evidence title": "Note",
+		"Source class": "press-release",
 		"Evidence text": "A synthetic note.",
 		"Author bond (ETH)": BELOW_MINIMUM_BOND,
 	};
@@ -238,5 +239,6 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	const review = page.getByRole("dialog");
 	await expect(review).toContainText("Warnings, not editorial approval");
 	await expect(review).toContainText("falsifiability criteria");
+	await expect(review).toContainText("the claim fails if challenged");
 	await expect(button(page, "Confirm transaction")).toBeEnabled();
 });

@@ -2,14 +2,14 @@ import {
 	type ClaimTemplate,
 	ClaimTemplateSchema,
 	type EvidencePolicy,
-	EvidencePolicySchema,
 	PolicyDocumentRefSchema,
 	type RelevancePolicy,
 	RelevancePolicySchema,
-	type Schema,
+	readEvidencePolicy,
 	validate,
 } from "@truth-post/content";
 import type { PolicyRef } from "@truth-post/sdk";
+import type { Format } from "./useContent.ts";
 
 export type PolicyDocuments = {
 	claimTemplate: ClaimTemplate;
@@ -20,20 +20,20 @@ export type PolicyKind = keyof PolicyDocuments;
 
 export const POLICY_KINDS: {
 	readonly [K in PolicyKind]: {
-		schema: Schema<PolicyDocuments[K]>;
+		format: Format<PolicyDocuments[K]>;
 		version: (document: PolicyDocuments[K]) => number;
 	};
 } = {
 	claimTemplate: {
-		schema: ClaimTemplateSchema,
+		format: ClaimTemplateSchema,
 		version: (document) => document.templateVersion,
 	},
 	evidencePolicy: {
-		schema: EvidencePolicySchema,
+		format: readEvidencePolicy,
 		version: (document) => document.policyVersion,
 	},
 	relevancePolicy: {
-		schema: RelevancePolicySchema,
+		format: RelevancePolicySchema,
 		version: (document) => document.policyVersion,
 	},
 };

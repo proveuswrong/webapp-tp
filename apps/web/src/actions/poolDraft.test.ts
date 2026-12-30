@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cidToContentHash, verifyBytesAgainstCid } from "@truth-post/content";
+import {
+	cidToContentHash,
+	readEvidencePolicy,
+	verifyBytesAgainstCid,
+} from "@truth-post/content";
 import { REFERENCE_NEWS_POOL_DEFAULTS as defaults } from "@truth-post/sdk";
-import { policyDrafts, stagePool } from "./poolDraft.ts";
+import { keys, policyDrafts, stagePool } from "./poolDraft.ts";
 
 function data() {
 	const entries = new FormData();
@@ -35,17 +39,19 @@ test("an edited pool binds all three policies and preserves integer amounts whil
 	);
 	for (const doc of documents)
 		assert.ok(await verifyBytesAgainstCid(doc.bytes, doc.cid));
-	for (const key of [
-		"claimTemplate",
-		"evidencePolicy",
-		"relevancePolicy",
-	] as const) {
+	const readers = {
+		claimTemplate: JSON.parse,
+		evidencePolicy: readEvidencePolicy,
+		relevancePolicy: JSON.parse,
+	};
+	for (const key of keys(readers)) {
+		const read: (text: string) => unknown = readers[key];
 		const reference = config[key];
 		const doc = documents.find((file) => file.cid === reference.cid);
 		assert.ok(doc);
 		assert.equal(reference.contentHash, cidToContentHash(doc.cid));
 		assert.deepEqual(
-			JSON.parse(new TextDecoder().decode(doc.bytes)),
+			read(new TextDecoder().decode(doc.bytes)),
 			JSON.parse(String(input.get(key))),
 		);
 	}

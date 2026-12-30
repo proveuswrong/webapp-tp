@@ -30,6 +30,9 @@ export const GATEWAY_ENDPOINT_METHODS = {
 	health: GATEWAY_METHODS.get,
 } as const;
 
+/** How long a gateway waits for the public service it fronts. */
+export const PINNING_TIMEOUT_MS = 30_000;
+
 export const GATEWAY_BLOB_CONTENT_TYPE = "application/octet-stream";
 
 export interface GatewayHealthResponse {
@@ -44,4 +47,6 @@ export interface GatewayBlobUploadResponse {
 	size: number;
 	gatewayId: string;
 	storeId?: string;
+	/** Host name of the public service that also holds the blob; gateways that share it are one pin. */
+	publicService?: string;
 }

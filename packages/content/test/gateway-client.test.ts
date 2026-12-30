@@ -204,6 +204,27 @@ describe("Local content gateway and verified fetch client", () => {
 		}
 	});
 
+	it("reads a verified text document, and names the document its reader refuses", async () => {
+		const client = createContentClient({
+			gateways: [{ id: "gw-1", baseUrl: gw1.baseUrl }],
+			minRedundancyPins: 1,
+		});
+		const { cid } = await client.publishBytes(
+			new TextEncoder().encode("for jurors"),
+		);
+		const { value } = await client.fetchText(cid, (text) => text.length);
+		assert.equal(value, "for jurors".length);
+		await assert.rejects(
+			client.fetchText(cid, () => {
+				throw new Error("not a policy");
+			}),
+			(error: Error) =>
+				error instanceof ContentFetchError &&
+				error.message.includes(cid) &&
+				error.message.includes("not a policy"),
+		);
+	});
+
 	it("handles invalid/missing CIDs, HEAD requests, schema mismatch, and disabled fault switches", async () => {
 		const lockedGw = await createGatewayServer({
 			host: "127.0.0.1",

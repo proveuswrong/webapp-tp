@@ -41,6 +41,17 @@ function assertAddress(value: unknown, name: string): Address {
 	return value;
 }
 
+function optionalNonEmptyString(
+	value: unknown,
+	name: string,
+): string | undefined {
+	if (value === undefined) return undefined;
+	if (typeof value !== "string" || value.length === 0) {
+		throw new Error(`DeploymentConfig.${name} must be a non-empty string`);
+	}
+	return value;
+}
+
 function assertStringArray(value: unknown, name: string): readonly string[] {
 	if (
 		!Array.isArray(value) ||
@@ -166,12 +177,11 @@ export function parseDeploymentConfig(raw: unknown) {
 	if (raw.deprecated !== undefined && typeof raw.deprecated !== "boolean") {
 		throw new Error("DeploymentConfig.deprecated must be a boolean");
 	}
-	if (
-		raw.rpcUrl !== undefined &&
-		(typeof raw.rpcUrl !== "string" || raw.rpcUrl.length === 0)
-	) {
-		throw new Error("DeploymentConfig.rpcUrl must be a non-empty string");
-	}
+	const rpcUrl = optionalNonEmptyString(raw.rpcUrl, "rpcUrl");
+	const publicGatewayUrl = optionalNonEmptyString(
+		raw.publicGatewayUrl,
+		"publicGatewayUrl",
+	);
 
 	return Object.freeze({
 		deploymentId,
@@ -183,7 +193,8 @@ export function parseDeploymentConfig(raw: unknown) {
 		addresses,
 		...(raw.label !== undefined ? { label: raw.label } : {}),
 		...(raw.deprecated !== undefined ? { deprecated: raw.deprecated } : {}),
-		...(raw.rpcUrl !== undefined ? { rpcUrl: raw.rpcUrl } : {}),
+		...(rpcUrl !== undefined ? { rpcUrl } : {}),
+		...(publicGatewayUrl !== undefined ? { publicGatewayUrl } : {}),
 		...(raw.indexerUrls !== undefined
 			? { indexerUrls: assertStringArray(raw.indexerUrls, "indexerUrls") }
 			: {}),

@@ -23,6 +23,7 @@ import {
 } from "../src/index.ts";
 import { articleContent, type LocalChain, NEWS_POOL } from "./chain-harness.ts";
 
+const GAS_FOR_ANY_BLOCK_TIME = 10_000_000n;
 const SEATS_PER_CURATOR = 200n;
 const SELECTOR_BYTES = 4;
 const CURATOR_COUNT = 6;
@@ -54,18 +55,17 @@ export function driveProtocol(local: LocalChain, accounts: readonly Address[]) {
 		await client.request({ method: "evm_mine" } as never);
 	}
 
-	/** Mines a fresh block first: anvil estimates gas on the latest block, which undercounts first writes of a new block. */
 	async function send(
 		call: PreparedCall,
 		account: Address = deployer as Address,
 	): Promise<TransactionReceipt> {
-		await mine();
 		const hash = await local.wallet.sendTransaction({
 			account,
 			chain: null,
 			to: call.address,
 			data: call.data,
 			value: call.value,
+			gas: GAS_FOR_ANY_BLOCK_TIME,
 		});
 		const receipt = await client.waitForTransactionReceipt({ hash });
 		assert.equal(

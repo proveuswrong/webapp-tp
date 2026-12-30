@@ -93,9 +93,17 @@ function EvidencePolicyDoc({ doc }: { doc: EvidencePolicy }) {
 		<DefinitionList
 			items={[
 				{
-					term: "Admissible source classes",
+					term: "Accepted sources",
 					detail: <List items={doc.admissibleSourceClasses} />,
 				},
+				...(doc.supportingSourceClasses
+					? [
+							{
+								term: "Supporting only",
+								detail: <List items={doc.supportingSourceClasses} />,
+							},
+						]
+					: []),
 				{
 					term: "Canonical sources",
 					detail: (
@@ -107,8 +115,8 @@ function EvidencePolicyDoc({ doc }: { doc: EvidencePolicy }) {
 						/>
 					),
 				},
-				{ term: "Tie-break rules", detail: <List items={doc.tieBreakRules} /> },
-				{ term: "Insufficient evidence", detail: doc.insufficientEvidenceRule },
+				{ term: "Further rules", detail: <List items={doc.tieBreakRules} /> },
+				{ term: "What must be shown", detail: doc.insufficientEvidenceRule },
 				{ term: "Non-falsifiability", detail: doc.nonFalsifiabilityRule },
 				{ term: "Freshness", detail: doc.evidenceFreshnessRules.notes },
 			]}

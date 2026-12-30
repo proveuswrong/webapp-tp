@@ -26,6 +26,12 @@ import {
 	verifyBytesAgainstCid,
 } from "./cid.ts";
 import {
+	type PinningService,
+	pinPublicly,
+	readPinningService,
+	serviceName,
+} from "./pinning.ts";
+import {
 	GATEWAY_BLOB_CONTENT_TYPE,
 	GATEWAY_ENDPOINT_METHODS,
 	GATEWAY_METHODS,
@@ -58,6 +64,7 @@ const HTTP_STATUS = {
 	forbidden: 403,
 	notFound: 404,
 	internalError: 500,
+	badGateway: 502,
 	serviceUnavailable: 503,
 } as const;
 
@@ -98,6 +105,8 @@ export interface GatewayServerOptions {
 	gatewayId?: string;
 	enableFaultSwitches?: boolean;
 	initialFaults?: GatewayFaultPatch;
+	/** Confirms an upload only once this service has put it on public IPFS too. */
+	pinningService?: PinningService;
 }
 
 export interface GatewayServerHandle {
@@ -388,6 +397,16 @@ export async function createGatewayServer(
 				});
 				return;
 			}
+			if (options.pinningService) {
+				try {
+					await pinPublicly(options.pinningService, computedCid, body);
+				} catch (err) {
+					sendJson(res, HTTP_STATUS.badGateway, {
+						error: err instanceof Error ? err.message : String(err),
+					});
+					return;
+				}
+			}
 			const stored = await putBlob(body);
 			const uploaded: GatewayBlobUploadResponse = {
 				cid: stored.cid,
@@ -395,6 +414,9 @@ export async function createGatewayServer(
 				size: body.byteLength,
 				gatewayId,
 				storeId,
+				...(options.pinningService
+					? { publicService: serviceName(options.pinningService) }
+					: {}),
 			};
 			sendJson(
 				res,
@@ -507,13 +529,14 @@ export async function createGatewayServer(
 
 const ENV_FLAG_ENABLED = "1";
 
-function parseCliArgs(argv: string[]): GatewayServerOptions {
+async function parseCliArgs(argv: string[]): Promise<GatewayServerOptions> {
 	let host = process.env.GATEWAY_HOST;
 	let port = process.env.GATEWAY_PORT
 		? Number.parseInt(process.env.GATEWAY_PORT, 10)
 		: undefined;
 	let storeDir = process.env.GATEWAY_STORE_DIR ?? ".dev/gateways/default";
 	let gatewayId = process.env.GATEWAY_ID;
+	let pinningFile = process.env.GATEWAY_PINNING_SERVICE_FILE;
 	let enableFaultSwitches =
 		process.env.GATEWAY_ENABLE_FAULT_SWITCHES !== undefined
 			? process.env.GATEWAY_ENABLE_FAULT_SWITCHES === ENV_FLAG_ENABLED
@@ -534,6 +557,10 @@ function parseCliArgs(argv: string[]): GatewayServerOptions {
 		} else if (arg === "--id" && next) {
 			gatewayId = next;
 			i++;
+		} else if (arg === "--pinning-service") {
+			if (!next) throw new Error("Missing value for --pinning-service");
+			pinningFile = next;
+			i++;
 		} else if (arg === "--enable-fault-switches") {
 			enableFaultSwitches = true;
 		}
@@ -543,6 +570,9 @@ function parseCliArgs(argv: string[]): GatewayServerOptions {
 	if (host !== undefined) options.host = host;
 	if (port !== undefined) options.port = port;
 	if (gatewayId !== undefined) options.gatewayId = gatewayId;
+	if (pinningFile !== undefined) {
+		options.pinningService = await readPinningService(pinningFile);
+	}
 	if (enableFaultSwitches !== undefined) {
 		options.enableFaultSwitches = enableFaultSwitches;
 	}
@@ -554,7 +584,7 @@ const isEntrypoint =
 	resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 
 if (isEntrypoint) {
-	const options = parseCliArgs(process.argv.slice(2));
+	const options = await parseCliArgs(process.argv.slice(2));
 	const handle = await createGatewayServer(options);
 	console.log(
 		JSON.stringify({
