@@ -92,7 +92,7 @@ export interface AddressedDocument<T> {
 
 /** The rule on the burden of proof that the author's checks know. */
 export const ACCEPTED_RECORD_RULE =
-	"A claim needs at least one record from an accepted source when it's published. With one, the challenger must show that the claim is false. Without one, the claim fails if challenged.";
+	"A claim needs at least one record from an accepted source when it's published, and its author quotes the passage of that record that concerns the claim. The record counts only if the quoted passage is really in the record and concerns the same people or things and the same event as the claim. In doubt, the record counts. With a record that counts, the challenger must show that the claim is false. Without one, the claim fails if challenged.";
 
 /** The name of a source class as people read it. */
 export const sourceClassLabel = (sourceClass: string) =>
@@ -240,13 +240,15 @@ export const EvidenceItemSchema = s.object({
 	claimId: s.optional(ClaimIdSchema),
 	challengeId: s.nullable(nonEmptyString),
 	label: nonEmptyString,
-	sourceClass: nonEmptyString,
-	uriOrCid: nonEmptyString,
+	sourceClass,
+	uriOrCid: s.string({ pattern: /^\S+$/ }),
 	contentHash: s.hex32(),
 	publishedAt: s.isoDateTime(),
 	retrievedAt: s.isoDateTime(),
 	authorStatement: s.nullable(nonEmptyString),
 	mimeType: s.optional(nonEmptyString),
+	quotedPassage: s.optional(NonBlankStringSchema),
+	sourceText: s.optional(NonBlankStringSchema),
 });
 
 export const RevisionHistoryEntrySchema = s.object({

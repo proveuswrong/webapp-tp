@@ -1,3 +1,4 @@
+import { quotesItsSource } from "./caseText.ts";
 import {
 	ACCEPTED_RECORD_RULE,
 	type ArticleBody,
@@ -11,6 +12,7 @@ import {
 	InitialEvidenceCidsSchema,
 	NonBlankStringSchema,
 	type RelevancePolicy,
+	sourceClassLabel,
 } from "./documents.ts";
 import { validate } from "./schema.ts";
 
@@ -297,13 +299,15 @@ export function lintClaimSubmission(
 		evidencePolicy.insufficientEvidenceRule === ACCEPTED_RECORD_RULE;
 	if (
 		needsAcceptedRecord &&
-		!evidenceItems.some((item) => accepted.has(item?.sourceClass ?? ""))
+		!evidenceItems.some(
+			(item) => accepted.has(item?.sourceClass ?? "") && quotesItsSource(item),
+		)
 	) {
 		warnings.push({
 			severity: "warning",
 			code: NO_ACCEPTED_RECORD_CODE,
 			path: "initialEvidence",
-			message: `No evidence here comes from an accepted source (${[...accepted].join(", ")}). ${evidencePolicy.insufficientEvidenceRule}`,
+			message: `No evidence here is a record from an accepted source (${[...accepted].map(sourceClassLabel).join(", ")}) whose text contains the passage quoted from it. ${evidencePolicy.insufficientEvidenceRule}`,
 		});
 	}
 	for (let i = 0; i < evidenceItems.length; i++) {

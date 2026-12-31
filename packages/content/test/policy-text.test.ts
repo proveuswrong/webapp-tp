@@ -7,14 +7,12 @@ import {
 	DEFAULT_NEWS_CLAIM_TEMPLATE,
 	DEFAULT_NEWS_EVIDENCE_POLICY,
 	DEFAULT_NEWS_RELEVANCE_POLICY,
-	publishedEvidencePolicy,
-	readEvidencePolicy,
-	renderEvidencePolicy,
+	evidencePolicyDocument,
 } from "../src/index.ts";
 
 const APPROVED_RULE =
-	"A claim needs at least one record from an accepted source when it's published. With one, the challenger must show that the claim is false. Without one, the claim fails if challenged.";
-const text = renderEvidencePolicy(DEFAULT_NEWS_EVIDENCE_POLICY);
+	"A claim needs at least one record from an accepted source when it's published, and its author quotes the passage of that record that concerns the claim. The record counts only if the quoted passage is really in the record and concerns the same people or things and the same event as the claim. In doubt, the record counts. With a record that counts, the challenger must show that the claim is false. Without one, the claim fails if challenged.";
+const text = evidencePolicyDocument.render(DEFAULT_NEWS_EVIDENCE_POLICY);
 const readable = text.slice(0, text.indexOf("```json"));
 
 describe("The evidence policy as jurors read it", () => {
@@ -35,12 +33,18 @@ describe("The evidence policy as jurors read it", () => {
 	});
 
 	it("gives software exactly the rules it was made from", () => {
-		assert.deepEqual(readEvidencePolicy(text), DEFAULT_NEWS_EVIDENCE_POLICY);
+		assert.deepEqual(
+			evidencePolicyDocument.read(text),
+			DEFAULT_NEWS_EVIDENCE_POLICY,
+		);
 	});
 
 	it("does not depend on the order of the policy's fields", () => {
 		const { policyVersion, ...rest } = DEFAULT_NEWS_EVIDENCE_POLICY;
-		assert.equal(renderEvidencePolicy({ ...rest, policyVersion }), text);
+		assert.equal(
+			evidencePolicyDocument.render({ ...rest, policyVersion }),
+			text,
+		);
 	});
 
 	it("refuses a source that is both accepted and only supporting, or spelled another way", () => {
@@ -50,7 +54,7 @@ describe("The evidence policy as jurors read it", () => {
 		] as const)
 			assert.throws(
 				() =>
-					renderEvidencePolicy({
+					evidencePolicyDocument.render({
 						...DEFAULT_NEWS_EVIDENCE_POLICY,
 						supportingSourceClasses: [name],
 					}),
@@ -60,7 +64,7 @@ describe("The evidence policy as jurors read it", () => {
 
 	it("refuses to publish text that could not be read back", async () => {
 		await assert.rejects(
-			publishedEvidencePolicy({
+			evidencePolicyDocument.publish({
 				...DEFAULT_NEWS_EVIDENCE_POLICY,
 				nonFalsifiabilityRule: "broken \ud800",
 			}),
@@ -71,10 +75,16 @@ describe("The evidence policy as jurors read it", () => {
 	it("refuses a document whose text and data disagree, or without data", () => {
 		const altered = text.replace("must show", "need not show");
 		assert.notEqual(altered, text);
-		assert.throws(() => readEvidencePolicy(altered), /differs from its data/);
-		assert.throws(() => readEvidencePolicy(readable), /no data/);
 		assert.throws(
-			() => readEvidencePolicy(text.replace('"policyVersion": 1', '"v": 1')),
+			() => evidencePolicyDocument.read(altered),
+			/differs from its data/,
+		);
+		assert.throws(() => evidencePolicyDocument.read(readable), /no data/);
+		assert.throws(
+			() =>
+				evidencePolicyDocument.read(
+					text.replace('"policyVersion": 1', '"v": 1'),
+				),
 			/policyVersion/,
 		);
 	});

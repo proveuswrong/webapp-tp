@@ -1,4 +1,8 @@
-import { type EvidenceItemDocument, isValidCid } from "@truth-post/content";
+import {
+	type EvidenceItemDocument,
+	isValidCid,
+	quotesItsSource,
+} from "@truth-post/content";
 import type { EvidenceItem } from "@truth-post/sdk";
 import { readEvidenceDocument } from "../../format/evidence.ts";
 import { isReadable } from "../../format/mediaType.ts";
@@ -63,7 +67,29 @@ function Item({ item }: { item: EvidenceItemDocument }) {
 			<p>
 				<strong>{item.label}</strong>
 			</p>
-			{readable ? <SourceText cid={item.uriOrCid} /> : null}
+			{item.quotedPassage ? (
+				<>
+					<p>
+						Passage quoted as concerning the claim
+						{item.sourceText &&
+							(quotesItsSource(item)
+								? ", found in the text below"
+								: ", missing from the text below")}
+						:
+					</p>
+					<blockquote className="evidence-text">
+						{item.quotedPassage}
+					</blockquote>
+				</>
+			) : null}
+			{item.sourceText ? (
+				<>
+					<p>Text of the source:</p>
+					<blockquote className="evidence-text">{item.sourceText}</blockquote>
+				</>
+			) : readable ? (
+				<SourceText cid={item.uriOrCid} />
+			) : null}
 			<EvidenceDescription {...item} />
 		</>
 	);

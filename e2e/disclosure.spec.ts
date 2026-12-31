@@ -238,10 +238,21 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	await button(page, "Post claim").click();
 	await expect(
 		page.getByRole("alert").filter({ hasText: /accepted source/ }),
-	).toContainText("does not check the record");
+	).toContainText("does not check that the record is genuine");
 	await form
 		.getByLabel("Source class", { exact: true })
-		.fill("municipal-register");
+		.fill("Municipal register");
+	await button(page, "Post claim").click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: /accepted source/ }),
+	).toContainText("contains the passage quoted from it");
+	const passage = form.getByLabel("Quoted passage", { exact: true });
+	await passage.fill("An invented note.");
+	await button(page, "Post claim").click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: /is not in its text/ }),
+	).toContainText("Copy it word for word");
+	await passage.fill("synthetic note");
 	await button(page, "Post claim").click();
 	const review = page.getByRole("dialog");
 	await expect(review).toContainText("Warnings, not editorial approval");

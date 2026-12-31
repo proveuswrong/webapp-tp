@@ -1,13 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { CID_VERSION } from "./cid.ts";
-import { PINNING_TIMEOUT_MS } from "./protocol.ts";
+import {
+	MAX_PUBLIC_DOCUMENT_BYTES,
+	MAX_PUBLIC_DOCUMENT_KIB,
+	PINNING_TIMEOUT_MS,
+} from "./protocol.ts";
 import { type Infer, s, validate } from "./schema.ts";
-
-const BYTES_PER_KIB = 1024;
-const MAX_PUBLIC_DOCUMENT_KIB = 256;
-/** Services split larger files into blocks, which gives them another identifier. */
-export const MAX_PUBLIC_DOCUMENT_BYTES =
-	MAX_PUBLIC_DOCUMENT_KIB * BYTES_PER_KIB;
 
 const UPLOADS = {
 	pinata: {

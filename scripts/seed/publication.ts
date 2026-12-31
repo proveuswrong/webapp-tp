@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import {
+	type AddressedDocument,
 	type AdjudicationOutcome,
-	ArticleBodySchema,
-	ChallengeStatementSchema,
-	ClaimManifestSchema,
+	articleDocument,
+	challengeDocument,
+	claimDocument,
 	createContentClient,
 	DOCUMENT_SCHEMAS,
-	EvidenceItemSchema,
+	evidenceDocument,
 	type PublishResult,
 	RevisionHistorySchema,
 	type Schema,
@@ -64,11 +65,18 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 		if (!result.ok) throw new Error(JSON.stringify(result.issues));
 		return pinned(await client.publishJson(result.value));
 	}
+	async function publishText<T>(
+		format: { publish(doc: T): Promise<AddressedDocument<T>> },
+		doc: NoInfer<T>,
+	) {
+		return pinned(await client.publishBytes((await format.publish(doc)).bytes));
+	}
 	async function evidence(excerpt: string) {
+		const sourceText = `${source}\n${geography}, ${timeframe.description}\n\n${excerpt}\n`;
 		const record = pinned(
-			await client.publishJson({ source, geography, timeframe, excerpt }),
+			await client.publishBytes(new TextEncoder().encode(sourceText)),
 		);
-		return publish(EvidenceItemSchema, {
+		return publishText(evidenceDocument, {
 			schema: DOCUMENT_SCHEMAS.evidenceItem,
 			challengeId: null,
 			label: source,
@@ -77,8 +85,10 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 			contentHash: record.contentHash,
 			publishedAt,
 			retrievedAt: publishedAt,
-			authorStatement: excerpt,
-			mimeType: "application/json",
+			authorStatement: null,
+			mimeType: "text/plain",
+			quotedPassage: excerpt,
+			sourceText,
 		});
 	}
 	async function revision(
@@ -106,7 +116,7 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 		}
 		const { outlet } = getSyntheticAccount(author);
 		const item = await evidence(summary);
-		const article = await publish(ArticleBodySchema, {
+		const article = await publishText(articleDocument, {
 			schema: DOCUMENT_SCHEMAS.articleBody,
 			format: "markdown",
 			title: headline,
@@ -120,7 +130,7 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 			evidencePolicyVersion: pool.evidencePolicy.policyVersion,
 		};
 		const revisionNumber = (correction?.currentRevision ?? 0) + 1;
-		const manifest = await publish(ClaimManifestSchema, {
+		const manifest = await publishText(claimDocument, {
 			schema: DOCUMENT_SCHEMAS.claimManifest,
 			poolSlug: pool.slug,
 			...content,
@@ -178,7 +188,7 @@ export async function openNewsroom(contractsDir: string, urls: StackUrls) {
 		const rationale = objections[key];
 		const counter = await evidence(rationale);
 		const reasonType = reasonFor(key);
-		const statement = await publish(ChallengeStatementSchema, {
+		const statement = await publishText(challengeDocument, {
 			schema: DOCUMENT_SCHEMAS.challengeStatement,
 			claimId: String(claimId),
 			challengedRevision,

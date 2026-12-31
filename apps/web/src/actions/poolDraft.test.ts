@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
 	cidToContentHash,
-	readEvidencePolicy,
+	evidencePolicyDocument,
 	verifyBytesAgainstCid,
 } from "@truth-post/content";
 import { REFERENCE_NEWS_POOL_DEFAULTS as defaults } from "@truth-post/sdk";
@@ -41,7 +41,7 @@ test("an edited pool binds all three policies and preserves integer amounts whil
 		assert.ok(await verifyBytesAgainstCid(doc.bytes, doc.cid));
 	const readers = {
 		claimTemplate: JSON.parse,
-		evidencePolicy: readEvidencePolicy,
+		evidencePolicy: evidencePolicyDocument.read,
 		relevancePolicy: JSON.parse,
 	};
 	for (const key of keys(readers)) {

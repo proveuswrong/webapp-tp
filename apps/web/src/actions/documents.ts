@@ -1,24 +1,27 @@
 import {
 	type AdjudicationOutcome,
-	ArticleBodySchema,
+	articleDocument,
 	type ClaimManifest,
-	ClaimManifestSchema,
 	type ClaimTemplate,
 	type ContentClient,
 	cidFromBytes,
 	cidFromJson,
 	cidToContentHash,
+	claimDocument,
 	DOCUMENT_SCHEMAS,
 	type EvidenceItemDocument,
-	EvidenceItemSchema,
 	type EvidencePolicy,
+	evidenceDocument,
 	lintClaimSubmission,
+	MAX_PUBLIC_DOCUMENT_BYTES,
 	NO_ACCEPTED_RECORD_CODE,
 	type PoolPackage,
+	quotesItsSource,
 	type RevisionHistoryDocument,
 	RevisionHistorySchema,
 	verifyBytesAgainstCid,
 } from "@truth-post/content";
+import { isReadable } from "../format/mediaType.ts";
 import { checked } from "./input.ts";
 
 export type DocumentBytes = { cid: string; bytes: Uint8Array };
@@ -51,20 +54,47 @@ export async function publishDocuments(
 	return results.every((result) => result.meetsRedundancyTarget);
 }
 
+function decodeText(bytes: Uint8Array, mimeType: string | undefined) {
+	if (!isReadable(mimeType)) return undefined;
+	const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+	try {
+		return decoder.decode(bytes);
+	} catch {
+		return undefined;
+	}
+}
+
 type Attachment = Omit<
 	EvidenceItemDocument,
-	"schema" | "uriOrCid" | "contentHash"
+	"schema" | "uriOrCid" | "contentHash" | "sourceText"
 > & { bytes: Uint8Array };
+
+/** Includes the source's text if it is readable and the evidence still fits on public IPFS with it. */
 export async function stageEvidence({ bytes, ...metadata }: Attachment) {
 	if (!bytes.length) throw new Error("Attach non-empty evidence.");
 	const cid = await cidFromBytes(bytes);
-	const document = checked(EvidenceItemSchema, {
+	const item = {
 		...metadata,
 		schema: DOCUMENT_SCHEMAS.evidenceItem,
 		uriOrCid: cid,
 		contentHash: cidToContentHash(cid),
-	});
-	const record = await cidFromJson(document);
+	};
+	const sourceText = decodeText(bytes, metadata.mimeType);
+	const withText = sourceText?.trim()
+		? await evidenceDocument.publish({ ...item, sourceText })
+		: undefined;
+	const { document, ...record } =
+		withText && withText.bytes.length <= MAX_PUBLIC_DOCUMENT_BYTES
+			? withText
+			: await evidenceDocument.publish(item);
+	if (
+		document.quotedPassage &&
+		document.sourceText &&
+		!quotesItsSource(document)
+	)
+		throw new Error(
+			`The passage quoted from “${document.label}” is not in its text. Copy it word for word.`,
+		);
 	return {
 		document,
 		reference: { uriOrCid: record.cid, contentHash: record.contentHash },
@@ -109,20 +139,19 @@ export async function stagePublication(
 		throw new Error(
 			"Revision history does not match this claim. Refresh before amending.",
 		);
-	const articleBody = checked(ArticleBodySchema, {
+	const article = await articleDocument.publish({
 		schema: DOCUMENT_SCHEMAS.articleBody,
 		format: "markdown",
 		title: fields.headline,
 		body,
 	});
-	const article = await cidFromJson(articleBody);
 	const pins = {
 		articleBodyCid: article.cid,
 		initialEvidenceCids: notes.map((note) => note.reference.uriOrCid),
 		claimTemplateVersion: pool.claimTemplate.version,
 		evidencePolicyVersion: pool.evidencePolicy.version,
 	};
-	const manifest = checked(ClaimManifestSchema, {
+	const { document: manifest, ...record } = await claimDocument.publish({
 		schema: DOCUMENT_SCHEMAS.claimManifest,
 		...fields,
 		...pins,
@@ -132,7 +161,7 @@ export async function stagePublication(
 	});
 	const lint = lintClaimSubmission({
 		manifest,
-		articleBody,
+		articleBody: article.document,
 		initialEvidence: notes.map((note) => note.document),
 		template,
 		evidencePolicy,
@@ -144,9 +173,8 @@ export async function stagePublication(
 	);
 	if (missingRecord)
 		throw new Error(
-			`${missingRecord.message} Add such evidence before publishing. This site only looks at the kind of source you name. It does not check the record.`,
+			`${missingRecord.message} Add such evidence before publishing. This site looks for the passage only in text that you enter or attach and that is short enough to publish inside the evidence. It does not check that the record is genuine.`,
 		);
-	const record = await cidFromJson(manifest);
 	const history = checked(RevisionHistorySchema, {
 		schema: DOCUMENT_SCHEMAS.revisionHistory,
 		entries: [

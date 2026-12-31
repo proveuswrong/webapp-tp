@@ -1,4 +1,4 @@
-import { ArticleBodySchema, type ClaimManifest } from "@truth-post/content";
+import { articleDocument, type ClaimManifest } from "@truth-post/content";
 import type { ClaimDetail } from "@truth-post/sdk";
 import { useId } from "react";
 import { claimStatus, earlierRevisionRecord } from "../../copy/status.ts";
@@ -73,7 +73,7 @@ function Propositions({ manifest }: { manifest: ClaimManifest }) {
 }
 
 function ArticleSection({ cid }: { cid: string }) {
-	const body = useContent(cid, ArticleBodySchema);
+	const body = useContent(cid, articleDocument.read);
 	const { gatewayLabel } = useShell();
 	if (body.state === "loading") return <Loading what="article" />;
 	if (body.state === "unavailable")

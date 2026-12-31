@@ -19,7 +19,7 @@ export type ContentState<T> =
 const LOADING = { state: "loading" } as const;
 
 /** What a document must be: JSON of a schema, or text that a function reads, throwing when it is something else. */
-export type Format<T> = Schema<T> | ((text: string) => T);
+export type Format<T> = Schema<T> | ((text: string) => T | Promise<T>);
 
 type Fetched<T> = { cid: string; format: Format<T>; result: ContentState<T> };
 

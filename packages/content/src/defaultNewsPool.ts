@@ -13,7 +13,7 @@ import {
 	SCORE_MAX,
 	SCORE_MIN,
 } from "./documents.ts";
-import { publishedEvidencePolicy } from "./policyText.ts";
+import { evidencePolicyDocument } from "./policyText.ts";
 
 const DEFAULT_NEWS_LANGUAGE = {
 	code: "en",
@@ -261,7 +261,7 @@ export async function buildPoolPackageBundle(params: {
 
 	const [templateRef, evidenceRef, relevanceRef] = await Promise.all([
 		cidFromJson(claimTemplate),
-		publishedEvidencePolicy(evidencePolicy),
+		evidencePolicyDocument.publish(evidencePolicy),
 		cidFromJson(relevancePolicy),
 	]);
 

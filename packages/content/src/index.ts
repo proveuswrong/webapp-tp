@@ -4,6 +4,13 @@ export {
 	canonicalizeJsonBytes,
 } from "./canonical.ts";
 export {
+	articleDocument,
+	challengeDocument,
+	claimDocument,
+	evidenceDocument,
+	quotesItsSource,
+} from "./caseText.ts";
+export {
 	type Cid,
 	CidError,
 	cidFromBytes,
@@ -96,12 +103,8 @@ export {
 	lintPolicyAgainstChain,
 	NO_ACCEPTED_RECORD_CODE,
 } from "./lint.ts";
-export {
-	publishedEvidencePolicy,
-	readEvidencePolicy,
-	renderEvidencePolicy,
-} from "./policyText.ts";
-export { GATEWAY_ROUTES } from "./protocol.ts";
+export { evidencePolicyDocument } from "./policyText.ts";
+export { GATEWAY_ROUTES, MAX_PUBLIC_DOCUMENT_BYTES } from "./protocol.ts";
 export {
 	type Infer,
 	type OptionalSchema,

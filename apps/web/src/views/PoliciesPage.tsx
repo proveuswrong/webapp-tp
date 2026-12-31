@@ -3,7 +3,7 @@ import type {
 	EvidencePolicy,
 	RelevancePolicy,
 } from "@truth-post/content";
-import { BPS, formatInteger, type Pool, WAD } from "@truth-post/sdk";
+import { BPS, type Pool, WAD } from "@truth-post/sdk";
 import type { ReactNode } from "react";
 import { formatDuration } from "../format/time.ts";
 import type { RouteProps } from "../router/Router.tsx";

@@ -7,9 +7,9 @@ import {
 	type ClaimTemplate,
 	cidFromJson,
 	type EvidencePolicy,
+	evidencePolicyDocument,
 	type Hex32,
 	type PoolPackage,
-	publishedEvidencePolicy,
 	type RelevancePolicy,
 } from "@truth-post/content";
 import { FIXTURE_PATHS, resolveContractsFixtures } from "../stack-config.ts";
@@ -320,7 +320,7 @@ export async function loadUnseededPoolDocuments(
 					.map(async (file) => {
 						const filePath = path.join(directory, file);
 						return file === POLICY_FILENAMES.evidencePolicy
-							? publishedEvidencePolicy(await readJson(filePath))
+							? evidencePolicyDocument.publish(await readJson(filePath))
 							: cidFromJson(await readJson(filePath));
 					}),
 			);

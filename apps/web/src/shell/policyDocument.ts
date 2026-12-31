@@ -2,10 +2,10 @@ import {
 	type ClaimTemplate,
 	ClaimTemplateSchema,
 	type EvidencePolicy,
+	evidencePolicyDocument,
 	PolicyDocumentRefSchema,
 	type RelevancePolicy,
 	RelevancePolicySchema,
-	readEvidencePolicy,
 	validate,
 } from "@truth-post/content";
 import type { PolicyRef } from "@truth-post/sdk";
@@ -29,7 +29,7 @@ export const POLICY_KINDS: {
 		version: (document) => document.templateVersion,
 	},
 	evidencePolicy: {
-		format: readEvidencePolicy,
+		format: evidencePolicyDocument.read,
 		version: (document) => document.policyVersion,
 	},
 	relevancePolicy: {

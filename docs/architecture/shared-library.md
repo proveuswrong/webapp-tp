@@ -17,11 +17,16 @@ the same identifier; the token goes to that service only, never to an uploader. 
 share a host name count as one pin. At its boundary,
 every stored blob is keyed strictly by the CID of its bytes, publish redundancy groups receipts
 sharing any resolved endpoint, `storeId`, `gatewayId` or public service into one independent pin, and semantic lint
-warnings never block publication. An evidence policy is published as plain text that jurors read, with the
-same rules as data at its end; the text is generated from the data, and
-`readEvidencePolicy` refuses a document whose text and data disagree. A pool package is refused
+warnings never block publication. Evidence policies, claims, articles, evidence and challenge
+statements are published as plain text with everything jurors need, and the whole document as data at the end
+(`readable.ts`, `policyText.ts` and `caseText.ts` in `packages/content/src`). The text is generated from the data, and reading refuses a document
+where the two disagree. What a party wrote is marked line by line as a quotation, and a source's kind and address stay on one
+line each, so none of it can pass for a heading or a rule. Evidence can hold the text of its source; reading and
+publishing refuse it when that does not match the content hash given, or the identifier where the address is one of the kind
+this library makes. Nothing checks what any other address serves. A pool package is refused
 when its claim template does not allow every source the evidence policy accepts. Under a policy with the default
-burden of proof, the lint warns an author whose evidence includes no record from an accepted source.
+burden of proof, the lint warns an author unless a record from an accepted source contains the passage quoted from it, ignoring line breaks and
+spacing. Whether the passage concerns the claim is for jurors.
 
 ## Off-chain read path
 

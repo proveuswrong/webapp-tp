@@ -55,10 +55,10 @@ when no indexer is healthy; feed listings are indexer-only. After a transaction 
 watches an indexer for a limited time and reads again if that reaches its block. Every fetched document is verified
 against its identifier before use, from any gateway. A gateway can front a service that puts documents on
 public IPFS, where the court's jurors read them; it then
-refuses documents over `MAX_PUBLIC_DOCUMENT_BYTES`, which such services would store under another identifier. The evidence policy is plain text that carries its rules as data
-and is refused when the two disagree. Where a
+refuses documents over `MAX_PUBLIC_DOCUMENT_BYTES`, which such services would store under another identifier. The evidence policy, claims, articles, evidence and challenge statements are plain text that jurors read. They carry their content as data
+and are refused when the two disagree. Where a
 public gateway is configured, the interface sends a challenge only after opening every document jurors need there. It refuses to publish
-a claim that names no accepted source where the pool's policy lets such a claim fail; the contracts do not.
+a claim without a quoted passage found in a record from an accepted source, where the pool's policy lets such a claim fail; the contracts do not.
 
 ## Local stack
 

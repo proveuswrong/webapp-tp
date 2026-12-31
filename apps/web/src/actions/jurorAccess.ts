@@ -1,8 +1,7 @@
 import {
 	type ContentClient,
-	EvidenceItemSchema,
+	evidenceDocument,
 	isValidCid,
-	validate,
 } from "@truth-post/content";
 import type { ClaimDetail } from "@truth-post/sdk";
 import type { DocumentBytes } from "./documents.ts";
@@ -41,18 +40,12 @@ export function jurorDocuments(
 	];
 }
 
-function fileKeptOnIpfsByRecord(bytes: Uint8Array): string | undefined {
-	try {
-		const record = validate(
-			EvidenceItemSchema,
-			JSON.parse(new TextDecoder().decode(bytes)),
-		);
-		return record.ok && isValidCid(record.value.uriOrCid)
-			? record.value.uriOrCid
-			: undefined;
-	} catch {
-		return undefined;
-	}
+async function fileKeptOnIpfsByRecord(
+	bytes: Uint8Array,
+): Promise<string | undefined> {
+	const text = new TextDecoder().decode(bytes);
+	const record = await evidenceDocument.read(text).catch(() => undefined);
+	return record && isValidCid(record.uriOrCid) ? record.uriOrCid : undefined;
 }
 
 /**
@@ -77,7 +70,7 @@ export async function requireJurorAccess(
 	async function opens(cid: string) {
 		const bytes = await open(cid);
 		if (bytes === null) return false;
-		const file = fileKeptOnIpfsByRecord(bytes);
+		const file = await fileKeptOnIpfsByRecord(bytes);
 		return file === undefined || (await open(file)) !== null;
 	}
 	const opened = await Promise.all(documents.map(({ cid }) => opens(cid)));

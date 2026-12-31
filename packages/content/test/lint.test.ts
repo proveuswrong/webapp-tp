@@ -6,8 +6,10 @@ import {
 	DEFAULT_NEWS_EVIDENCE_POLICY,
 	DEFAULT_NEWS_RELEVANCE_POLICY,
 	DOCUMENT_SCHEMAS,
+	type EvidenceItemDocument,
 	lintClaimSubmission,
 	lintPolicyAgainstChain,
+	NO_ACCEPTED_RECORD_CODE,
 } from "../src/index.ts";
 
 describe("Claim submission linter", () => {
@@ -30,7 +32,10 @@ describe("Claim submission linter", () => {
 			publishedAt: "2026-12-10T09:00:00Z",
 			retrievedAt: "2026-12-10T10:00:00Z",
 			authorStatement: null,
-			mimeType: "application/pdf",
+			mimeType: "text/plain",
+			quotedPassage: "Berth 9 was commissioned on 10 December 2026.",
+			sourceText:
+				"NOTICE\nBerth 9 was commissioned\non 10 December 2026.\nHarbour master",
 		};
 		const evidenceRef = await cidFromJson(evidence);
 
@@ -239,6 +244,35 @@ describe("Claim submission linter", () => {
 		assert.equal(warningCodes.has("MISSING_TIMEFRAME"), true);
 		assert.equal(warningCodes.has("MISSING_PROPOSITIONS"), true);
 		assert.equal(warningCodes.has("MISSING_RETRIEVAL_TIMESTAMP"), true);
+	});
+});
+
+describe("The author's quoted passage", () => {
+	const sourceText = "Reservoir level,\n1 September 2026: 31%.";
+	const quotedPassage = "Reservoir level, 1 September 2026: 31%.";
+	const missesRecord = (item: Partial<EvidenceItemDocument>) =>
+		lintClaimSubmission({
+			manifest: {},
+			articleBody: {},
+			initialEvidence: [item],
+			template: DEFAULT_NEWS_CLAIM_TEMPLATE,
+			evidencePolicy: DEFAULT_NEWS_EVIDENCE_POLICY,
+		}).warnings.some(({ code }) => code === NO_ACCEPTED_RECORD_CODE);
+	const sourceClass = "official-record";
+
+	it("makes a record count only when an accepted source's text contains it", () => {
+		assert.equal(
+			missesRecord({ sourceClass, sourceText, quotedPassage }),
+			false,
+		);
+		for (const item of [
+			{ sourceClass, sourceText },
+			{ sourceClass, quotedPassage },
+			{ sourceClass, sourceText, quotedPassage: " \n" },
+			{ sourceClass, sourceText, quotedPassage: "The level was 31%." },
+			{ sourceClass: "witness-statement", sourceText, quotedPassage },
+		])
+			assert.equal(missesRecord(item), true, JSON.stringify(item));
 	});
 });
 

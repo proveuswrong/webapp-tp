@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { evidenceDocument } from "@truth-post/content";
 import { stageEvidence } from "../actions/documents.ts";
 import { namesOneDocument, readEvidenceDocument } from "./evidence.ts";
 import { isReadable } from "./mediaType.ts";
@@ -15,15 +16,13 @@ test("evidence reads back as filed, and any other document is refused instead of
 		challengeId: null,
 		authorStatement: null,
 	});
-	assert.deepEqual(readEvidenceDocument(JSON.stringify(document)), document);
+	const text = evidenceDocument.render(document);
+	assert.deepEqual(await readEvidenceDocument(text), document);
 	assert.equal(namesOneDocument(reference), true);
 	const { contentHash } = document;
 	assert.equal(namesOneDocument({ ...reference, contentHash }), false);
-	assert.throws(() => readEvidenceDocument("No train was recorded."));
-	assert.throws(
-		() => readEvidenceDocument(JSON.stringify({ label: "Station log" })),
-		/neither evidence nor a challenge statement/,
-	);
+	for (const other of ["No train was recorded.", JSON.stringify(document)])
+		await assert.rejects(readEvidenceDocument(other), /no data for software/);
 });
 
 test("a media type counts as readable text with or without a charset, and one that is not text never does", () => {

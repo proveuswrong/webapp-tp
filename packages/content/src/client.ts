@@ -135,7 +135,7 @@ export interface ContentClient {
 	/** Reads a text document with `read`, which throws when the text is not what it should be. */
 	fetchText<T>(
 		cid: string,
-		read: (text: string) => T,
+		read: (text: string) => T | Promise<T>,
 	): Promise<VerifiedFetchResult<T>>;
 	publishBytes(bytes: Uint8Array): Promise<PublishResult>;
 	publishJson(value: unknown): Promise<PublishResult>;
@@ -306,11 +306,11 @@ export function createContentClient(
 
 	async function fetchText<T>(
 		cid: string,
-		read: (text: string) => T,
+		read: (text: string) => T | Promise<T>,
 	): Promise<VerifiedFetchResult<T>> {
 		const raw = await fetchBytes(cid);
 		try {
-			return { ...raw, value: read(utf8Decoder.decode(raw.value)) };
+			return { ...raw, value: await read(utf8Decoder.decode(raw.value)) };
 		} catch (err) {
 			throw new ContentFetchError(
 				cid,

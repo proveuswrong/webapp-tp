@@ -50,3 +50,9 @@ export interface GatewayBlobUploadResponse {
 	/** Host name of the public service that also holds the blob; gateways that share it are one pin. */
 	publicService?: string;
 }
+
+const BYTES_PER_KIB = 1024;
+export const MAX_PUBLIC_DOCUMENT_KIB = 256;
+/** Services split larger files into blocks, which gives them another identifier. */
+export const MAX_PUBLIC_DOCUMENT_BYTES =
+	MAX_PUBLIC_DOCUMENT_KIB * BYTES_PER_KIB;

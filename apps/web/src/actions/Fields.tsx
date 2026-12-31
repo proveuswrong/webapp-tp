@@ -149,6 +149,7 @@ const evidenceFields = {
 	title: "evidenceTitle",
 	source: "sourceClass",
 	text: "evidenceText",
+	quote: "quotedPassage",
 	file: "evidenceFile",
 	published: "sourcePublished",
 };
@@ -183,6 +184,12 @@ export function EvidenceFields({
 				type="file"
 				required={false}
 			/>
+			<Text
+				label={`Quoted passage${suffix}`}
+				name={evidenceFields.quote}
+				required={false}
+				hint="Copy word for word the passage of this source that concerns the claim. The pool's evidence policy says when you need one."
+			/>
 			<Input
 				label={`Source publication time${suffix}`}
 				name={evidenceFields.published}
@@ -212,9 +219,12 @@ export async function attachments(
 					`Evidence ${i + 1}: provide either text or a file, not both.`,
 				);
 			const published = field(evidenceFields.published, i);
+			const quotedPassage = field(evidenceFields.quote, i);
 			return stageEvidence({
 				label: String(title).trim(),
-				sourceClass: field(evidenceFields.source, i),
+				sourceClass: field(evidenceFields.source, i)
+					.toLowerCase()
+					.replaceAll(" ", "-"),
 				bytes: upload
 					? new Uint8Array(await upload.arrayBuffer())
 					: new TextEncoder().encode(text),
@@ -226,6 +236,7 @@ export async function attachments(
 				...(claimId === undefined ? {} : { claimId: String(claimId) }),
 				challengeId: challengeId?.toString() ?? null,
 				authorStatement: null,
+				...(quotedPassage ? { quotedPassage } : {}),
 			});
 		}),
 	);

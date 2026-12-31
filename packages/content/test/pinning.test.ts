@@ -7,12 +7,12 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createGatewayServer } from "../src/gateway.ts";
 import { cidFromBytes, createContentClient } from "../src/index.ts";
+import { type PinningService, readPinningService } from "../src/pinning.ts";
 import {
+	GATEWAY_ENDPOINT_METHODS,
+	GATEWAY_ROUTES,
 	MAX_PUBLIC_DOCUMENT_BYTES,
-	type PinningService,
-	readPinningService,
-} from "../src/pinning.ts";
-import { GATEWAY_ENDPOINT_METHODS, GATEWAY_ROUTES } from "../src/protocol.ts";
+} from "../src/protocol.ts";
 
 const TOKEN = "test-token";
 const UNREADABLE = "";

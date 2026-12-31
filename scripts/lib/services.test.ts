@@ -8,10 +8,10 @@ import { describe, it } from "node:test";
 import {
 	ClaimTemplateSchema,
 	createContentClient,
+	evidencePolicyDocument,
 	GATEWAY_ROUTES,
 	PoolPackageSchema,
 	RelevancePolicySchema,
-	readEvidencePolicy,
 } from "@truth-post/content";
 import {
 	ALL_STACK_CHECKOUT_KEYS,
@@ -269,7 +269,10 @@ describe("services", () => {
 					assert.deepEqual(
 						await Promise.all([
 							contentClient.fetchJson(claimTemplate.cid, ClaimTemplateSchema),
-							contentClient.fetchText(evidencePolicy.cid, readEvidencePolicy),
+							contentClient.fetchText(
+								evidencePolicy.cid,
+								evidencePolicyDocument.read,
+							),
 							contentClient.fetchJson(
 								relevancePolicy.cid,
 								RelevancePolicySchema,

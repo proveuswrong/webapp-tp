@@ -617,6 +617,7 @@ test("a challenge waits until jurors can open its documents, then appears with i
 			"Challenged proposition": "The service has not run since Friday.",
 			"Evidence title": "Station log",
 			"Evidence text": "No train was recorded.",
+			"Quoted passage": "No train was recorded.",
 		}))
 			await form.getByLabel(label, { exact: true }).fill(answer);
 		await form.getByRole("button", { name: "File challenge" }).click();
@@ -656,6 +657,9 @@ test("a challenge waits until jurors can open its documents, then appears with i
 	}
 	await expect(evidence).toContainText("Station log");
 	await expect(evidence).toContainText("No train was recorded.");
+	await expect(
+		evidence.getByRole("listitem").filter({ hasText: "Station log" }),
+	).toContainText("found in the text below");
 });
 
 test("a curator stakes the tokens they enter, and cannot when the token has another precision", async ({

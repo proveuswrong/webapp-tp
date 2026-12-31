@@ -6,6 +6,7 @@ import test from "node:test";
 import {
 	buildDefaultNewsPoolPackage,
 	createContentClient,
+	MAX_PUBLIC_DOCUMENT_BYTES,
 	verifyBytesAgainstCid,
 } from "@truth-post/content";
 import { createGatewayServer } from "@truth-post/content/gateway";
@@ -21,6 +22,7 @@ const policies = {
 	template: bundle.claimTemplate.document,
 	evidencePolicy: bundle.evidencePolicy.document,
 };
+const NEARLY_THE_LIMIT = MAX_PUBLIC_DOCUMENT_BYTES - 1;
 const publishedAt = "2026-10-03T15:00:00.000Z";
 const draft = {
 	headline: "The bridge reopened",
@@ -34,9 +36,13 @@ const draft = {
 	language: "en",
 	publishedAt,
 };
-async function evidence(sourceClass = "official-record") {
+async function evidence(
+	sourceClass = "official-record",
+	details: Partial<Parameters<typeof stageEvidence>[0]> = {},
+) {
 	return stageEvidence({
-		bytes: new TextEncoder().encode("Train 77 crossed at noon."),
+		bytes: new TextEncoder().encode("Train 77 crossed\r\nat noon."),
+		quotedPassage: "Train 77 crossed at noon.",
 		sourceClass,
 		label: "Signal log",
 		publishedAt,
@@ -44,8 +50,33 @@ async function evidence(sourceClass = "official-record") {
 		mimeType: "text/plain",
 		authorStatement: null,
 		challengeId: null,
+		...details,
 	});
 }
+
+test("a passage must be in the text it is quoted from, and counts only where this site can look for it", async () => {
+	await assert.rejects(
+		evidence("official-record", { quotedPassage: "A train crossed." }),
+		/Signal log.*Copy it word for word/s,
+	);
+	const unreadable = [
+		{ mimeType: "application/pdf" },
+		{ bytes: new Uint8Array([0xff, 0xfe]) },
+		{ bytes: new TextEncoder().encode("\n".repeat(NEARLY_THE_LIMIT) + "a") },
+	];
+	for (const details of unreadable) {
+		const note = await evidence("official-record", details);
+		assert.equal(note.document.sourceText, undefined);
+		for (const { bytes } of note.documents)
+			assert.ok(bytes.length <= MAX_PUBLIC_DOCUMENT_BYTES);
+		await assert.rejects(
+			stagePublication(policies, draft, [note]),
+			/short enough to publish inside the evidence/,
+		);
+	}
+	const { document } = await evidence();
+	assert.equal(document.sourceText, "Train 77 crossed\r\nat noon.");
+});
 
 test("a claim, new or amended, needs evidence of a kind its pool accepts, among any other", async () => {
 	const photo = await evidence("dated-photo");
@@ -54,7 +85,7 @@ test("a claim, new or amended, needs evidence of a kind its pool accepts, among 
 		await assert.rejects(stagePublication(policies, draft, notes));
 	await assert.rejects(
 		stagePublication(policies, draft, [photo]),
-		/official-record.*does not check the record/s,
+		/official record.*does not check that the record is genuine/s,
 	);
 	const first = await stagePublication(policies, draft, [photo, accepted]);
 	await assert.rejects(
@@ -64,7 +95,7 @@ test("a claim, new or amended, needs evidence of a kind its pool accepts, among 
 			revision: 1,
 			outcome: "Unchallenged",
 		}),
-		/official-record/,
+		/official record/,
 	);
 });
 

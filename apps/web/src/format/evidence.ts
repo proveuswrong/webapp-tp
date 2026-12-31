@@ -1,23 +1,21 @@
 import {
 	type ChallengeStatement,
-	ChallengeStatementSchema,
+	challengeDocument,
 	cidToContentHash,
 	type EvidenceItemDocument,
-	EvidenceItemSchema,
+	evidenceDocument,
 	isValidCid,
-	validate,
 } from "@truth-post/content";
 
-/** Reads what a party files as evidence: a description of a source, or a challenge statement that names its evidence. */
-export function readEvidenceDocument(
+/** Reads what a party files as evidence: a described source, or a challenge statement that points to its evidence. */
+export async function readEvidenceDocument(
 	text: string,
-): EvidenceItemDocument | ChallengeStatement {
-	const document: unknown = JSON.parse(text);
-	const item = validate(EvidenceItemSchema, document);
-	if (item.ok) return item.value;
-	const statement = validate(ChallengeStatementSchema, document);
-	if (statement.ok) return statement.value;
-	throw new Error("The document is neither evidence nor a challenge statement");
+): Promise<EvidenceItemDocument | ChallengeStatement> {
+	try {
+		return challengeDocument.read(text);
+	} catch {
+		return evidenceDocument.read(text);
+	}
 }
 
 /** Whether the identifier and the hash recorded on chain name the same document. */
