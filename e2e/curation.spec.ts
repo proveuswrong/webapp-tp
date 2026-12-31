@@ -4,10 +4,12 @@ import * as sdk from "@truth-post/sdk";
 import {
 	appealChainsAbi,
 	cancelReasonCode,
+	contracts,
 	roundStatusCode,
 	seatOutcomeCode,
 } from "@truth-post/sdk/abis";
 import { getSyntheticAccount } from "@truth-post/stack/config";
+import { setIndexerFaults } from "@truth-post/stack/faults";
 import type { SeedManifest } from "@truth-post/stack/seed";
 import { RUNTIME_CONFIG_ROUTE } from "@truth-post/stack/services";
 import {
@@ -16,10 +18,13 @@ import {
 	createTestClient,
 	createWalletClient,
 	encodeAbiParameters,
+	encodeFunctionData,
+	encodeFunctionResult,
 	formatEther,
 	type Hex,
 	http,
 	keccak256,
+	parseEther,
 	stringToHex,
 	zeroAddress,
 } from "viem";
@@ -49,6 +54,13 @@ const thousandths = (score: string) =>
 	Math.round(Number(score) * sdk.REPORT_GRID);
 const hundredths = (score: string) =>
 	Math.round(Number(score) * sdk.PROPOSAL_GRID);
+
+const DECIMALS = {
+	abi: contracts.utilityToken,
+	functionName: "decimals",
+} as const;
+const ASK_DECIMALS = encodeFunctionData(DECIMALS);
+const SIX_DECIMALS = encodeFunctionResult({ ...DECIMALS, result: 6 });
 
 const STACK_BOOT_MS = 300_000;
 const JOURNEY_MS = 180_000;
@@ -569,7 +581,7 @@ test("a bystander covers a risen arbitration fee, then cancels the queue head on
 	expect(queue.queuedChallengeCount).toBe(0n);
 });
 
-test("a challenge is not sent while jurors cannot open its documents, and is sent once they can", async ({
+test("a challenge waits until jurors can open its documents, then appears with its evidence once indexed", async ({
 	page,
 }) => {
 	const publicGatewayUrl = "https://public-gateway.example";
@@ -622,7 +634,67 @@ test("a challenge is not sent while jurors cannot open its documents, and is sen
 
 	jurorsCanOpen = true;
 	await page.keyboard.press("Escape");
-	await file();
-	await expect(dialog).toContainText(/Challenge #\d+ filed/);
-	expect(await transactionsSent()).toBe(before + 1);
+	const evidence = page.getByRole("region", { name: "Evidence", exact: true });
+	await Promise.all(
+		stack.urls.indexers.map((url) =>
+			setIndexerFaults(url, { stopFollowing: true }),
+		),
+	);
+	const rereadWhileBehind = page.waitForResponse((response) =>
+		new URL(response.url()).pathname.endsWith(
+			`/claims/${seed.claimIds.routine}`,
+		),
+	);
+	try {
+		await file();
+		await expect(dialog).toContainText(/Challenge #\d+ filed/);
+		await rereadWhileBehind;
+		expect(await transactionsSent()).toBe(before + 1);
+		await expect(evidence).not.toContainText("No train was recorded.");
+	} finally {
+		await stack.faults.resetIndexers();
+	}
+	await expect(evidence).toContainText("Station log");
+	await expect(evidence).toContainText("No train was recorded.");
+});
+
+test("a curator stakes the tokens they enter, and cannot when the token has another precision", async ({
+	page,
+}) => {
+	const { deployment, read, send } = protocol();
+	const curator = getSyntheticAccount("participantNora").address;
+	const entered = "2.5";
+	const amount = parseEther(entered);
+	const { stakeLedger } = deployment.addresses;
+	await send(sdk.prepareMint({ deployment, to: curator, amount }), curator);
+	await send(
+		sdk.prepareApprove({ deployment, spender: stakeLedger, amount }),
+		curator,
+	);
+	const inWallet = await read.balanceOf(curator);
+	const path = `/curate?poolId=${seed.poolIds[DEFAULT_NEWS_POOL_SLUG]}`;
+	const form = page.getByRole("form", { name: "Deposit stake" });
+	const enterAmount = () =>
+		page.getByLabel("Amount (tokens)", { exact: true }).fill(entered);
+
+	await page.route(`${stack.urls.rpc}/**`, async (route) => {
+		const request = route.request().postDataJSON();
+		return request.params?.[0]?.data === ASK_DECIMALS
+			? route.fulfill({
+					json: { jsonrpc: "2.0", id: request.id, result: SIX_DECIMALS },
+				})
+			: route.fallback();
+	});
+	await visitAs(page, path, curator);
+	await enterAmount();
+	await form.getByRole("button", { name: "Deposit stake" }).click();
+	await expect(form.getByRole("alert")).toContainText("staking is off");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+
+	await page.unrouteAll();
+	await visitAs(page, path, curator);
+	await expect(page.getByText("so staking is off")).toHaveCount(0);
+	await enterAmount();
+	await transact(page, "Deposit stake");
+	expect(await read.balanceOf(curator)).toBe(inWallet - amount);
 });

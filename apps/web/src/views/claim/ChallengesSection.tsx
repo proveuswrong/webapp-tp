@@ -12,6 +12,7 @@ import { ABSENCE_IS_NOT_ACCURACY } from "../../copy/score.ts";
 import {
 	CHALLENGE_REASON_LABEL,
 	COURT_REFUSAL,
+	evidenceAnchor,
 	evidenceLabel,
 } from "../../copy/status.ts";
 import { Slot } from "../../shell/actionMount.tsx";
@@ -188,7 +189,9 @@ function ChallengeCard({
 								{evidenceForChallenge(detail.evidence, challenge).map(
 									(item) => (
 										<li key={item.itemId.toString()}>
-											{evidenceLabel(item)}
+											<a href={`#${evidenceAnchor(item)}`}>
+												{evidenceLabel(item)}
+											</a>
 											{item.challengeId === null
 												? ", added by the author before the challenge"
 												: null}

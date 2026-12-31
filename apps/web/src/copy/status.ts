@@ -14,6 +14,9 @@ export function evidenceLabel({
 	return label ?? `Evidence item ${itemId}`;
 }
 
+export const evidenceAnchor = ({ itemId }: Pick<EvidenceItem, "itemId">) =>
+	`evidence-${itemId}`;
+
 export const CHALLENGE_REASON_LABEL: Readonly<
 	Record<ChallengeReasonType, string>
 > = {

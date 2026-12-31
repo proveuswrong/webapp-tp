@@ -159,7 +159,7 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 					detail: `${revealedSeats} of ${draftedSeats} drafted seats revealed (target ${round.targetRoundSize}). Quorum: valid reveals for at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR} drafted seats.`,
 				},
 				{
-					term: "Curators drafted",
+					term: "Curators holding these seats",
 					detail: `${round.draftedCurators.length}`,
 				},
 				{ term: "Commitments", detail: `${round.commitments.length}` },

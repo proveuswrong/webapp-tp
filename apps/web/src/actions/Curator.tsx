@@ -9,27 +9,33 @@ import {
 	prepareSetFeeReceivingAddress,
 	prepareWithdraw,
 } from "@truth-post/sdk";
+import { contracts } from "@truth-post/sdk/abis";
 import { useState } from "react";
-import { type Address, isAddressEqual } from "viem";
+import { type Address, formatUnits, isAddressEqual } from "viem";
+import { UTILITY_TOKEN_DECIMALS } from "../copy/score.ts";
 import { roundPath } from "../routes.ts";
 import { Link, useRead, useShell } from "../shell/index.ts";
 import {
 	Button,
 	DefinitionList,
+	EthAmount,
 	Hash,
 	Notice,
 	Section,
 	Time,
+	TokenAmount,
 } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { AccuracyCredit } from "./Accuracy.tsx";
-import { integer } from "./amounts.ts";
+import { tokens } from "./amounts.ts";
 import { Input, PoolPicker } from "./Fields.tsx";
 import { address, fieldNames, positive, problem, value } from "./input.ts";
 import { Payment, PaymentLookup } from "./Payments.tsx";
 import { Action, useContract } from "./Transaction.tsx";
 
 const formNames = fieldNames("receiver");
+const shown = (amount: bigint | undefined) =>
+	amount === undefined ? "Unavailable" : <TokenAmount amount={amount} />;
 
 export const curatePath = "/curate";
 export function CuratePage({ query }: { query: URLSearchParams }) {
@@ -69,25 +75,72 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 	);
 }
 
+function SeatTerms({ pool }: { pool: Pool }) {
+	const { seatSize, leakSlashMultiplier, ethFeePerSeatWei } =
+		pool.relevanceParams;
+	return (
+		<>
+			<p>
+				Each seat whose vote you seal and open on time earns{" "}
+				<EthAmount wei={ethFeePerSeatWei} /> if the jury reaches a score. It
+				locks <TokenAmount amount={seatSize} />. If you don't open your vote in
+				time, you lose what is left of that lock to the pool. If your score is
+				far from the final one, you lose part or all of it to the curators who
+				came close, or to the pool if nobody did.
+			</p>
+			<p>
+				If the jury reaches a score, the lock returns only after all appeals
+				have ended, which has no time limit. If too few votes are opened, those
+				who opened theirs get their locks back when the seats are settled.
+			</p>
+			<p>
+				If someone proves that you shared your score early, you can lose up to{" "}
+				{leakSlashMultiplier} times the stake of your seats, first from what is
+				unlocked and then from this round's lock, and your fee goes to whoever
+				reported it.
+			</p>
+		</>
+	);
+}
+
 function Staking({ pool, account }: { pool: Pool; account: Address }) {
 	const { config } = useShell();
 	const { development } = useWallet();
 	const { poolId } = pool;
-	const { seatSize, leakSlashMultiplier } = pool.relevanceParams;
-	const [quantity, setQuantity] = useState(String(seatSize));
-	const amount = () => positive(integer(quantity));
+	const { seatSize } = pool.relevanceParams;
+	const [quantity, setQuantity] = useState(
+		formatUnits(seatSize, UTILITY_TOKEN_DECIMALS),
+	);
+	const entered = () => {
+		if (!balances?.data)
+			throw new Error(balances?.error ?? "The token has not been read yet.");
+		return tokens(quantity);
+	};
+	const amount = () => positive(entered());
 	const view = useRead(
 		(source) => source.getCurator(poolId, account, config.deploymentId),
 		[poolId, account, config.deploymentId],
 	);
-	const balances = useContract(`${poolId}:${account}`, async (reads) => {
-		const [wallet, allowance, reward] = await Promise.all([
-			reads.balanceOf(account),
-			reads.allowance(account, config.addresses.stakeLedger),
-			reads.rewardBalance(poolId, account),
-		]);
-		return { wallet, allowance, reward };
-	});
+	const balances = useContract(
+		`${poolId}:${account}`,
+		async (reads, client) => {
+			const decimals = await client.readContract({
+				address: config.addresses.utilityToken,
+				abi: contracts.utilityToken,
+				functionName: "decimals",
+			});
+			if (decimals !== UTILITY_TOKEN_DECIMALS)
+				throw new Error(
+					`This token has ${decimals} decimal places, but this site expects ${UTILITY_TOKEN_DECIMALS}. Amounts here would be wrong, so staking is off.`,
+				);
+			const [wallet, allowance, reward] = await Promise.all([
+				reads.balanceOf(account),
+				reads.allowance(account, config.addresses.stakeLedger),
+				reads.rewardBalance(poolId, account),
+			]);
+			return { wallet, allowance, reward };
+		},
+	);
 	const curator =
 		view.state === "ok" &&
 		isAddressEqual(view.data.curator, account) &&
@@ -105,19 +158,22 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				{view.state === "error" && <p role="alert">{problem(view.error)}</p>}
 				{balances?.error && <p role="alert">{balances.error}</p>}
 				<p>
-					All token amounts are in smallest units. Each complete{" "}
-					{String(seatSize)} units gives one ticket. A seat requires enough
-					unlocked collateral at draft.
+					Every <TokenAmount amount={seatSize} /> you stake gives one ticket in
+					the draw for jury seats. A seat needs that much unlocked stake when
+					its jury is drawn.
 				</p>
+				<Notice title="What you can earn and lose" tone="caution">
+					<SeatTerms pool={pool} />
+				</Notice>
 				<DefinitionList
 					items={[
 						{
 							term: "In wallet",
-							detail: balances?.data?.wallet?.toString() ?? "Unavailable",
+							detail: shown(balances?.data?.wallet),
 						},
 						{
 							term: "Approved for staking",
-							detail: balances?.data?.allowance?.toString() ?? "Unavailable",
+							detail: shown(balances?.data?.allowance),
 						},
 						{
 							term: "Status",
@@ -125,9 +181,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 						},
 						{
 							term: "Deposited",
-							detail: curator
-								? String(stake?.depositedTokens ?? 0n)
-								: "Unavailable",
+							detail: shown(curator && (stake?.depositedTokens ?? 0n)),
 						},
 						{
 							term: "Tickets",
@@ -135,25 +189,21 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 						},
 						{
 							term: "Locked",
-							detail: curator
-								? String(stake?.lockedTokens ?? 0n)
-								: "Unavailable",
+							detail: shown(curator && (stake?.lockedTokens ?? 0n)),
 						},
 						{
 							term: "Available",
-							detail: curator
-								? String(stake?.availableTokens ?? 0n)
-								: "Unavailable",
+							detail: shown(curator && (stake?.availableTokens ?? 0n)),
 						},
 						{
 							term: "Claimable reward",
-							detail: balances?.data?.reward?.toString() ?? "Unavailable",
+							detail: shown(balances?.data?.reward),
 						},
 					]}
 				/>
 				<Input
-					label="Amount (smallest token units)"
-					inputMode="numeric"
+					label="Amount (tokens)"
+					inputMode="decimal"
 					value={quantity}
 					onChange={(e) => setQuantity(e.currentTarget.value)}
 					hint="This amount applies to minting, approval, deposit and withdrawal."
@@ -173,7 +223,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								}),
 								review: (
 									<p>
-										Create {String(amount())} synthetic test units for your
+										Create <TokenAmount amount={amount()} /> for testing in your
 										local account. These are not real funds and are not staked
 										yet.
 									</p>
@@ -191,15 +241,15 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							call: prepareApprove({
 								deployment,
 								spender: deployment.addresses.stakeLedger,
-								amount: integer(quantity),
+								amount: entered(),
 							}),
 							review: (
 								<p>
 									Replace the allowance for{" "}
 									<Hash full value={deployment.addresses.stakeLedger} /> with{" "}
-									{String(integer(quantity))} utility-token units. This shared
-									ledger may pull that amount for deposits in any pool. Approval
-									alone creates no tickets. Set zero to revoke.
+									<TokenAmount amount={entered()} />. This shared ledger may
+									pull that amount for deposits in any pool. Approval alone
+									creates no tickets. Set zero to revoke.
 								</p>
 							),
 							result: "Allowance updated. Deposit stake separately.",
@@ -213,27 +263,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							review: (
 								<>
 									<p>
-										Deposit {String(amount())} utility-token units in{" "}
-										{pool.name}. Each drafted seat locks {String(seatSize)}.
-										Miss a valid reveal and you forfeit the seat’s entire
-										surviving lock to the pool. Reports far from the terminal
-										score lose part or all of the lock to coherent jurors, or to
-										the pool if none is coherent.
+										Deposit <TokenAmount amount={amount()} /> in {pool.name}.
 									</p>
-									<p>
-										If quorum fails, timely revealers recover their remaining
-										locks at seat settlement. If a ruling is issued, those locks
-										stay until the appeal chain is final and the committee
-										settles. There is no time limit because appeal depth is
-										unlimited.
-									</p>
-									<p>
-										A valid leak report can confiscate up to{" "}
-										{leakSlashMultiplier} times the assigned stake, using
-										unlocked funds first, then this round’s lock, never another
-										round’s. It can also redirect the ETH service fee to the
-										reporter. Only unlocked funds can be withdrawn.
-									</p>
+									<SeatTerms pool={pool} />
 								</>
 							),
 							result:
@@ -246,9 +278,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							call: prepareWithdraw({ deployment, poolId, amount: amount() }),
 							review: (
 								<p>
-									Return {String(amount())} unlocked utility-token units from{" "}
-									{pool.name} to your wallet. This may reduce your ticket count.
-									Outstanding locks remain.
+									Return <TokenAmount amount={amount()} /> of unlocked stake
+									from {pool.name} to your wallet. This may reduce your ticket
+									count. Outstanding locks remain.
 								</p>
 							),
 							result: "Unlocked tokens returned.",
@@ -262,10 +294,15 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								call: prepareExit({ deployment, poolId }),
 								review: (
 									<p>
-										Withdraw the full available deposit, currently{" "}
-										{String(stake.availableTokens)} units, and retire these
-										tickets in {pool.name}. You must deposit again to
-										participate. Collect rewards separately.
+										Withdraw the full available deposit
+										{balances?.data ? (
+											<>
+												, currently{" "}
+												<TokenAmount amount={stake.availableTokens} />
+											</>
+										) : null}
+										, and retire these tickets in {pool.name}. You must deposit
+										again to participate. Collect rewards separately.
 									</p>
 								),
 								result: "Stake exited.",
@@ -280,8 +317,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							review: (
 								<p>
 									Send all earned utility-token rewards from {pool.name},
-									currently {String(balances?.data?.reward)} units, to your own
-									wallet, not an ETH receiving address.
+									currently{" "}
+									<TokenAmount amount={balances?.data?.reward ?? 0n} />, to your
+									own wallet, not an ETH receiving address.
 								</p>
 							),
 							result: "Token rewards collected.",

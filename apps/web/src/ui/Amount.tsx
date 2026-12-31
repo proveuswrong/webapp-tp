@@ -1,6 +1,12 @@
 import { formatUnits } from "@truth-post/sdk";
 import { etherUnits } from "viem";
-import { ETHER_SYMBOL, WEI_SYMBOL } from "../copy/score.ts";
+import {
+	ETHER_SYMBOL,
+	UTILITY_TOKEN_DECIMALS,
+	WEI_SYMBOL,
+} from "../copy/score.ts";
+
+const ONE_TOKEN = 10n ** BigInt(UTILITY_TOKEN_DECIMALS);
 
 /**
  * An exact amount of `unit`, given in base units with `decimals` places; the title and the
@@ -40,20 +46,13 @@ export function EthAmount({ wei }: { wei: bigint }) {
 	);
 }
 
-export function TokenAmount({
-	amount,
-	symbol,
-	decimals,
-}: {
-	amount: bigint;
-	symbol: string;
-	decimals: number;
-}) {
+/** An amount of the utility token, which curators stake. */
+export function TokenAmount({ amount }: { amount: bigint }) {
 	return (
 		<UnitAmount
 			value={amount}
-			decimals={decimals}
-			unit={symbol}
+			decimals={UTILITY_TOKEN_DECIMALS}
+			unit={amount === ONE_TOKEN ? "token" : "tokens"}
 			baseUnit="smallest units"
 		/>
 	);

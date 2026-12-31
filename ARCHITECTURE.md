@@ -51,7 +51,8 @@ protocol time from the chain on every page, to announce them and to put deadline
 
 Feed eligibility and ranking are computed by one function in the client library, from claims whose
 confidence is already evaluated at the read block, so sources given the same chain state return the same feed. Single records fall back to direct chain reads
-when no indexer is healthy; feed listings are indexer-only. Every fetched document is verified
+when no indexer is healthy; feed listings are indexer-only. After a transaction the interface
+watches an indexer for a limited time and reads again if that reaches its block. Every fetched document is verified
 against its identifier before use, from any gateway. A gateway can front a service that puts documents on
 public IPFS, where the court's jurors read them; it then
 refuses documents over `MAX_PUBLIC_DOCUMENT_BYTES`, which such services would store under another identifier. The evidence policy is plain text that carries its rules as data

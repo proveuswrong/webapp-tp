@@ -4,9 +4,10 @@ export const NO_RELEVANCE_ASSESSMENT_FINAL =
 export const CONFIDENCE_SCORE = "Confidence Score";
 export const ETHER_SYMBOL = "ETH";
 export const WEI_SYMBOL = "wei";
+export const UTILITY_TOKEN_DECIMALS = 18;
 const BLOCKS = "blocks";
 export const CONFIDENCE_UNIT = `${ETHER_SYMBOL}·${BLOCKS}`;
 export const CONFIDENCE_BASE_UNIT = `${WEI_SYMBOL}·${BLOCKS}`;
 export const ABSENCE_IS_NOT_ACCURACY =
 	"The absence of a challenge is not evidence that the claim is true.";
-export const CONFIDENCE_DISCLAIMER = `Confidence is accumulated bond-time: the author's bond multiplied by the blocks the claim spent Live. It measures exposure to challenge, not accuracy. ${ABSENCE_IS_NOT_ACCURACY}`;
+export const CONFIDENCE_DISCLAIMER = `Confidence is accumulated bond-time: the author's bond multiplied by the blocks the claim spent Live, as the contracts count them. On Arbitrum they count Ethereum's slower blocks. It measures exposure to challenge, not accuracy. ${ABSENCE_IS_NOT_ACCURACY}`;

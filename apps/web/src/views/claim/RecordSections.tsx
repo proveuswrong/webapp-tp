@@ -1,7 +1,6 @@
 import {
 	type ClaimDetail,
 	type ClaimRevision,
-	type EvidenceItem,
 	isArchiveEligible,
 } from "@truth-post/sdk";
 import { useId } from "react";
@@ -10,7 +9,8 @@ import {
 	ROUND_STATUS,
 	SCORE_ORIGIN_LABEL,
 } from "../../copy/round.ts";
-import { evidenceLabel } from "../../copy/status.ts";
+import { evidenceAnchor, evidenceLabel } from "../../copy/status.ts";
+import { namesOneDocument } from "../../format/evidence.ts";
 import { Link } from "../../router/Router.tsx";
 import { PATTERN, poolSubPath, roundPath } from "../../routes.ts";
 import {
@@ -22,8 +22,7 @@ import {
 	StatusBadge,
 	Time,
 } from "../../ui/index.ts";
-
-const SAFE_URL = /^https?:\/\//i;
+import { EvidenceDescription, EvidenceDocument } from "./EvidenceDocument.tsx";
 
 function revisionOutcome(
 	detail: ClaimDetail,
@@ -143,7 +142,7 @@ export function RoundsSection({ detail }: { detail: ClaimDetail }) {
 				<p>
 					{isArchiveEligible(claim)
 						? "No relevance round was held for this claim."
-						: "No relevance round has been scheduled for this claim yet."}
+						: "No relevance round has started for this claim yet."}
 				</p>
 			) : (
 				<ul className="card-list">
@@ -177,17 +176,6 @@ export function RoundsSection({ detail }: { detail: ClaimDetail }) {
 	);
 }
 
-function EvidenceSource({ item }: { item: EvidenceItem }) {
-	if (SAFE_URL.test(item.uriOrCid)) {
-		return (
-			<a href={item.uriOrCid} rel="noopener noreferrer nofollow">
-				{item.uriOrCid}
-			</a>
-		);
-	}
-	return <Hash value={item.uriOrCid} label="Content identifier" />;
-}
-
 function InitialEvidence({ cids }: { cids: readonly string[] }) {
 	if (cids.length === 0) {
 		return <p>The current revision was published without initial evidence.</p>;
@@ -195,10 +183,10 @@ function InitialEvidence({ cids }: { cids: readonly string[] }) {
 	return (
 		<>
 			<h3>Published with the current revision</h3>
-			<ul className="plain-list">
+			<ul className="card-list">
 				{cids.map((cid) => (
-					<li key={cid}>
-						<Hash value={cid} label="Content identifier" />
+					<li key={cid} className="card">
+						<EvidenceDocument cid={cid} />
 					</li>
 				))}
 			</ul>
@@ -209,14 +197,27 @@ function InitialEvidence({ cids }: { cids: readonly string[] }) {
 export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 	return (
 		<Section title="Evidence">
+			<p>
+				Each source is shown as the person who filed it describes it. Nobody has
+				checked it for you.
+			</p>
 			<InitialEvidence cids={detail.claim.initialEvidenceCids} />
 			{detail.evidence.length === 0 ? (
 				<p>No evidence item has been submitted since publication.</p>
 			) : (
 				<ul className="card-list">
 					{detail.evidence.map((item) => (
-						<li key={item.itemId.toString()} className="card">
+						<li
+							key={item.itemId.toString()}
+							id={evidenceAnchor(item)}
+							className="card"
+						>
 							<h3>{evidenceLabel(item)}</h3>
+							{namesOneDocument(item) ? (
+								<EvidenceDocument cid={item.uriOrCid} />
+							) : (
+								<EvidenceDescription {...item} />
+							)}
 							<DefinitionList
 								compact
 								items={[
@@ -228,23 +229,10 @@ export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 												: `Challenge ${item.challengeId.toString()}`,
 									},
 									{
-										term: "Source class",
-										detail: item.sourceClass ?? "Not stated",
-									},
-									{ term: "Source", detail: <EvidenceSource item={item} /> },
-									{
 										term: "Content hash",
 										detail: (
 											<Hash value={item.contentHash} label="Content hash" />
 										),
-									},
-									{
-										term: "Source published",
-										detail: item.publishedAt ?? "Not stated",
-									},
-									{
-										term: "Retrieved",
-										detail: item.retrievedAt ?? "Not stated",
 									},
 									{
 										term: "Submitted",
@@ -252,9 +240,6 @@ export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 									},
 								]}
 							/>
-							{item.authorStatement ? (
-								<blockquote>{item.authorStatement}</blockquote>
-							) : null}
 						</li>
 					))}
 				</ul>

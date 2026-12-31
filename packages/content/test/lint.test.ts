@@ -63,17 +63,34 @@ describe("Claim submission linter", () => {
 			publishedAt: "2026-12-10T10:15:00Z",
 		};
 
-		const report = lintClaimSubmission({
-			manifest,
+		const submission = {
 			articleBody: article,
 			initialEvidence: [evidence],
-			template: DEFAULT_NEWS_CLAIM_TEMPLATE,
+			template: {
+				...DEFAULT_NEWS_CLAIM_TEMPLATE,
+				fieldValidationRules: {
+					...DEFAULT_NEWS_CLAIM_TEMPLATE.fieldValidationRules,
+					propositions: { description: "A list", mustBeNonEmpty: true },
+					timeframe: { description: "An object", mustBeNonEmpty: true },
+				},
+			},
 			evidencePolicy: DEFAULT_NEWS_EVIDENCE_POLICY,
-		});
+		};
+		const report = lintClaimSubmission({ manifest, ...submission });
 
 		assert.equal(report.canPublish, true);
 		assert.equal(report.errors.length, 0);
-		assert.equal(report.warnings.length, 0);
+		assert.deepEqual(report.warnings, []);
+		const { timeframe: _, ...withoutTimeframe } = manifest;
+		assert.deepEqual(
+			lintClaimSubmission({
+				manifest: { ...withoutTimeframe, propositions: [] },
+				...submission,
+			})
+				.warnings.filter(({ code }) => code === "FIELD_RULE_VIOLATION")
+				.map(({ path }) => path),
+			["manifest.propositions", "manifest.timeframe"],
+		);
 
 		const warningsFor = (...sourceClasses: string[]) =>
 			lintClaimSubmission({

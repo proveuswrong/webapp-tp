@@ -67,8 +67,9 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 					)}
 					{claim.nextRelevanceRoundAt !== null ? (
 						<p className="meta">
-							Next scheduled relevance round:{" "}
-							<Time seconds={claim.nextRelevanceRoundAt} />
+							A relevance round can start from{" "}
+							<Time seconds={claim.nextRelevanceRoundAt} />, once someone opens
+							the pool's due rounds and its budget covers them.
 						</p>
 					) : null}
 				</div>

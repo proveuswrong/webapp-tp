@@ -14,7 +14,7 @@ import {
 import { isAddressEqual } from "viem";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
-import { EthAmount, Hash, Section, Time } from "../ui/index.ts";
+import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { LeakReport } from "./Leaks.tsx";
 import { Payment } from "./Payments.tsx";
@@ -287,8 +287,7 @@ function Settlement({ round }: { round: RelevanceRound }) {
 				<details>
 					<summary>Curator outcomes ({settlements.length})</summary>
 					<p>
-						Utility amounts below are in the token’s smallest units. Fee credits
-						are separate.
+						Service fees are paid in ETH, apart from what happens to the stake.
 					</p>
 					{settlements.map((s) => (
 						<div key={s.curator}>
@@ -303,10 +302,13 @@ function Settlement({ round }: { round: RelevanceRound }) {
 								)}
 							</p>
 							<p>
-								Non-participation: {String(s.nonParticipationSlashedTokens)} ·
-								Leak: {String(s.leakConfiscatedTokens)} · Distance:{" "}
-								{String(s.distanceSlashedTokens)} · Returned:{" "}
-								{String(s.returnedTokens)} · Reward: {String(s.tokenReward)}
+								Lost for not opening a vote:{" "}
+								<TokenAmount amount={s.nonParticipationSlashedTokens} /> · for a
+								leak: <TokenAmount amount={s.leakConfiscatedTokens} /> · for
+								distance from the score:{" "}
+								<TokenAmount amount={s.distanceSlashedTokens} /> · Returned:{" "}
+								<TokenAmount amount={s.returnedTokens} /> · Won from others:{" "}
+								<TokenAmount amount={s.tokenReward} />
 							</p>
 						</div>
 					))}
@@ -344,8 +346,8 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 							review: (
 								<p>
 									Round #{String(roundId)} · Each drawn seat locks{" "}
-									{String(policy.seatSize)} smallest utility-token units.
-									Missing a reveal forfeits that lock to the pool. If randomness
+									<TokenAmount amount={policy.seatSize} />. Missing a reveal
+									forfeits what is left of that lock to the pool. If randomness
 									expires by <Time seconds={timetable.randomnessDeadline} /> or
 									the draw fails, the attempt is cancelled.
 								</p>
@@ -389,10 +391,10 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 					) : seat && account ? (
 						<>
 							<p>
-								{seat.seats} assigned seats · initial lock {String(seat.weight)}{" "}
-								smallest utility-token units. Distance from the final reference
-								may cost up to the remaining lock. Coherent curators share
-								penalties by weight.
+								{seat.seats} assigned seats · initial lock{" "}
+								<TokenAmount amount={seat.weight} />. Distance from the final
+								reference may cost up to the remaining lock. Coherent curators
+								share penalties by weight.
 							</p>
 							<Voting
 								key={`${roundId}:${account}`}

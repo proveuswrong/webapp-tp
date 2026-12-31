@@ -52,6 +52,11 @@
 	max-width: var(--measure);
 }
 
+.evidence-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 .article-body > p:first-of-type::first-letter {
 	font-family: var(--font-display);
 	float: left;

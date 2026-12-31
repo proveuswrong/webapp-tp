@@ -1,11 +1,13 @@
 import {
 	prepareCommit,
 	prepareReveal,
+	REPORT_GRID,
 	type RelevanceRound,
 } from "@truth-post/sdk";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Address, formatUnits, type Hex, isAddressEqual } from "viem";
-import { useShell } from "../shell/index.ts";
+import { PATTERN, poolSubPath } from "../routes.ts";
+import { Link, useShell } from "../shell/index.ts";
 import { Button, Hash, Notice, Time } from "../ui/index.ts";
 import { report, reportDigits } from "./amounts.ts";
 import { ballotRef, verifyOpening } from "./ballot.ts";
@@ -114,8 +116,11 @@ export function Voting({
 						result: (
 							<>
 								<p>
-									Committed. Back up the opening now and return to reveal before{" "}
-									<Time seconds={round.revealClosesAt} />.
+									Committed. Return to this browser to reveal before{" "}
+									<Time seconds={round.revealClosesAt} />. A backup is optional.
+									You need one only if this browser's data is cleared or you
+									reveal from another browser or device; without it you would
+									then lose the locked stake.
 								</p>
 								<Backup openingRef={ref} vote={vote} />
 							</>
@@ -128,7 +133,16 @@ export function Voting({
 					name={formNames.score}
 					autoComplete="off"
 					inputMode="decimal"
-					hint={`0 through 1, in steps of ${formatUnits(1n, reportDigits)}. Your device generates a random salt.`}
+					hint={
+						<>
+							0 through {formatUnits(BigInt(REPORT_GRID), reportDigits)}, in
+							steps of {formatUnits(1n, reportDigits)}. The{" "}
+							<Link to={poolSubPath(PATTERN.policies, round.poolId)}>
+								pool's policies
+							</Link>{" "}
+							say what each range means.
+						</>
+					}
 				/>
 			</Action>
 		</div>

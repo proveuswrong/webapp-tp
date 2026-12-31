@@ -20,6 +20,7 @@ import {
 	Hash,
 	Notice,
 	Section,
+	TokenAmount,
 } from "../ui/index.ts";
 import { PoolHeader } from "./PoolHeader.tsx";
 import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
@@ -55,7 +56,7 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					),
 				},
 				{
-					term: "Allowed source classes",
+					term: "Kinds of source a claim may name (the evidence policy says which count as a record)",
 					detail: <List items={doc.allowedSourceClasses} />,
 				},
 				{
@@ -105,14 +106,19 @@ function EvidencePolicyDoc({ doc }: { doc: EvidencePolicy }) {
 						]
 					: []),
 				{
-					term: "Canonical sources",
+					term: "Known sources",
 					detail: (
-						<List
-							items={doc.canonicalSources.map(
-								(source) =>
-									`${source.name} (${source.sourceClass}): ${source.description}`,
-							)}
-						/>
+						<>
+							<p>
+								These are examples. The kinds of source listed above decide.
+							</p>
+							<List
+								items={doc.canonicalSources.map(
+									(source) =>
+										`${source.name} (${source.sourceClass}): ${source.description}`,
+								)}
+							/>
+						</>
 					),
 				},
 				{ term: "Further rules", detail: <List items={doc.tieBreakRules} /> },
@@ -267,7 +273,7 @@ function Parameters({ pool }: { pool: Pool }) {
 						items={[
 							{
 								term: "Stake per seat",
-								detail: `${formatInteger(r.seatSize)} utility-token base units`,
+								detail: <TokenAmount amount={r.seatSize} />,
 							},
 							{
 								term: "Target round size",

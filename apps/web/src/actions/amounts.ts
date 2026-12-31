@@ -5,6 +5,7 @@ import {
 	REPORT_GRID,
 } from "@truth-post/sdk";
 import { etherUnits, formatEther, maxUint256, parseUnits } from "viem";
+import { UTILITY_TOKEN_DECIMALS } from "../copy/score.ts";
 
 export const reportDigits = Math.log10(REPORT_GRID);
 export const proposalDigits = Math.log10(PROPOSAL_GRID);
@@ -26,6 +27,8 @@ function unsigned(input: string, digits: number) {
 }
 
 export const ether = (input: string) => unsigned(input, etherUnits.wei);
+export const tokens = (input: string) =>
+	unsigned(input, UTILITY_TOKEN_DECIMALS);
 
 export function integer(input: string) {
 	if (!/^\d+$/.test(input.trim()))

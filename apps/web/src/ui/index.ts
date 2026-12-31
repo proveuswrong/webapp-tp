@@ -1,4 +1,8 @@
-export { EthAmount, TokenAmount, UnitAmount } from "./Amount.tsx";
+export {
+	EthAmount,
+	TokenAmount,
+	UnitAmount,
+} from "./Amount.tsx";
 export { Article } from "./Article.tsx";
 export { Button } from "./Button.tsx";
 export { type Definition, DefinitionList } from "./DefinitionList.tsx";

@@ -9,6 +9,7 @@ import {
 	proposal,
 	report,
 	requireMinimumBond,
+	tokens,
 } from "./amounts.ts";
 
 test("a single wei survives the review and amounts outside uint256 never reach a wallet", () => {
@@ -21,7 +22,9 @@ test("a single wei survives the review and amounts outside uint256 never reach a
 	assert.throws(() => ether(" "), /decimal/);
 });
 
-test("utility-token smallest units and identifiers reject fractions without rounding", () => {
+test("token amounts keep their smallest unit, and identifiers reject fractions", () => {
+	assert.equal(tokens("0.100000000000000001"), 100000000000000001n);
+	assert.throws(() => tokens("0.0000000000000000001"), /precision/);
 	assert.throws(() => integer("1.01"), /whole/);
 	assert.equal(integer("9007199254740993"), 9007199254740993n);
 });

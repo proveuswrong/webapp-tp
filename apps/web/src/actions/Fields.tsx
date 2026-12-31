@@ -1,5 +1,6 @@
 import type { Pool } from "@truth-post/sdk";
 import { type InputHTMLAttributes, type ReactNode, useState } from "react";
+import { PLAIN_TEXT } from "../format/mediaType.ts";
 import { PARAM } from "../routes.ts";
 import { useRead, useShell } from "../shell/index.ts";
 import { Button, Field, Notice, Section } from "../ui/index.ts";
@@ -51,6 +52,8 @@ export function Text({
 	);
 }
 
+let lastChosenPool: string | null = null;
+
 export function PoolPicker({
 	query,
 	children,
@@ -63,7 +66,11 @@ export function PoolPicker({
 		(source) => source.getPools(config.deploymentId),
 		[config.deploymentId],
 	);
-	const [id, setId] = useState(query.get(PARAM.pool));
+	const [id, setId] = useState(() => query.get(PARAM.pool) ?? lastChosenPool);
+	const choose = (next: string) => {
+		lastChosenPool = next;
+		setId(next);
+	};
 	if (pools.state === "loading") return <p role="status">Loading pools…</p>;
 	if (pools.state === "error")
 		return <p role="alert">{problem(pools.error)}</p>;
@@ -87,7 +94,7 @@ export function PoolPicker({
 					<select
 						{...control}
 						value={selected?.poolId.toString() ?? ""}
-						onChange={(e) => setId(e.currentTarget.value)}
+						onChange={(e) => choose(e.currentTarget.value)}
 					>
 						{!selected && (
 							<option value="" disabled>
@@ -168,7 +175,7 @@ export function EvidenceFields({
 				label={`Evidence text${suffix}`}
 				name={evidenceFields.text}
 				required={false}
-				hint="Enter the original evidence or attach one file. Anyone with its identifier can read it."
+				hint="Enter the original evidence or attach one file. Text appears on the claim's page; other files can be fetched by their identifier. The current time is recorded as the time of retrieval."
 			/>
 			<Input
 				label={`Evidence file${suffix}`}
@@ -213,7 +220,7 @@ export async function attachments(
 					: new TextEncoder().encode(text),
 				mimeType: upload
 					? upload.type || "application/octet-stream"
-					: "text/plain",
+					: PLAIN_TEXT,
 				publishedAt: published ? new Date(published).toISOString() : now,
 				retrievedAt: now,
 				...(claimId === undefined ? {} : { claimId: String(claimId) }),

@@ -2,7 +2,7 @@ import { prepareOpenSealedLeak } from "@truth-post/sdk";
 import { useEffect, useState } from "react";
 import { isAddressEqual } from "viem";
 import { type SlotProps, useShell } from "../shell/index.ts";
-import { Field, Hash, Notice, Time } from "../ui/index.ts";
+import { Field, Hash, Notice, Time, TokenAmount } from "../ui/index.ts";
 import { report } from "./amounts.ts";
 import { verifyOpening } from "./ballot.ts";
 import { Input } from "./Fields.tsx";
@@ -230,9 +230,13 @@ export function LeakReport({
 								</p>
 								<p>
 									The earliest qualifying reporter receives{" "}
-									{cap !== undefined
-										? `up to ${cap} smallest token units`
-										: "the confiscated utility tokens"}{" "}
+									{cap !== undefined ? (
+										<>
+											up to <TokenAmount amount={cap} />
+										</>
+									) : (
+										"the confiscated utility tokens"
+									)}{" "}
 									plus any earned service fee for that curator. No reward is
 									guaranteed.
 								</p>

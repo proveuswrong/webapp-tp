@@ -16,7 +16,7 @@ import {
 	SECONDS_PER_HOUR,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
-import { noVerdictTerms } from "../copy/status.ts";
+import { CHALLENGE_REASON_LABEL, noVerdictTerms } from "../copy/status.ts";
 import { formatDuration } from "../format/time.ts";
 import { type SlotProps, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
@@ -109,6 +109,12 @@ export function EvidenceAction({
 				};
 			}}
 		>
+			{challenge?.status === "Active" && (
+				<p>
+					File soon. The court sets a minimum time for evidence, and once it has
+					passed, anyone can end this stage without warning.
+				</p>
+			)}
 			<Attachment detail={detail} />
 		</Action>
 	);
@@ -247,7 +253,7 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 							<>
 								<p>
 									Claim #{String(claimId)} · Revision {claim.currentRevision} ·{" "}
-									{reasonType}
+									{CHALLENGE_REASON_LABEL[reasonType]}
 								</p>
 								<blockquote>{challengedProposition}</blockquote>
 								<p>Counter-evidence: {document.label}</p>
@@ -296,7 +302,9 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 					{(control) => (
 						<select {...control} name={formNames.reason}>
 							{CHALLENGE_REASON_TYPES.map((r) => (
-								<option key={r}>{r}</option>
+								<option key={r} value={r}>
+									{CHALLENGE_REASON_LABEL[r]}
+								</option>
 							))}
 						</select>
 					)}

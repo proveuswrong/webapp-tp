@@ -44,7 +44,7 @@ const FEED_SPECS: Readonly<Record<FeedView, FeedSpec>> = {
 	main: {
 		dek: "Live claims whose current revision has an adopted relevance score, with no unresolved challenge.",
 		ordered: true,
-		empty: "No claim is eligible for the main feed yet.",
+		empty: `No claim is ranked here yet. Unchallenged claims without a score for their current text wait under ${PAGE_TITLE.pending}.`,
 	},
 	dispute: {
 		dek: "Claims with an unresolved accuracy challenge, whether before the external court or in a queued challenge's cancellation window. Being challenged is not a finding against a claim.",

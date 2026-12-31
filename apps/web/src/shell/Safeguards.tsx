@@ -1,8 +1,4 @@
-import {
-	formatInteger,
-	readSafeguards,
-	type SafeguardsStatus,
-} from "@truth-post/sdk";
+import { readSafeguards, type SafeguardsStatus } from "@truth-post/sdk";
 import { type ReactNode, useEffect, useState } from "react";
 import { maxUint256 } from "viem";
 import { chainSource } from "../data/sources.ts";
@@ -12,6 +8,7 @@ import {
 	EthAmount,
 	Notice,
 	ProtocolClockContext,
+	TokenAmount,
 } from "../ui/index.ts";
 import { useShell } from "./ShellContext.tsx";
 
@@ -68,8 +65,8 @@ function EarlyControl({
 			)}
 			{caps.stake < maxUint256 && (
 				<p>
-					Curators can stake at most {formatInteger(caps.stake)} utility-token
-					base units in total.
+					Curators can stake at most <TokenAmount amount={caps.stake} /> in
+					total.
 				</p>
 			)}
 			{caps.bondWei < maxUint256 && (

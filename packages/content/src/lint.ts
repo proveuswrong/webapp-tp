@@ -57,13 +57,22 @@ function isNonBlankString(value: unknown): value is string {
 	return validate(NonBlankStringSchema, value).ok;
 }
 
+function isMissing(value: unknown): boolean {
+	return (
+		value === undefined ||
+		value === null ||
+		(typeof value === "string" && !isNonBlankString(value)) ||
+		(Array.isArray(value) && value.length === 0)
+	);
+}
+
 function checkFieldRule(
 	fieldName: string,
 	value: unknown,
 	rule: FieldValidationRule,
 	warnings: LintFinding[],
 ): void {
-	if (rule.mustBeNonEmpty && !isNonBlankString(value)) {
+	if (rule.mustBeNonEmpty && isMissing(value)) {
 		warnings.push({
 			severity: "warning",
 			code: FIELD_RULE_VIOLATION_CODE,
@@ -202,13 +211,7 @@ export function lintClaimSubmission(
 	}
 
 	for (const requiredField of template.requiredFields) {
-		const value = manifest[requiredField];
-		const missing =
-			value === undefined ||
-			value === null ||
-			(typeof value === "string" && !isNonBlankString(value)) ||
-			(Array.isArray(value) && value.length === 0);
-		if (missing) {
+		if (isMissing(manifest[requiredField])) {
 			warnings.push({
 				severity: "warning",
 				code: "MISSING_REQUIRED_FIELD",

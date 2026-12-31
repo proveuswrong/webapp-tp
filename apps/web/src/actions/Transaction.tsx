@@ -26,7 +26,12 @@ import {
 	type Hash as TransactionHash,
 	type TransactionReceipt,
 } from "viem";
-import { type Shell, useRouter, useShell } from "../shell/index.ts";
+import {
+	INDEXER_ONLY,
+	type Shell,
+	useRouter,
+	useShell,
+} from "../shell/index.ts";
 import {
 	Button,
 	DefinitionList,
@@ -128,9 +133,12 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
 }
 
 const BLOCK_REFRESH_MS = 12_000;
+const INDEXING_CHECK_MS = 1_500;
+const INDEXING_CHECKS = 80;
 
 function Transactions({ children }: { children: ReactNode }) {
-	const { config, refreshed, refresh, content, publicContent } = useShell();
+	const { config, read, refreshed, refresh, content, publicContent } =
+		useShell();
 	const { location } = useRouter();
 	const { session, chain } = useWallet();
 	const latest = useRef(session);
@@ -189,6 +197,16 @@ function Transactions({ children }: { children: ReactNode }) {
 			window.clearInterval(id);
 		};
 	}, [reads, publicClient, refreshed]);
+
+	async function refreshOnceIndexed(block: bigint) {
+		for (let check = 0; check < INDEXING_CHECKS; check++) {
+			const head = await read((source) => source.getHealth(), INDEXER_ONLY)
+				.then(({ data }) => data.headBlock)
+				.catch(() => undefined);
+			if (head !== undefined && head >= block) return refresh();
+			await new Promise((resolve) => setTimeout(resolve, INDEXING_CHECK_MS));
+		}
+	}
 
 	function close() {
 		if (locked.current) {
@@ -266,6 +284,7 @@ function Transactions({ children }: { children: ReactNode }) {
 				setFailure("Transaction reverted. Network fees may still be charged.");
 			else setReceipt(mined);
 			refresh();
+			void refreshOnceIndexed(mined.blockNumber);
 		} catch (cause) {
 			const reason =
 				cause instanceof BaseError ? cause.shortMessage : problem(cause);
@@ -326,8 +345,9 @@ function Transactions({ children }: { children: ReactNode }) {
 							{receipt ? (
 								<Notice tone="positive" title="Transaction confirmed" live>
 									<p>
-										Included in block {String(receipt.blockNumber)}. Indexed
-										views may lag.
+										Included in block {String(receipt.blockNumber)}. This page
+										should show it within seconds. If it still looks old after a
+										while, use Refresh.
 									</p>
 									{typeof review.result === "function"
 										? review.result(receipt)
@@ -467,9 +487,7 @@ export function Action({
 			{children}
 			{error && <p role="alert">{error}</p>}
 			{session && now === undefined && (
-				<p role="status">
-					Waiting for the chain clock. Check your connection if this persists.
-				</p>
+				<p role="status">Reading the latest block…</p>
 			)}
 			{session ? (
 				<Button
