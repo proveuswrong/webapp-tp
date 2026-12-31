@@ -10,19 +10,20 @@ import {
 import {
 	bullets,
 	ipfsAddress,
-	quoted,
 	readableDocument,
 	section,
+	textBlock,
 	withoutIpfsScheme,
 } from "./readable.ts";
 
 const NOT_STATED = "not stated";
-const UNCHECKED = "Nobody has checked it.";
+const UNCHECKED =
+	"Their words are in the text blocks. Nobody has checked them.";
 const WHITESPACE = /\s+/g;
 const flowing = (text: string) =>
 	text.normalize("NFC").replace(WHITESPACE, " ").trim();
 const optional = (title: string, words: string | null | undefined) =>
-	words ? [section(title, quoted(words))] : [];
+	words ? [section(title, textBlock(words))] : [];
 
 export const claimDocument = readableDocument(
 	"claim",
@@ -30,18 +31,18 @@ export const claimDocument = readableDocument(
 	(claim) => [
 		`# News claim, revision ${claim.revision}`,
 		`Written by its author and published at ${claim.publishedAt}. ${UNCHECKED}`,
-		section("Headline", quoted(claim.headline)),
-		section("Summary", quoted(claim.summary)),
+		section("Headline", textBlock(claim.headline)),
+		section("Summary", textBlock(claim.summary)),
 		section(
 			"Statements the author stands behind",
 			...claim.propositions.flatMap(
 				({ statement, falsifiabilityCriteria }, index) => [
 					`Statement ${index + 1}:`,
-					quoted(statement),
+					textBlock(statement),
 					...(falsifiabilityCriteria
 						? [
 								"The author says this would prove it wrong:",
-								quoted(falsifiabilityCriteria),
+								textBlock(falsifiabilityCriteria),
 							]
 						: []),
 				],
@@ -49,7 +50,7 @@ export const claimDocument = readableDocument(
 		),
 		section(
 			"Period",
-			quoted(claim.timeframe.description),
+			textBlock(claim.timeframe.description),
 			bullets([
 				`From: ${claim.timeframe.startsAt ?? NOT_STATED}`,
 				`Until: ${claim.timeframe.endsAt ?? NOT_STATED}`,
@@ -74,14 +75,14 @@ export const articleDocument = readableDocument(
 	({ title, body, citations = [] }) => [
 		"# Article published with a news claim",
 		`Written by the claim's author. ${UNCHECKED}`,
-		section("Title", quoted(title)),
-		section("Text", quoted(body)),
+		section("Title", textBlock(title)),
+		section("Text", textBlock(body)),
 		...(citations.length > 0
 			? [
 					section(
 						"Sources it cites",
 						...citations.map(({ label, evidenceCid, uri }) =>
-							quoted(
+							textBlock(
 								[label, evidenceCid && ipfsAddress(evidenceCid), uri]
 									.filter(Boolean)
 									.join("\n"),
@@ -99,22 +100,25 @@ const evidenceText = readableDocument(
 	(item) => [
 		"# Evidence",
 		`Described by whoever filed it. ${UNCHECKED}`,
-		section("Title", quoted(item.label)),
+		section("Title", textBlock(item.label)),
 		section(
 			"Source, as stated",
 			bullets([
 				`Kind: ${sourceClassLabel(item.sourceClass)}`,
 				`Published: ${item.publishedAt}`,
 				`Retrieved: ${item.retrievedAt}`,
-				`File: ${isValidCid(item.uriOrCid) ? ipfsAddress(item.uriOrCid) : item.uriOrCid}`,
 			]),
+			"File:",
+			textBlock(
+				isValidCid(item.uriOrCid) ? ipfsAddress(item.uriOrCid) : item.uriOrCid,
+			),
 		),
 		...optional("Passage quoted as concerning the claim", item.quotedPassage),
 		...optional("Statement", item.authorStatement),
 		section(
 			"Text of the source",
 			item.sourceText
-				? quoted(item.sourceText)
+				? textBlock(item.sourceText)
 				: "Not included. Open the file named above.",
 		),
 	],
@@ -126,8 +130,8 @@ export const challengeDocument = readableDocument(
 	(challenge) => [
 		`# Challenge of a news claim, revision ${challenge.challengedRevision}`,
 		`Written by the challenger. ${UNCHECKED}`,
-		section("Challenged statement", quoted(challenge.challengedProposition)),
-		section("Reasons", quoted(challenge.rationale)),
+		section("Challenged statement", textBlock(challenge.challengedProposition)),
+		section("Reasons", textBlock(challenge.rationale)),
 		section(
 			"Filed with it",
 			bullets([

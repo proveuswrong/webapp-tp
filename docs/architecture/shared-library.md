@@ -20,8 +20,8 @@ sharing any resolved endpoint, `storeId`, `gatewayId` or public service into one
 warnings never block publication. Evidence policies, claims, articles, evidence and challenge
 statements are published as plain text with everything jurors need, and the whole document as data at the end
 (`readable.ts`, `policyText.ts` and `caseText.ts` in `packages/content/src`). The text is generated from the data, and reading refuses a document
-where the two disagree. What a party wrote is marked line by line as a quotation, and a source's kind and address stay on one
-line each, so none of it can pass for a heading or a rule. Evidence can hold the text of its source; reading and
+where the two disagree. What a party wrote stands in text blocks, whose formatting Kleros's page ignores, with long lines wrapped; a source's kind is spelled as policies
+spell it, and its address holds no spaces, so none of it can pass for a heading or a rule. Evidence can hold the text of its source; reading and
 publishing refuse it when that does not match the content hash given, or the identifier where the address is one of the kind
 this library makes. Nothing checks what any other address serves. A pool package is refused
 when its claim template does not allow every source the evidence policy accepts. Under a policy with the default

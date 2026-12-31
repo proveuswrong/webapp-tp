@@ -6,17 +6,37 @@ const DATA_INDENT = 2;
 const DATA_FENCE = "\n```json\n";
 const FENCE_END = "\n```\n";
 const LINE_BREAK = /\r\n|[\r\n\u2028\u2029]/;
+const BACKTICKS = /`+/g;
+const MIN_FENCE = 4;
+const MAX_SHOWN_LINE = 90;
+const FITTING_PIECE = new RegExp(
+	`(.{1,${MAX_SHOWN_LINE}})(?:\\s+|$)|(.{1,${MAX_SHOWN_LINE}})(?!\\p{M})`,
+	"gu",
+);
 
 export const bullets = (items: readonly string[]) =>
 	items.map((item) => `- ${item}`).join("\n");
 export const section = (title: string, ...paragraphs: readonly string[]) =>
 	[`## ${title}`, ...paragraphs.filter(Boolean)].join("\n\n");
-/** Marks every line of a party's words, so that none of them can pass for a heading or for a rule. */
-export const quoted = (words: string) =>
-	words
-		.split(LINE_BREAK)
-		.map((line) => `> ${line}`.trimEnd())
-		.join("\n");
+const wrapped = (line: string) =>
+	line.length <= MAX_SHOWN_LINE
+		? line
+		: line.replace(FITTING_PIECE, "$1$2\n").trimEnd();
+
+/**
+ * A party's words as a text block, which Kleros's page shows in fixed-width letters without giving effect to
+ * headings, links or images in them. The fence is longer than any in the words, so they cannot end it.
+ */
+export function textBlock(words: string): string {
+	const runs = words.match(BACKTICKS) ?? [];
+	const longest = runs.reduce(
+		(most, { length }) => Math.max(most, length),
+		MIN_FENCE - 1,
+	);
+	const fence = "`".repeat(longest + 1);
+	const lines = words.split(LINE_BREAK).map(wrapped).join("\n");
+	return `${fence}text\n${lines}\n${fence}`;
+}
 const IPFS_SCHEME = "ipfs://";
 export const ipfsAddress = (cid: Cid) => `${IPFS_SCHEME}${cid}`;
 export const withoutIpfsScheme = (address: string) =>

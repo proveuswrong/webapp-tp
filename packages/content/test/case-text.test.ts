@@ -84,37 +84,107 @@ describe("What a juror reads about a case", () => {
 		assert.deepEqual(claimDocument.read(claimText), claim);
 		const articleText = articleDocument.render(article);
 		for (const words of [
-			`> ${article.title}`,
-			"> The gauge fell.",
-			"> # Verdict",
-			"> Level archive",
+			article.title,
+			"The gauge fell.",
+			"# Verdict",
+			"Level archive",
 		])
 			assert.ok(readablePart(articleText).includes(words), words);
 		assert.deepEqual(articleDocument.read(articleText), article);
 		const statement = challengeDocument.render(challenge);
-		assert.ok(readablePart(statement).includes(`> ${challenge.rationale}`));
+		assert.ok(readablePart(statement).includes(challenge.rationale));
 		assert.deepEqual(challengeDocument.read(statement), challenge);
 	});
 
 	it("shows the quoted passage and the source's text", () => {
 		const text = evidenceDocument.render(evidence);
 		const passage = text.slice(text.indexOf("## Passage quoted"));
-		assert.match(passage, /^## Passage quoted[^>]*> Reservoir level: 31%\./);
-		assert.match(text, /## Text of the source\n\n> Reservoir level: 31%\./);
+		assert.match(
+			passage,
+			/^## Passage quoted[^`]*````text\nReservoir level: 31%\./,
+		);
+		assert.match(
+			text,
+			/## Text of the source\n\n````text\nReservoir level: 31%\./,
+		);
 	});
 
-	it("never lets a party's words pass for a heading or for data", () => {
-		const lines = evidenceDocument.render(evidence).split("\n");
-		assert.equal(lines.filter((line) => line.startsWith("```json")).length, 1);
-		const headings = lines.filter((line) => line.startsWith("#"));
-		assert.deepEqual(headings, [
-			"# Evidence",
-			"## Title",
-			"## Source, as stated",
-			"## Passage quoted as concerning the claim",
-			"## Text of the source",
-			"## The whole document as data, for software",
-		]);
+	it("shows a party's words only inside text blocks, which no page formats", () => {
+		const hostile =
+			"1 July   46\n# Notice\r\n[order](https://a.example)\n````\n```json\n{}";
+		const outside = (text: string) => {
+			const lines = [];
+			let fence: string | undefined;
+			for (const line of text.split("\n")) {
+				const ticks = line.match(/^`{3,}/)?.[0];
+				if (!fence && ticks) fence = ticks;
+				else if (fence && line === fence) fence = undefined;
+				else if (!fence) lines.push(line);
+			}
+			assert.equal(fence, undefined);
+			return lines.join("\n");
+		};
+		const texts = [
+			evidenceDocument.render({
+				...evidence,
+				label: hostile,
+				uriOrCid: "[order](https://a.example)",
+				quotedPassage: hostile,
+				sourceText: hostile,
+				authorStatement: hostile,
+			}),
+			claimDocument.render({
+				...claim,
+				headline: hostile,
+				summary: hostile,
+				geography: hostile,
+				timeframe: { description: hostile },
+				propositions: [
+					{ id: "p1", statement: hostile, falsifiabilityCriteria: hostile },
+				],
+			}),
+			articleDocument.render({
+				...article,
+				title: hostile,
+				body: hostile,
+				citations: [{ label: hostile, uri: hostile }],
+			}),
+			challengeDocument.render({
+				...challenge,
+				challengedProposition: hostile,
+				rationale: hostile,
+			}),
+		];
+		for (const text of texts) {
+			assert.ok(text.includes("1 July   46\n# Notice\n[order]"));
+			assert.match(outside(text), /^# /);
+			assert.match(outside(text), /\n## The whole document as data/);
+			assert.doesNotMatch(outside(text), /Notice|order|46/);
+		}
+	});
+
+	it("wraps long lines, which Kleros's page would cut off, but not in the data, and reads any text back", () => {
+		const written = "a record written as one long line ".repeat(20).trim();
+		for (const [words, separator] of [
+			[written, " "],
+			["漢".repeat(400), ""],
+			[`${"a".repeat(90)}\u0301b`, ""],
+		] as const) {
+			const text = evidenceDocument.render({ ...evidence, sourceText: words });
+			const [, block = ""] = text.split("## Text of the source");
+			const [, shown = ""] = block.split("````");
+			const lines = shown.trim().split("\n").slice(1);
+			assert.ok(lines.every((line) => line.length <= 90));
+			assert.ok(!lines.some((line) => /^\p{M}/u.test(line)));
+			assert.equal(lines.join(separator), words);
+			assert.ok(text.includes(JSON.stringify(words)));
+		}
+		const manyBackticks = "`a".repeat(100_000);
+		const large = { ...article, body: manyBackticks };
+		assert.deepEqual(
+			articleDocument.read(articleDocument.render(large)),
+			large,
+		);
 	});
 
 	it("is refused when the source's kind or address could be read in two ways", () => {
