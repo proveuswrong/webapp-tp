@@ -7,7 +7,6 @@ import type {
 	Transport,
 	WalletClient,
 } from "viem";
-import { foundry } from "viem/chains";
 
 export type PreparedCall = Readonly<{
 	chainId: number;
@@ -16,7 +15,11 @@ export type PreparedCall = Readonly<{
 	value: bigint;
 }>;
 
-const TIMESTAMP_ROLLOVER_RESERVE = 10_000n;
+/**
+ * Gas that a change of stake can need beyond its estimate. The ledger keeps one checkpoint per Ethereum block in up to
+ * 26 places: the first change in a block creates them, for about 530,000 gas more than a later one that overwrites them.
+ */
+export const NEW_BLOCK_GAS_RESERVE = 1_000_000n;
 
 export async function submitPreparedCall({
 	publicClient,
@@ -42,23 +45,16 @@ export async function submitPreparedCall({
 		throw new Error("No contract is deployed at the reviewed destination.");
 	const request = { account, to: address, data, value };
 	await publicClient.call(request);
-	const httpRpcAccountOnFoundryChain =
-		chain.id === foundry.id &&
-		account.type === "json-rpc" &&
-		walletClient.transport.type === "http";
-	async function pendingGasLimit() {
-		const blockTag = "pending";
-		const [estimate, block] = await Promise.all([
-			publicClient.estimateGas({ ...request, blockTag }),
-			publicClient.getBlock({ blockTag }),
-		]);
-		const padded = estimate + TIMESTAMP_ROLLOVER_RESERVE;
-		return { gas: padded < block.gasLimit ? padded : block.gasLimit };
-	}
-	const gasLimit = httpRpcAccountOnFoundryChain ? await pendingGasLimit() : {};
+	const blockTag = "pending";
+	const [estimate, block] = await Promise.all([
+		publicClient.estimateGas({ ...request, blockTag }),
+		publicClient.getBlock({ blockTag }),
+	]);
+	const padded = estimate + NEW_BLOCK_GAS_RESERVE;
+	const gas = padded < block.gasLimit ? padded : block.gasLimit;
 	const hash = await walletClient.sendTransaction({
 		...request,
-		...gasLimit,
+		gas,
 		chain,
 	});
 	return {

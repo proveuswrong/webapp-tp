@@ -12,7 +12,10 @@ import {
 	computeCommitmentHash,
 	computeLeakSealHash,
 } from "../src/write/hashes.ts";
-import { submitPreparedCall } from "../src/write/submit.ts";
+import {
+	NEW_BLOCK_GAS_RESERVE,
+	submitPreparedCall,
+} from "../src/write/submit.ts";
 
 test("commitment and sealed leak match Foundry abi.encode vectors for RelevanceHashes.sol", () => {
 	const opening = {
@@ -62,6 +65,8 @@ test("a prepared write reaches the signer only after deployment, network and pre
 		blockNumber: null,
 	};
 	const sent: unknown[] = [];
+	const estimate = 400_000n;
+	let gasLimit = 30_000_000n;
 	const transport = (network: number) =>
 		custom(
 			{
@@ -78,6 +83,7 @@ test("a prepared write reaches the signer only after deployment, network and pre
 					if (method === "eth_getBlockByNumber")
 						return {
 							number: blockNumber,
+							gasLimit: numberToHex(gasLimit),
 							transactions: [
 								{
 									...original,
@@ -99,6 +105,7 @@ test("a prepared write reaches the signer only after deployment, network and pre
 						};
 					}
 					if (method === "eth_getCode") return code;
+					if (method === "eth_estimateGas") return numberToHex(estimate);
 					if (method === "eth_call") {
 						if (!accepts) throw new Error("Rejected by contract");
 						return "0x";
@@ -160,6 +167,13 @@ test("a prepared write reaches the signer only after deployment, network and pre
 		to: call.address,
 		data: call.data,
 		value: numberToHex(call.value),
+		gas: numberToHex(estimate + NEW_BLOCK_GAS_RESERVE),
+	});
+	gasLimit = estimate + 1n;
+	await submitPreparedCall(request);
+	assert.deepEqual(sent[1], {
+		...(sent[0] as object),
+		gas: numberToHex(gasLimit),
 	});
 	const mined = await tx.waitForReceipt();
 	assert.equal(mined.transactionHash, tx.hash);

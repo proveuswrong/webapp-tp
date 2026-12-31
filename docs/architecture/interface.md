@@ -71,6 +71,8 @@ The ballot form verifies new and recovered openings against the network, engine 
 curator locally. Commitment and leak hashes use the encoding generated from Solidity’s
 `RelevanceHashes` library. The client
 simulates the reviewed destination, value and data on the configured network before submission.
+It then sets the gas limit itself: the estimate at the pending block plus a reserve within the block's
+limit, because a change of stake costs more in a new Ethereum block than the estimate can show.
 
 `apps/web/src/wallet` checks the signing account and network independently of reading. It uses
 injected wallets or, only on a verified loopback development chain, the node's unlocked synthetic
