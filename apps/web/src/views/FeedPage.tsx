@@ -10,14 +10,7 @@ import { useId } from "react";
 import { CONFIDENCE } from "../copy/score.ts";
 import { claimStatus } from "../copy/status.ts";
 import { Link, type RouteProps, useRouter } from "../router/Router.tsx";
-import {
-	claimPath,
-	FEED_PAGE,
-	ORDER_PARAM,
-	PAGE_TITLE,
-	PARAM,
-	parseId,
-} from "../routes.ts";
+import { claimPath, FEED_PAGE, ORDER_PARAM, PAGE_TITLE } from "../routes.ts";
 import { Slot } from "../shell/actionMount.tsx";
 import { DataSources } from "../shell/DataSources.tsx";
 import { useShell } from "../shell/ShellContext.tsx";
@@ -28,14 +21,13 @@ import {
 	ConfidenceValue,
 	EthAmount,
 	FractionValue,
-	SectionHeader,
 	StatusBadge,
 	Woodcut,
 	type WoodcutName,
 } from "../ui/index.ts";
 import { fallbackHeadline, useClaimManifest } from "./ClaimHeadline.tsx";
-import { PoolHeader } from "./PoolHeader.tsx";
-import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
+import { OpenNewspaper } from "./OpenNewspaper.tsx";
+import { Loading, ReadFailure } from "./ReadFailure.tsx";
 
 type FeedSpec = {
 	woodcut?: WoodcutName;
@@ -258,44 +250,33 @@ function FeedList({
 	);
 }
 
-export function FeedPage({
-	view,
-	params,
-	query,
-}: RouteProps & { view: FeedView }) {
-	const { config } = useShell();
-	const poolId = parseId(params[PARAM.pool]);
+export function FeedPage({ view, query }: RouteProps & { view: FeedView }) {
 	const spec = FEED_SPECS[view];
-	const titleId = useId();
-	const pool = useRead(
-		(source) =>
-			poolId === null
-				? Promise.resolve(null)
-				: source.getPool(poolId, config.deploymentId),
-		[poolId, config.deploymentId],
-	);
-	if (poolId === null) return <NotFound what="Newspaper" />;
-	if (pool.state === "loading") return <Loading what="newspaper" />;
-	if (pool.state === "error")
-		return <ReadFailure error={pool.error} what="The newspaper" />;
-	if (pool.data === null)
-		return <NotFound what="Newspaper" provenance={pool.provenance} />;
-	const order = orderFromQuery(query);
+	const title = PAGE_TITLE[FEED_PAGE[view]];
 	return (
-		<>
-			<PoolHeader pool={pool.data.pool} />
-			<section aria-labelledby={titleId} className="section">
-				{spec.woodcut ? <Woodcut name={spec.woodcut} /> : null}
-				<SectionHeader
-					id={titleId}
-					title={PAGE_TITLE[FEED_PAGE[view]]}
-					level={2}
-					spokenOnly={!spec.woodcut}
-				/>
-				<p className="section__dek">{spec.dek}</p>
-				<FeedBody poolId={poolId} view={view} order={order} />
-			</section>
-			<Slot name="pool.actions" props={{ pool: pool.data.pool }} />
-		</>
+		<OpenNewspaper>
+			{({ data: { pool } }) => (
+				<>
+					{spec.woodcut ? (
+						<header className="page-header">
+							<Woodcut name={spec.woodcut} />
+							<h1>{title}</h1>
+							<p className="dek">{spec.dek}</p>
+						</header>
+					) : (
+						<>
+							<h1 className="visually-hidden">{title}</h1>
+							<p className="section__dek">{spec.dek}</p>
+						</>
+					)}
+					<FeedBody
+						poolId={pool.poolId}
+						view={view}
+						order={orderFromQuery(query)}
+					/>
+					<Slot name="pool.actions" props={{ pool }} />
+				</>
+			)}
+		</OpenNewspaper>
 	);
 }

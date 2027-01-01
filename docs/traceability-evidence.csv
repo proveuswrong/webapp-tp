@@ -47,7 +47,7 @@ BP-0680-a,apps/web/src/actions/Author.tsx; apps/web/src/actions/documents.ts; ap
 BP-0681-a,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx,e2e/reading.spec.ts::a waiting claim is absent from the front page but reachable directly; e2e/reading.spec.ts::each adjudication record reads as its own status
 BP-0682-a,apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/claim/ChallengesSection.tsx,e2e/disclosure.spec.ts::a challenged claim's page shows the court case and the phase it is in
 BP-0683-a,apps/web/src/actions/Panels.tsx; apps/web/src/actions/Curator.tsx; apps/web/src/actions/Voting.tsx; apps/web/src/actions/Leaks.tsx; apps/web/src/actions/openings.ts,e2e/openings.spec.ts::curator openings survive reload and conflicting saves in this browser profile
-BP-0684-a,apps/web/src/App.tsx; apps/web/src/views/HealthPages.tsx; apps/web/src/views/PoolHeader.tsx,"e2e/disclosure.spec.ts::a newspaper's page on budget and curators reports budget, indexers, gateways and block freshness, and names a failed gateway"
+BP-0684-a,apps/web/src/App.tsx; apps/web/src/views/HealthPages.tsx; apps/web/src/views/Mastheads.tsx,"e2e/disclosure.spec.ts::a newspaper's page on budget and curators reports budget, indexers, gateways and block freshness, and names a failed gateway"
 BP-0685-a,apps/web/src/data/sources.ts; apps/web/src/shell/ShellContext.tsx; apps/web/src/shell/DataSources.tsx; apps/web/src/views/claim/ClaimPage.tsx,"e2e/faults.spec.ts::both indexers down: claim page loads from chain and says so, the front page reports the outage without a partial list; all gateways failing: chain record still shows and document is reported unavailable in place; gateway returning bytes that do not match identifier: rejected and never rendered"
 BP-0689-a,,scripts/seed/index.ts::verify
 BP-0693-a,apps/web/src/actions/documents.ts,
@@ -104,7 +104,7 @@ BP-1208-a,,scripts/seed/index.ts::verify
 BP-1226-b,apps/web/src/views/HealthPages.tsx,"e2e/disclosure.spec.ts::a newspaper's page on budget and curators reports budget, indexers, gateways and block freshness, and names a failed gateway"
 BP-1256-a,apps/web/src/actions/Pools.tsx,"e2e/disclosure.spec.ts::rules and newspaper forms say the economics are unvalidated, suggest seeding the budget and show warnings that do not block publishing"
 BP-1257-a,apps/web/src/views/DirectoryPage.tsx,e2e/disclosure.spec.ts::the directory lists every newspaper and points from one no longer recommended to its successor
-BP-1264-a,apps/web/src/views/PoolHeader.tsx; apps/web/src/views/FeedPage.tsx,e2e/disclosure.spec.ts::the front page names the order it uses before and after the reader changes it
+BP-1264-a,apps/web/src/views/Mastheads.tsx; apps/web/src/views/FeedPage.tsx,e2e/disclosure.spec.ts::the front page names the order it uses before and after the reader changes it
 BP-1283-a,apps/web/src/data/sources.ts; apps/web/src/shell/useContent.ts; apps/web/src/views/claim/ClaimPage.tsx,"e2e/faults.spec.ts::both indexers down: claim page loads from chain and says so, the front page reports the outage without a partial list"
 BP-1289-a,scripts/lib/stack-runner.ts; scripts/lib/services.ts,
 BP-1290-a,apps/web,

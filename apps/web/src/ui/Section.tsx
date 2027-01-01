@@ -6,10 +6,10 @@ type SectionHeaderProps = {
 	title: string;
 	level: 2 | 3;
 	aside?: ReactNode;
-	spokenOnly?: boolean;
+	spokenOnly?: boolean | undefined;
 };
 
-type SectionProps = Pick<SectionHeaderProps, "title" | "aside"> &
+type SectionProps = Pick<SectionHeaderProps, "title" | "aside" | "spokenOnly"> &
 	Partial<Pick<SectionHeaderProps, "id" | "level">> & {
 		children: ReactNode;
 	};
@@ -39,6 +39,7 @@ export function Section({
 	children,
 	id,
 	aside,
+	spokenOnly,
 }: SectionProps) {
 	const headingId = useId();
 	return (
@@ -47,7 +48,13 @@ export function Section({
 			aria-labelledby={headingId}
 			id={id}
 		>
-			<SectionHeader id={headingId} title={title} level={level} aside={aside} />
+			<SectionHeader
+				id={headingId}
+				title={title}
+				level={level}
+				aside={aside}
+				spokenOnly={spokenOnly}
+			/>
 			<HeadingLevelContext.Provider value={level}>
 				{children}
 			</HeadingLevelContext.Provider>

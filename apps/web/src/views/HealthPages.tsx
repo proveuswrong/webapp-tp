@@ -1,5 +1,5 @@
 import type { GatewayHealthReport } from "@truth-post/content";
-import type { IndexerHealth } from "@truth-post/sdk";
+import type { IndexerHealth, Pool } from "@truth-post/sdk";
 import { formatInteger } from "@truth-post/sdk";
 import {
 	type ReactNode,
@@ -11,8 +11,7 @@ import {
 import { BUDGET, COURT, TICKETS } from "../copy/labels.ts";
 import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration, formatIsoTimestamp } from "../format/time.ts";
-import type { RouteProps } from "../router/Router.tsx";
-import { PAGE_TITLE, PARAM, parseId } from "../routes.ts";
+import { PAGE_TITLE } from "../routes.ts";
 import { Slot } from "../shell/actionMount.tsx";
 import { DataSources } from "../shell/DataSources.tsx";
 import { useShell } from "../shell/ShellContext.tsx";
@@ -28,7 +27,7 @@ import {
 	type Tone,
 	Woodcut,
 } from "../ui/index.ts";
-import { PoolHeader } from "./PoolHeader.tsx";
+import { OpenNewspaper } from "./OpenNewspaper.tsx";
 import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
 
 type Probe<T> =
@@ -242,38 +241,28 @@ function ServiceHealth() {
 	);
 }
 
-export function PoolHealthPage({ params }: RouteProps) {
-	const { config } = useShell();
-	const poolId = parseId(params[PARAM.pool]);
-	const record = useRead(
-		(source) =>
-			poolId === null
-				? Promise.resolve(null)
-				: source.getPool(poolId, config.deploymentId),
-		[poolId, config.deploymentId],
+export function PoolHealthPage() {
+	return (
+		<OpenNewspaper>
+			{({ data: { pool } }) => <PoolHealth pool={pool} />}
+		</OpenNewspaper>
 	);
+}
+
+function PoolHealth({ pool }: { pool: Pool }) {
+	const { config } = useShell();
 	const health = useRead(
-		(source) =>
-			poolId === null
-				? Promise.resolve(null)
-				: source.getPoolHealth(poolId, config.deploymentId),
-		[poolId, config.deploymentId],
+		(source) => source.getPoolHealth(pool.poolId, config.deploymentId),
+		[pool.poolId, config.deploymentId],
 		INDEXER_ONLY,
 	);
-	if (record.state === "loading") return <Loading what="newspaper" />;
-	if (record.state === "error")
-		return <ReadFailure error={record.error} what="The newspaper" />;
-	if (record.data === null)
-		return <NotFound what="Newspaper" provenance={record.provenance} />;
-	const { pool } = record.data;
 	return (
 		<>
-			<PoolHeader
-				pool={pool}
-				title={`${pool.name}: ${PAGE_TITLE.health.toLowerCase()}`}
-			/>
+			<header className="page-header">
+				<h1>{PAGE_TITLE.health}</h1>
+			</header>
 			<Slot name="pool.curator" props={{ pool }} />
-			<Section title={PAGE_TITLE.health}>
+			<Section title={PAGE_TITLE.health} spokenOnly>
 				{health.state === "loading" ? (
 					<Loading what={PAGE_TITLE.health.toLowerCase()} />
 				) : null}

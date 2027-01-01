@@ -17,7 +17,9 @@ typeface itself, from `apps/web/public/fonts`, so a page asks no other host for 
 deployment names an RPC endpoint, the chain itself; `useContent` goes through
 the content client over the configured gateways, and each result names the source that answered.
 `apps/web/src/App.tsx` composes them: no page renders until that record has loaded and validated;
-otherwise the reader sees why and how the stack provides it. With no indexer
+otherwise the reader sees why and how the stack provides it. `NewspaperProvider` (`apps/web/src/shell/Newspaper.tsx`)
+reads the newspaper an address names, in its path or its query, for the masthead, the browser's title, its lists of claims and its pages on
+policies and on budget and curators; the pages of a claim and a round get it again with the claim. With no indexer
 answering, a list of claims or a page on budget and curators says so instead of assembling a partial chain view. Documents are
 fetched by the identifiers on the chain record; one that cannot be fetched and verified is
 reported in place and never hides that record. The contracts only require a pool's policy

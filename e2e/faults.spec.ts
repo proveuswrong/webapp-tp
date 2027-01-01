@@ -209,8 +209,20 @@ test.describe("Browser fault and resilience journeys", () => {
 			{ path: "/status", heading: "Deployment and read services" },
 		] as const;
 
+		await page.goto("/");
+		const newspaperName = await page
+			.getByRole("main")
+			.getByRole("heading")
+			.locator(`a[href="${poolFeedPath(poolId)}"]`)
+			.innerText();
+		const nameOverPage = page
+			.getByRole("banner")
+			.getByRole("link", { name: newspaperName, exact: true });
+
 		for (const route of readingRoutes) {
 			await page.goto(route.path);
+			if (route.path.startsWith(poolFeedPath(poolId)))
+				await expect(nameOverPage).toBeVisible();
 			await expect(
 				page.getByRole("heading", { name: route.heading }).first(),
 			).toBeVisible();
@@ -218,6 +230,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		}
 
 		await page.goto(claimDetailPath(poolId, claimId));
+		await expect(nameOverPage).toBeVisible();
 		await expect(page.getByText(`Claim ${claimId}`).first()).toBeVisible();
 		await expect(page.getByText(/Connect a wallet to act\./)).toBeVisible();
 

@@ -6,7 +6,7 @@ To change a term, change its row in `docs/glossary.source.md` and the labels it 
 
 ## Newspapers and people
 
-{{text SITE_NAME}} is a factory of newspapers: one set of rules that prints many of them. A newspaper has no editor, and nobody checks the names that founders give.
+The home page introduces {{text SITE_NAME}} as “{{text A_FACTORY_OF_NEWSPAPERS}}”: one set of rules that prints many of them. A newspaper has no editor, and nobody checks the names that founders give.
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|

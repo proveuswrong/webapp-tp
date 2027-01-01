@@ -33,7 +33,6 @@ import {
 	claimPath,
 	PARAM,
 	parseId,
-	poolPath,
 	roundPath,
 } from "../routes.ts";
 import { Slot } from "../shell/actionMount.tsx";
@@ -463,7 +462,6 @@ export function RoundPage({ params }: RouteProps) {
 			<DataSources answer={detail} asOfBlock={data.currentBlock} />
 			<header className="page-header">
 				<p className="kicker">
-					<Link to={poolPath(round.poolId)}>{data.pool.name}</Link>
 					<Link to={claimPath(round.poolId, round.claimId)}>
 						Claim {round.claimId.toString()}
 					</Link>

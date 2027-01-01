@@ -11,8 +11,11 @@
 	--text-xl: 1.5rem;
 	--text-2xl: clamp(1.75rem, 1.5rem + 1.1vw, 2.25rem);
 	--text-3xl: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
-	--text-nameplate: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
-	--text-nameplate-home: clamp(2.75rem, 1.4rem + 6.4vw, 6rem);
+	--text-nameplate-least: 1.75rem;
+	--text-nameplate: clamp(var(--text-nameplate-least), 1.5rem + 1.3vw, 2.5rem);
+	--text-nameplate-front: clamp(2.75rem, 1rem + 9vw, 8rem);
+	--text-nameplate-home: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+	--letter-width: 0.51;
 	--leading-tight: 1.18;
 	--leading-body: 1.55;
 
@@ -44,8 +47,8 @@
 
 	--type-drop: 0.09em;
 	--woodcut-size: clamp(6.5rem, 5.5rem + 4vw, 9rem);
-	--emblem-size: 3.25rem;
-	--emblem-size-home: clamp(7rem, 5rem + 8vw, 11rem);
+	--emblem-size: 1.75rem;
+	--nameplate-height: 12rem;
 	--eye-size: 21px;
 	--eye-clearance: 2.25rem;
 	--eye-overlap: calc(var(--eye-size) / -2);

@@ -25,6 +25,7 @@ export const actionExtension: ActionExtension = {
 			pattern: PATTERN.author,
 			title: PUBLISH_A_CLAIM,
 			nav: { label: PUBLISH_A_CLAIM },
+			newspaperInQuery: true,
 			Component: AuthorPage,
 		},
 		{
@@ -32,6 +33,7 @@ export const actionExtension: ActionExtension = {
 			pattern: curatePath,
 			title: CURATE,
 			nav: { label: CURATE },
+			newspaperInQuery: true,
 			Component: CuratePage,
 		},
 		{

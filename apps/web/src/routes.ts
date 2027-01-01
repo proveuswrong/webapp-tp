@@ -57,12 +57,15 @@ export const FEED_PAGE = {
 	pending: "pending",
 } as const satisfies Readonly<Record<FeedView, ReadingPage>>;
 
+/** The feed a newspaper opens with. */
+export const FRONT_PAGE: FeedView = "main";
+
 export const ORDER_PARAM = "order";
 
 const id = (value: bigint) => value.toString();
 
 export const poolPath = (poolId: bigint) =>
-	buildPath(PATTERN.feed, { [PARAM.pool]: id(poolId) });
+	poolSubPath(PATTERN[FEED_PAGE[FRONT_PAGE]], poolId);
 export const poolSubPath = (pattern: string, poolId: bigint) =>
 	buildPath(pattern, { [PARAM.pool]: id(poolId) });
 export const claimPath = (poolId: bigint, claimId: bigint) =>

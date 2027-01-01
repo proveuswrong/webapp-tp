@@ -19,6 +19,8 @@ export type RouteDefinition = {
 	pattern: string;
 	title: string;
 	nav?: { label: string };
+	/** The query can name the newspaper this page is for. */
+	newspaperInQuery?: boolean;
 	Component: ComponentType<RouteProps>;
 };
 

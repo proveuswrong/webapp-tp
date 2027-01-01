@@ -1,6 +1,11 @@
 import { type sourceClasses, sourceClassLabel } from "@truth-post/content";
 import type { Pool } from "@truth-post/sdk";
-import { type InputHTMLAttributes, type ReactNode, useState } from "react";
+import {
+	type InputHTMLAttributes,
+	type ReactNode,
+	useEffect,
+	useState,
+} from "react";
 import {
 	ACCEPTED_SOURCES,
 	NO_LONGER_RECOMMENDED,
@@ -11,7 +16,7 @@ import {
 	SUPPORTING_SOURCES,
 } from "../copy/labels.ts";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
-import { PARAM } from "../routes.ts";
+import { PARAM, parseId } from "../routes.ts";
 import { storageSlot, useRead, useRouter, useShell } from "../shell/index.ts";
 import {
 	Button,
@@ -95,20 +100,29 @@ export function PoolPicker({
 	);
 	const { location, navigate } = useRouter();
 	const lastChosen = lastChosenPool(config.deploymentId);
-	const id = query.get(PARAM.pool) ?? lastChosen.read();
-	const choose = (next: string) => {
-		lastChosen.write(next);
+	const named = query.get(PARAM.pool);
+	const wanted = named ?? lastChosen.read();
+	const offered = pools.state === "ok" ? pools.data : [];
+	const selected =
+		wanted === null
+			? offered[0]
+			: offered.find((p) => p.poolId === parseId(wanted));
+	const open = (next: string) => {
 		const search = new URLSearchParams(query);
 		search.set(PARAM.pool, next);
 		navigate(`${location.pathname}?${search}`, { replace: true });
 	};
-	if (pools.state === "loading") return <p role="status">Loading pools…</p>;
+	const choose = (next: string) => {
+		lastChosen.write(next);
+		open(next);
+	};
+	useEffect(() => {
+		if (named === null && selected) open(String(selected.poolId));
+	});
+	if (pools.state === "loading")
+		return <p role="status">Loading newspapers…</p>;
 	if (pools.state === "error")
 		return <p role="alert">{problem(pools.error)}</p>;
-	const selected =
-		id === null
-			? pools.data[0]
-			: pools.data.find((p) => String(p.poolId) === id);
 	if (!pools.data.length)
 		return (
 			<Notice tone="info" title="No newspapers yet">

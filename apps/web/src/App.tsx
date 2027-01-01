@@ -8,20 +8,29 @@ import {
 } from "./router/Router.tsx";
 import {
 	FEED_PAGE,
+	FRONT_PAGE,
 	PAGE_TITLE,
+	PARAM,
 	PATTERN,
+	parseId,
 	type ReadingPage,
 	SITE_NAME,
 } from "./routes.ts";
 import { RUNTIME_CONFIG_HINT, RUNTIME_CONFIG_PATH } from "./runtimeConfig.ts";
 import { ActionProvider, withActionRoutes } from "./shell/actionMount.tsx";
 import { Layout } from "./shell/Layout.tsx";
+import { NewspaperProvider } from "./shell/Newspaper.tsx";
 import { type ConfigState, ShellProvider } from "./shell/ShellContext.tsx";
 import { Notice, ToastProvider, Woodcut } from "./ui/index.ts";
 import { ClaimPage } from "./views/claim/ClaimPage.tsx";
 import { DirectoryPage } from "./views/DirectoryPage.tsx";
 import { FeedPage } from "./views/FeedPage.tsx";
 import { PoolHealthPage, StatusPage } from "./views/HealthPages.tsx";
+import {
+	FactoryMasthead,
+	FoundersAdvice,
+	NewspaperMasthead,
+} from "./views/Mastheads.tsx";
 import { PoliciesPage } from "./views/PoliciesPage.tsx";
 import { RoundPage } from "./views/RoundPage.tsx";
 
@@ -31,8 +40,6 @@ function readingRoute(
 ): RouteDefinition {
 	return { id, pattern: PATTERN[id], title: PAGE_TITLE[id], Component };
 }
-
-const FRONT_PAGE: FeedView = "main";
 
 function feedRoute(view: FeedView): RouteDefinition {
 	return readingRoute(FEED_PAGE[view], (props) => (
@@ -73,17 +80,36 @@ function NotFoundPage() {
 function Routed() {
 	const matched = useMatchedRoute(ROUTES);
 	const title = matched?.route.title ?? NOT_FOUND_TITLE;
+	const inQuery = matched?.route.newspaperInQuery
+		? matched.query.get(PARAM.pool)
+		: null;
+	const poolId = parseId(matched?.params[PARAM.pool] ?? inQuery ?? undefined);
+	const atHome = matched?.route.pattern === PATTERN.directory;
 	return (
-		<Layout title={title} nav={NAV_ROUTES}>
-			{matched ? (
-				<matched.route.Component
-					params={matched.params}
-					query={matched.query}
-				/>
-			) : (
-				<NotFoundPage />
-			)}
-		</Layout>
+		<NewspaperProvider poolId={poolId}>
+			<Layout
+				title={title}
+				nav={NAV_ROUTES}
+				atHome={atHome}
+				masthead={
+					atHome ? (
+						<FactoryMasthead />
+					) : (
+						<NewspaperMasthead openPage={matched?.route.id} />
+					)
+				}
+				advice={<FoundersAdvice />}
+			>
+				{matched ? (
+					<matched.route.Component
+						params={matched.params}
+						query={matched.query}
+					/>
+				) : (
+					<NotFoundPage />
+				)}
+			</Layout>
+		</NewspaperProvider>
 	);
 }
 

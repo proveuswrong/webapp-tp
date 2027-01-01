@@ -12,13 +12,10 @@ import {
 } from "../copy/labels.ts";
 import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration } from "../format/time.ts";
-import type { RouteProps } from "../router/Router.tsx";
-import { PARAM, parseId } from "../routes.ts";
+import { PAGE_TITLE } from "../routes.ts";
 import { DataSources } from "../shell/DataSources.tsx";
 import type { PolicyDocuments, PolicyKind } from "../shell/policyDocument.ts";
-import { useShell } from "../shell/ShellContext.tsx";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
-import { useRead } from "../shell/useRead.ts";
 import {
 	DefinitionList,
 	EthAmount,
@@ -28,8 +25,8 @@ import {
 	Section,
 	TokenAmount,
 } from "../ui/index.ts";
-import { PoolHeader } from "./PoolHeader.tsx";
-import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
+import { OpenNewspaper } from "./OpenNewspaper.tsx";
+import { Loading } from "./ReadFailure.tsx";
 
 function List({ items }: { items: readonly string[] }) {
 	return (
@@ -371,45 +368,39 @@ function Parameters({ pool }: { pool: Pool }) {
 	);
 }
 
-export function PoliciesPage({ params }: RouteProps) {
-	const { config } = useShell();
-	const poolId = parseId(params[PARAM.pool]);
-	const record = useRead(
-		(source) =>
-			poolId === null
-				? Promise.resolve(null)
-				: source.getPool(poolId, config.deploymentId),
-		[poolId, config.deploymentId],
-	);
-	if (record.state === "loading") return <Loading what="policies" />;
-	if (record.state === "error")
-		return <ReadFailure error={record.error} what="The newspaper" />;
-	if (record.data === null)
-		return <NotFound what="Newspaper" provenance={record.provenance} />;
-	const { pool } = record.data;
+export function PoliciesPage() {
 	return (
-		<>
-			<PoolHeader pool={pool} title={`${pool.name}: policies`} />
-			<DataSources answer={record} />
-			<PolicyDocument
-				title="Claim template"
-				pool={pool}
-				kind="claimTemplate"
-				render={(doc) => <ClaimTemplateDoc doc={doc} />}
-			/>
-			<PolicyDocument
-				title="Evidence policy"
-				pool={pool}
-				kind="evidencePolicy"
-				render={(doc) => <EvidencePolicyDoc doc={doc} />}
-			/>
-			<PolicyDocument
-				title="Relevance policy"
-				pool={pool}
-				kind="relevancePolicy"
-				render={(doc) => <RelevancePolicyDoc doc={doc} />}
-			/>
-			<Parameters pool={pool} />
-		</>
+		<OpenNewspaper>
+			{(answer) => {
+				const { pool } = answer.data;
+				return (
+					<>
+						<header className="page-header">
+							<h1>{PAGE_TITLE.policies}</h1>
+						</header>
+						<DataSources answer={answer} />
+						<PolicyDocument
+							title="Claim template"
+							pool={pool}
+							kind="claimTemplate"
+							render={(doc) => <ClaimTemplateDoc doc={doc} />}
+						/>
+						<PolicyDocument
+							title="Evidence policy"
+							pool={pool}
+							kind="evidencePolicy"
+							render={(doc) => <EvidencePolicyDoc doc={doc} />}
+						/>
+						<PolicyDocument
+							title="Relevance policy"
+							pool={pool}
+							kind="relevancePolicy"
+							render={(doc) => <RelevancePolicyDoc doc={doc} />}
+						/>
+						<Parameters pool={pool} />
+					</>
+				);
+			}}
+		</OpenNewspaper>
 	);
 }

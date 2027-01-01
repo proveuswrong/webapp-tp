@@ -1,5 +1,6 @@
 /** Names of pages, sections, fields and buttons, each kept once; `docs/glossary.source.md` says what the terms mean. */
 
+export const A_FACTORY_OF_NEWSPAPERS = "A factory of newspapers";
 export const NO_LONGER_RECOMMENDED = "No longer recommended";
 export const NEWSPAPER_ACTIONS = "Newspaper actions";
 export const newspaperNumber = (poolId: bigint) => `Newspaper ${poolId}`;

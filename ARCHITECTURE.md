@@ -48,7 +48,8 @@ action code; a wallet used before is taken up again without a prompt if the same
 account is still in use there, on the right network. Actions are registered as extensions of the reading pages. The endpoints come from
 the runtime configuration file; reading pages then take their data through the failover reader
 and the verifying content client, and each result names its source. Action panels also check
-their target and quote costs against the chain directly. The shell reads the pause, stop and
+their target and quote costs against the chain directly. The shell reads the newspaper an address
+names, for the masthead and the newspaper's own pages. It also reads the pause, stop and
 protocol time from the chain on every page, to announce them and to put deadlines on the calendar.
 With a wallet connected, and while an up-to-date indexer and the chain answer, every page also names the votes its curator still owes.
 

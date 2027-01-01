@@ -8,7 +8,7 @@ To change a term, change its row in `docs/glossary.source.md` and the labels it 
 
 ## Newspapers and people
 
-Truth Post is a factory of newspapers: one set of rules that prints many of them. A newspaper has no editor, and nobody checks the names that founders give.
+The home page introduces Truth Post as “A factory of newspapers”: one set of rules that prints many of them. A newspaper has no editor, and nobody checks the names that founders give.
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|

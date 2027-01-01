@@ -1,11 +1,7 @@
 import type { Pool } from "@truth-post/sdk";
-import {
-	NO_LONGER_RECOMMENDED,
-	newspaperNumber,
-	START_A_NEWSPAPER,
-} from "../copy/labels.ts";
+import { NO_LONGER_RECOMMENDED, newspaperNumber } from "../copy/labels.ts";
 import { Link } from "../router/Router.tsx";
-import { PAGE_TITLE, PATTERN, poolPath } from "../routes.ts";
+import { PAGE_TITLE, poolPath } from "../routes.ts";
 import { DataSources } from "../shell/DataSources.tsx";
 import { useShell } from "../shell/ShellContext.tsx";
 import { useRead } from "../shell/useRead.ts";
@@ -52,16 +48,9 @@ export function DirectoryPage() {
 		<>
 			<header className="page-header">
 				<h1>{PAGE_TITLE.directory}</h1>
-				<p className="dek">
-					Each newspaper has its own topic, rules, budget and curators. None has
-					an editor: anyone can publish a claim, curators drawn by lot decide
-					how relevant it is, and an outside court decides challenges.
-				</p>
-				<p className="meta">
-					Founders choose the names, and nobody checks them.
-				</p>
 				<p>
-					<Link to={PATTERN.createPool}>{START_A_NEWSPAPER}</Link>
+					Each has its own topic, rules, budget and curators. Founders choose
+					the names, and nobody checks them.
 				</p>
 			</header>
 			{pools.state === "loading" ? <Loading what="newspapers" /> : null}

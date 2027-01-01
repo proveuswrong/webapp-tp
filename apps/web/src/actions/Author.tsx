@@ -15,7 +15,6 @@ import {
 	AUTHORS_BOND,
 	CLAIM_TEXT,
 	INITIAL_EVIDENCE,
-	NO_LONGER_RECOMMENDED,
 	PUBLISH_A_CLAIM,
 	PUBLISH_CLAIM,
 	PUBLISH_REVISION,
@@ -161,12 +160,6 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 	const classes = sourceClassesOfClaims(rules, policy);
 	return (
 		<div className="stack">
-			{pool.status === "Deprecated" && (
-				<Notice tone="caution" title={NO_LONGER_RECOMMENDED}>
-					The founder no longer recommends this newspaper. Check for a successor
-					before publishing.
-				</Notice>
-			)}
 			<p>
 				<Link to={poolSubPath(PATTERN.policies, pool.poolId)}>
 					Read {pool.name} policies

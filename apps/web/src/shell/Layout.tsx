@@ -1,10 +1,9 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { formatDay } from "../format/time.ts";
 import { Link, type RouteDefinition, useRouter } from "../router/Router.tsx";
 import { PAGE_TITLE, PATTERN, SITE_NAME } from "../routes.ts";
-import { classes } from "../ui/classes.ts";
 import { Notice } from "../ui/index.ts";
 import { Slot } from "./actionMount.tsx";
+import { useNewspaper } from "./Newspaper.tsx";
 import { Safeguards } from "./Safeguards.tsx";
 import { useShell } from "./ShellContext.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
@@ -49,11 +48,16 @@ function DeploymentNotice() {
 
 function useRouteAnnouncement(title: string) {
 	const { location } = useRouter();
+	const newspaper = useNewspaper();
+	const newspaperName =
+		newspaper?.state === "ok" ? newspaper.data?.pool.name : undefined;
 	const mainRef = useRef<HTMLElement>(null);
 	const announcedPath = useRef(location.pathname);
 	useEffect(() => {
-		document.title = `${title} · ${SITE_NAME}`;
-	}, [title]);
+		document.title = [title, newspaperName, SITE_NAME]
+			.filter(Boolean)
+			.join(" · ");
+	}, [title, newspaperName]);
 	useEffect(() => {
 		const navigated = announcedPath.current !== location.pathname;
 		announcedPath.current = location.pathname;
@@ -65,16 +69,21 @@ function useRouteAnnouncement(title: string) {
 export function Layout({
 	title,
 	nav,
+	atHome,
+	masthead,
+	advice,
 	children,
 }: {
 	title: string;
 	nav: readonly RouteDefinition[];
+	atHome: boolean;
+	masthead: ReactNode;
+	advice: ReactNode;
 	children: ReactNode;
 }) {
 	const { config } = useShell();
 	const { location } = useRouter();
 	const mainRef = useRouteAnnouncement(title);
-	const onHomePage = location.pathname === PATTERN.directory;
 	return (
 		<Safeguards>
 			{(safeguardNotices) => (
@@ -83,25 +92,18 @@ export function Layout({
 						Skip to content
 					</a>
 					<div className="page">
-						<header
-							className={classes("masthead", onHomePage && "masthead--home")}
-						>
-							<Link className="nameplate" to={PATTERN.directory}>
-								<span className="emblem" aria-hidden="true" />
-								<span className="nameplate__title">{SITE_NAME}</span>
-							</Link>
-							<p className="masthead__folio">
-								{onHomePage ? <span>{formatDay(new Date())}</span> : null}
-								<span>
-									Bonded claims, open to challenge. Confidence measures
-									exposure, not truth.
-								</span>
-							</p>
-							<div className="bar">
+						<header>
+							<div className="strip">
+								{atHome ? null : (
+									<Link className="maker" to={PATTERN.directory}>
+										<span className="emblem" aria-hidden="true" />
+										{SITE_NAME}
+									</Link>
+								)}
 								<nav className="primary-nav" aria-label="Primary">
 									<ul>
 										<li>
-											<Link to={PATTERN.directory} current={onHomePage}>
+											<Link to={PATTERN.directory} current={atHome}>
 												{PAGE_TITLE.directory}
 											</Link>
 										</li>
@@ -127,9 +129,11 @@ export function Layout({
 								</nav>
 								<Slot name="header.wallet" props={{}} />
 							</div>
+							{masthead}
 						</header>
 						<div className="banner-stack">
 							<Slot name="page.notices" props={{}} />
+							{advice}
 							{safeguardNotices}
 							<SimulationNotices />
 							<DeploymentNotice />

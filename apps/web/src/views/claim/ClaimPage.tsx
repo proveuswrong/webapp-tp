@@ -7,8 +7,8 @@ import {
 	WHAT_WOULD_PROVE_IT_FALSE,
 } from "../../copy/labels.ts";
 import { claimStatus, earlierRevisionRecord } from "../../copy/status.ts";
-import { Link, type RouteProps } from "../../router/Router.tsx";
-import { PARAM, parseId, poolPath } from "../../routes.ts";
+import type { RouteProps } from "../../router/Router.tsx";
+import { PARAM, parseId } from "../../routes.ts";
 import { Slot } from "../../shell/actionMount.tsx";
 import { DataSources, GatewayNote } from "../../shell/DataSources.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
@@ -23,7 +23,6 @@ import {
 	StatusBadge,
 } from "../../ui/index.ts";
 import { fallbackHeadline, useClaimManifest } from "../ClaimHeadline.tsx";
-import { DeprecatedPoolNotice } from "../PoolHeader.tsx";
 import { Loading, NotFound, ReadFailure } from "../ReadFailure.tsx";
 import { ChallengesSection } from "./ChallengesSection.tsx";
 import {
@@ -112,7 +111,7 @@ function ArticleSection({ cid }: { cid: string }) {
 }
 
 function ClaimArticle({ detail }: { detail: ClaimDetail }) {
-	const { claim, pool } = detail;
+	const { claim } = detail;
 	const manifest = useClaimManifest(claim);
 	const { gatewayLabel } = useShell();
 	const status = claimStatus(claim);
@@ -124,7 +123,6 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 		<article aria-labelledby={headlineId}>
 			<header className="page-header">
 				<p className="kicker">
-					<Link to={poolPath(pool.poolId)}>{pool.name}</Link>
 					<span>Claim {claim.claimId.toString()}</span>
 					<span>Revision {claim.currentRevision}</span>
 				</p>
@@ -143,7 +141,6 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 						<a href={`#${ACTIONS_ANCHOR}`}>Challenge or act on this claim</a>
 					</p>
 				)}
-				<DeprecatedPoolNotice pool={pool} />
 			</header>
 			{manifest.state === "unavailable" ? (
 				<ContentUnavailable state={manifest} what="The claim text" />
