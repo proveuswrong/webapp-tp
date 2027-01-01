@@ -98,6 +98,7 @@ export function createContractReads({
 		nextRelevanceRoundAt: (poolId: bigint, itemId: bigint) =>
 			scheduler.nextRelevanceRoundAt([poolId, itemId]),
 		round: (roundId: bigint) => engine.round([roundId]),
+		randomnessOf: (roundId: bigint) => engine.randomnessOf([roundId]),
 		draftedCurators: (roundId: bigint) => engine.draftedCurators([roundId]),
 		seat: (roundId: bigint, curator: Address) =>
 			engine.seat([roundId, curator]),

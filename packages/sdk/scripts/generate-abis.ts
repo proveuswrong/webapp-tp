@@ -21,6 +21,24 @@ const targets = {
 	relevanceEngine: "IRelevanceEngine",
 	appealChains: "IAppealChains",
 } satisfies Record<DeploymentAddressKey, string>;
+const contractsDeclaringErrors = [
+	"ReleaseDirectory",
+	"Safeguards",
+	targets.utilityToken,
+	"ChainlinkRandomness",
+	"BlockhashRandomness",
+	"KlerosV2Court",
+	targets.arbitrator,
+	"PoolRegistry",
+	"ReputationLedger",
+	"ClaimRegistry",
+	"ChallengeManager",
+	"CuratorStakeLedger",
+	"PoolBudgetLedger",
+	"OrdinaryRoundScheduler",
+	"RelevanceEngine",
+	"AppealChains",
+];
 type Artifact = {
 	abi: Abi;
 	metadata: {
@@ -69,6 +87,34 @@ function enumBindings(source: string) {
 	return lines;
 }
 
+function currentSources(
+	{ root, src }: Layout,
+	name: string,
+	{ metadata }: Artifact,
+) {
+	return Object.entries(metadata.sources)
+		.filter(([file]) => file.startsWith(src))
+		.map(([file, meta]) => {
+			const bytes = readFileSync(new URL(file, root));
+			if (keccak256(bytes) !== meta.keccak256)
+				throw new Error(
+					`Stale artifact for ${name}: rebuild ${file} with forge build.`,
+				);
+			return [file, bytes.toString("utf8")] as const;
+		});
+}
+
+function errorBindings(layout: Layout) {
+	const byDefinition = new Map<string, Abi[number]>();
+	for (const name of contractsDeclaringErrors) {
+		const artifact = binding(layout, name);
+		currentSources(layout, name, artifact);
+		for (const item of artifact.abi)
+			if (item.type === "error") byDefinition.set(JSON.stringify(item), item);
+	}
+	return [...byDefinition].sort().map(([, error]) => error);
+}
+
 export function generateAbiModule(root: URL) {
 	const { src, out } = JSON.parse(
 		execFileSync("forge", ["config", "--json"], {
@@ -80,18 +126,16 @@ export function generateAbiModule(root: URL) {
 	const lines: string[] = [];
 	const sources = new Map<string, string>();
 	for (const [key, name] of Object.entries(targets)) {
-		const { abi, metadata } = binding(layout, name);
-		lines.push(`export const ${key}Abi = ${JSON.stringify(abi)} as const;`);
-		for (const [file, meta] of Object.entries(metadata.sources)) {
-			if (!file.startsWith(layout.src)) continue;
-			const bytes = readFileSync(new URL(file, root));
-			if (keccak256(bytes) !== meta.keccak256)
-				throw new Error(
-					`Stale artifact for ${name}: rebuild ${file} with forge build.`,
-				);
-			sources.set(file, bytes.toString("utf8"));
-		}
+		const artifact = binding(layout, name);
+		lines.push(
+			`export const ${key}Abi = ${JSON.stringify(artifact.abi)} as const;`,
+		);
+		for (const [file, source] of currentSources(layout, name, artifact))
+			sources.set(file, source);
 	}
+	lines.push(
+		`export const contractErrorsAbi = ${JSON.stringify(errorBindings(layout))} as const;`,
+	);
 	lines.push(
 		`export const contracts = {${Object.keys(targets)
 			.map((key) => `${key}:${key}Abi`)

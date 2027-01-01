@@ -92,6 +92,7 @@ export {
 	type RevisionHistoryEntry,
 	RevisionHistoryEntrySchema,
 	RevisionHistorySchema,
+	sourceClassLabel,
 } from "./documents.ts";
 export {
 	type ChainRelevanceWindows,
