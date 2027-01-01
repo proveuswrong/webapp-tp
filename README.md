@@ -129,4 +129,5 @@ origin, the indexer repository.
 
 ## Licence
 
-[MIT](LICENSE).
+[MIT](LICENSE), except the Texturina typeface, which is under the
+[SIL Open Font License](apps/web/public/fonts/texturina/OFL.txt).
