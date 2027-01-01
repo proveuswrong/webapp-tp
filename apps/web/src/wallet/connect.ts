@@ -1,12 +1,15 @@
+import { type Infer, s } from "@truth-post/content";
 import {
 	type Address,
 	type Chain,
 	createWalletClient,
 	custom,
+	getAddress,
 	http,
 	type Transport,
 } from "viem";
 import { foundry } from "viem/chains";
+import { parsedAs, storageSlot } from "../shell/browserStorage.ts";
 
 function developmentEndpoint(chain: Chain) {
 	const endpoint = chain.rpcUrls.default.http[0];
@@ -21,8 +24,11 @@ function developmentEndpoint(chain: Chain) {
 
 export const isDevelopment = (chain: Chain) => !!developmentEndpoint(chain);
 
+const SESSION_KINDS = ["injected", "synthetic"] as const;
+type SessionKind = (typeof SESSION_KINDS)[number];
+
 function session(
-	kind: "injected" | "synthetic",
+	kind: SessionKind,
 	chain: Chain,
 	transport: Transport,
 	account: Address,
@@ -58,15 +64,60 @@ export async function verifySession({ client, kind }: Session) {
 		throw new Error("The wallet account changed. Reconnect and review again.");
 }
 
-export async function connectInjected(
-	chain: Chain,
-	provider: { request(request: { method: string }): Promise<unknown> },
-) {
-	const transport = custom(provider, { retryCount: 0 });
+type Provider = { request(request: { method: string }): Promise<unknown> };
+const injectedTransport = (provider: Provider) =>
+	custom(provider, { retryCount: 0 });
+
+export async function connectInjected(chain: Chain, provider: Provider) {
+	const transport = injectedTransport(provider);
 	const client = createWalletClient({ chain, transport });
 	const address = activeAccount(await client.requestAddresses());
 	await verifyNetwork(client);
 	return session("injected", chain, transport, address);
+}
+
+const RememberedSchema = s.object({
+	kind: s.oneOf(SESSION_KINDS),
+	account: s.string(),
+});
+type Remembered = Infer<typeof RememberedSchema>;
+
+/** Takes up an earlier session without a wallet prompt. Rejects if its account or network is not in use any more. */
+export async function reconnect(
+	chain: Chain,
+	provider: Provider | undefined,
+	remembered: Remembered,
+) {
+	const { kind } = remembered;
+	const account = getAddress(remembered.account);
+	const restored =
+		kind === "synthetic"
+			? (await syntheticAccounts(chain)).find(
+					({ client }) => client.account.address === account,
+				)
+			: provider && session(kind, chain, injectedTransport(provider), account);
+	if (!restored) throw new Error("The earlier account is not available.");
+	await verifySession(restored);
+	return restored;
+}
+
+const lastSession = (deploymentId: string) =>
+	storageSlot("localStorage", `wallet.${deploymentId}`);
+
+export const rememberedSession = (deploymentId: string) =>
+	parsedAs(RememberedSchema, lastSession(deploymentId).read());
+
+export function rememberSession(
+	deploymentId: string,
+	current: Session | undefined,
+) {
+	const remembered: Remembered | undefined = current && {
+		kind: current.kind,
+		account: current.client.account.address,
+	};
+	lastSession(deploymentId).write(
+		remembered ? JSON.stringify(remembered) : null,
+	);
 }
 
 export async function syntheticAccounts(chain: Chain) {

@@ -1,3 +1,5 @@
+import { storageSlot } from "./browserStorage.ts";
+
 const FOLLOWS_SYSTEM = "system";
 
 /** Every theme preference a reader can pick, with its label; the types derive from it. */
@@ -14,11 +16,11 @@ function isThemePreference(value: string | null): value is ThemePreference {
 	return value !== null && Object.hasOwn(THEME_PREFERENCE_LABEL, value);
 }
 
-const STORAGE_KEY = "truth-post.theme";
+const kept = storageSlot("localStorage", "theme");
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function storedPreference(): ThemePreference {
-	const value = window.localStorage.getItem(STORAGE_KEY);
+	const value = kept.read();
 	return isThemePreference(value) ? value : FOLLOWS_SYSTEM;
 }
 
@@ -40,9 +42,7 @@ export function renderStoredTheme(): void {
  * it when the operating-system scheme changes. Returns the function that stops following.
  */
 export function applyTheme(preference: ThemePreference): () => void {
-	if (preference === FOLLOWS_SYSTEM)
-		window.localStorage.removeItem(STORAGE_KEY);
-	else window.localStorage.setItem(STORAGE_KEY, preference);
+	kept.write(preference === FOLLOWS_SYSTEM ? null : preference);
 	render(preference);
 	if (preference !== FOLLOWS_SYSTEM) return () => {};
 	const query = window.matchMedia(DARK_QUERY);

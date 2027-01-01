@@ -36,14 +36,16 @@ which the record and its check bound: a change is made at the origin and copied 
 
 The chain holds all canonical protocol state. Content gateways hold documents addressed by the
 hash recorded on chain. An indexer holds a disposable projection. Browser storage holds only the
-reader's own local data, such as the theme choice and a curator's encrypted ballot openings. The
+reader's own local data, such as the theme choice, the wallet account in use, an unpublished claim and a
+curator's encrypted ballot openings. The
 local stack keeps its generated configuration and the records of the processes it supervises in
 its runtime directory.
 
 ## Interface
 
 `apps/web` is a single-page application. Reading needs no wallet and does not depend on the
-action code: actions are registered as extensions of the reading pages. The endpoints come from
+action code; a wallet used before is taken up again without a prompt if the same
+account is still in use there, on the right network. Actions are registered as extensions of the reading pages. The endpoints come from
 the runtime configuration file; reading pages then take their data through the failover reader
 and the verifying content client, and each result names its source. Action panels also check
 their target and quote costs against the chain directly. The shell reads the pause, stop and

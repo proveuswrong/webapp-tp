@@ -3,7 +3,7 @@ import type { Pool } from "@truth-post/sdk";
 import { type InputHTMLAttributes, type ReactNode, useState } from "react";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
 import { PARAM } from "../routes.ts";
-import { useRead, useShell } from "../shell/index.ts";
+import { storageSlot, useRead, useRouter, useShell } from "../shell/index.ts";
 import { Button, Field, Notice, Section } from "../ui/index.ts";
 import { stageEvidence } from "./documents.ts";
 import { problem } from "./input.ts";
@@ -53,7 +53,8 @@ export function Text({
 	);
 }
 
-let lastChosenPool: string | null = null;
+const lastChosenPool = (deploymentId: string) =>
+	storageSlot("localStorage", `pool.${deploymentId}`);
 
 export function PoolPicker({
 	query,
@@ -67,10 +68,14 @@ export function PoolPicker({
 		(source) => source.getPools(config.deploymentId),
 		[config.deploymentId],
 	);
-	const [id, setId] = useState(() => query.get(PARAM.pool) ?? lastChosenPool);
+	const { location, navigate } = useRouter();
+	const lastChosen = lastChosenPool(config.deploymentId);
+	const id = query.get(PARAM.pool) ?? lastChosen.read();
 	const choose = (next: string) => {
-		lastChosenPool = next;
-		setId(next);
+		lastChosen.write(next);
+		const search = new URLSearchParams(query);
+		search.set(PARAM.pool, next);
+		navigate(`${location.pathname}?${search}`, { replace: true });
 	};
 	if (pools.state === "loading") return <p role="status">Loading pools…</p>;
 	if (pools.state === "error")
@@ -120,23 +125,26 @@ export function PoolPicker({
 	);
 }
 
+export const MINIMUM_ROWS = 1;
+
 export function Repeater({
 	title,
 	add,
+	initialRows = MINIMUM_ROWS,
 	children,
 }: {
 	title: string;
 	add: string;
+	initialRows?: number;
 	children: (index: number) => ReactNode;
 }) {
-	const minimumRows = 1;
-	const [count, setCount] = useState(minimumRows);
+	const [count, setCount] = useState(initialRows);
 	return (
 		<Section title={title} level={3}>
 			{Array.from({ length: count }, (_, i) => children(i))}
 			<div className="cluster">
 				<Button onClick={() => setCount(count + 1)}>{add}</Button>
-				{count > minimumRows && (
+				{count > MINIMUM_ROWS && (
 					<Button variant="quiet" onClick={() => setCount(count - 1)}>
 						Remove last
 					</Button>
@@ -146,8 +154,9 @@ export function Repeater({
 	);
 }
 
+export const EVIDENCE_TITLE = "evidenceTitle";
 const evidenceFields = {
-	title: "evidenceTitle",
+	title: EVIDENCE_TITLE,
 	source: "sourceClass",
 	text: "evidenceText",
 	quote: "quotedPassage",

@@ -2,6 +2,7 @@ import { createTruthPostChain, type DeploymentConfig } from "@truth-post/sdk";
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
@@ -14,6 +15,9 @@ import { Button, Dialog, Field, Hash, Notice } from "../ui/index.ts";
 import {
 	connectInjected,
 	isDevelopment,
+	reconnect,
+	rememberedSession,
+	rememberSession,
 	type Session,
 	syntheticAccounts,
 } from "./connect.ts";
@@ -22,6 +26,8 @@ type Wallet = {
 	chain: Chain | undefined;
 	development: boolean;
 	session: Session | undefined;
+	/** Whether the session of an earlier visit is still being restored. */
+	restoring: boolean;
 	account: Address | undefined;
 	choose: () => void;
 };
@@ -54,6 +60,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 	const { config } = useShell();
 	const toast = useToast();
 	const [session, setSession] = useState<Session>();
+	const [restoring, setRestoring] = useState(
+		() => rememberedSession(config.deploymentId) !== undefined,
+	);
 	const [open, setOpen] = useState(false);
 	const chain = useMemo(
 		() =>
@@ -62,17 +71,49 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 				: undefined,
 		[config],
 	);
+	const development =
+		config.profile === "development" && !!chain && isDevelopment(chain);
 	const wallet = useMemo(
 		() => ({
 			chain,
-			development:
-				config.profile === "development" && !!chain && isDevelopment(chain),
+			development,
 			session,
+			restoring,
 			account: session?.client.account.address,
 			choose: () => setOpen(true),
 		}),
-		[config.profile, chain, session],
+		[chain, development, session, restoring],
 	);
+	const adopt = useCallback(
+		(next: Session | undefined) => {
+			rememberSession(config.deploymentId, next);
+			setSession(next);
+			setRestoring(false);
+		},
+		[config.deploymentId],
+	);
+
+	useEffect(() => {
+		const remembered = rememberedSession(config.deploymentId);
+		if (
+			!chain ||
+			!remembered ||
+			(remembered.kind === "synthetic" && !development)
+		)
+			return setRestoring(false);
+		let current = true;
+		reconnect(chain, injected(), remembered)
+			.then((restored) => {
+				if (current) setSession((chosen) => chosen ?? restored);
+			})
+			.catch(() => undefined)
+			.finally(() => {
+				if (current) setRestoring(false);
+			});
+		return () => {
+			current = false;
+		};
+	}, [chain, development, config.deploymentId]);
 
 	useEffect(() => {
 		const provider = injected();
@@ -83,7 +124,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 		)
 			return;
 		const disconnect = () => {
-			setSession(undefined);
+			adopt(undefined);
 			toast.show(
 				"caution",
 				"Wallet changed. Reconnect to review actions with the new account or network.",
@@ -93,7 +134,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 		return () => {
 			for (const event of events) provider.removeListener?.(event, disconnect);
 		};
-	}, [session, toast]);
+	}, [session, toast, adopt]);
 
 	return (
 		<Context.Provider value={wallet}>
@@ -102,7 +143,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 				<Chooser
 					onClose={() => setOpen(false)}
 					select={(next) => {
-						setSession(next);
+						adopt(next);
 						setOpen(false);
 					}}
 				/>
@@ -114,9 +155,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 export const syntheticLabel = "Synthetic · test funds";
 
 export function WalletMenu() {
-	const { session, account, choose } = useWallet();
+	const { session, restoring, account, choose } = useWallet();
 	if (!session || !account)
-		return <Button onClick={choose}>Connect wallet</Button>;
+		return (
+			<Button onClick={choose}>
+				{restoring ? "Reconnecting wallet…" : "Connect wallet"}
+			</Button>
+		);
 	const kind = session.kind === "synthetic" ? syntheticLabel : "Wallet";
 	return (
 		<Button onClick={choose} title={account} aria-label="Switch account">

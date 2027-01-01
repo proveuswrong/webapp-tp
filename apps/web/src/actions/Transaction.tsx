@@ -60,6 +60,7 @@ type Plan = {
 	/** Checked on the public gateway after publishing and before signing, where the deployment names one. */
 	jurorsRead?: readonly JurorDocument[];
 	beforeSigning?: () => Promise<void>;
+	onSuccess?: () => void;
 };
 type Review = Plan & {
 	session: Session;
@@ -224,6 +225,7 @@ function Transactions({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		if (location) dismissOnNavigation();
 	}, [location]);
+	const walletAsks = review?.session.kind === "injected";
 	async function confirm() {
 		if (
 			!review ||
@@ -267,9 +269,9 @@ function Transactions({ children }: { children: ReactNode }) {
 				},
 			);
 			setProgress(
-				review.session.kind === "synthetic"
-					? "Sending from synthetic account…"
-					: "Confirm in your wallet…",
+				walletAsks
+					? "Confirm in your wallet…"
+					: "Sending from synthetic account…",
 			);
 			const tx = await submitPreparedCall({
 				publicClient,
@@ -282,7 +284,10 @@ function Transactions({ children }: { children: ReactNode }) {
 			const mined = await tx.waitForReceipt();
 			if (mined.status !== "success")
 				setFailure("Transaction reverted. Network fees may still be charged.");
-			else setReceipt(mined);
+			else {
+				setReceipt(mined);
+				review.onSuccess?.();
+			}
 			refresh();
 			void refreshOnceIndexed(mined.blockNumber);
 		} catch (cause) {
@@ -334,7 +339,9 @@ function Transactions({ children }: { children: ReactNode }) {
 								<>
 									<Button onClick={close}>Back</Button>
 									<Button variant="primary" onClick={confirm}>
-										Confirm transaction
+										{walletAsks
+											? "Continue to your wallet"
+											: "Confirm transaction"}
 									</Button>
 								</>
 							)
@@ -392,7 +399,7 @@ function Transactions({ children }: { children: ReactNode }) {
 												detail: <Hash full value={review.call.address} />,
 											},
 											{
-												term: "Send now",
+												term: "Amount to send",
 												detail: (
 													<>
 														<EthAmount wei={review.call.value ?? 0n} /> plus
@@ -420,7 +427,13 @@ function Transactions({ children }: { children: ReactNode }) {
 											</details>
 										</Notice>
 									)}
-									<p>Once included, this action cannot be undone.</p>
+									<p>
+										{!hash &&
+											!failure &&
+											walletAsks &&
+											"Your wallet asks for your approval before the transaction is sent. "}
+										Once included, this action cannot be undone.
+									</p>
 								</>
 							)}
 						</div>

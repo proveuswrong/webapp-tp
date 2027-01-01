@@ -35,14 +35,16 @@ authoring and curation routes, and contextual pool, claim, challenge, round and 
 via `ActionExtension`. A shared dialog shows signer, network, costs
 and consequences before upload or signature and tracks receipts across navigation. After a receipt it refreshes
 the page, and once more if an indexer it watches gets to that block before a limited number of checks runs out.
-`PoolPicker` in `apps/web/src/actions/Fields.tsx` keeps the pool a visitor last chose, for authoring and curation alike, until the
-page is loaded anew.
+The browser keeps what a reload would lose: local storage holds the wallet account in use, which
+`apps/web/src/wallet/connect.ts` restores without a wallet prompt only if it is still the one in use, on the right network,
+and the pool last chosen in `PoolPicker` (`apps/web/src/actions/Fields.tsx`); session storage holds the texts of an
+unpublished claim (`apps/web/src/actions/Draft.tsx`), never its files.
 Reading pages and actions both build on `apps/web/src/ui`, the shared accessible primitives; its
 `ToastProvider` owns the transient notifications and their expiry.
 A claim's page shows each piece of evidence as its author described it, with the text of a source kept on IPFS
 if it is a plain text, Markdown or CSV file in UTF-8 (`apps/web/src/views/claim/EvidenceDocument.tsx`), always as plain text. Evidence submitted
 after publication is opened only where its identifier matches the hash recorded with it on chain.
-A form for evidence never fills in its source class, because jurors read it beside the evidence. It lists the classes that
+A form for evidence never proposes a source class, because jurors read it beside the evidence. It lists the classes that
 `sourceClasses` or, before publication, `sourceClassesOfClaims` finds in the pool's documents and falls back to free text
 where there are none to list; evidence filed later can also be the filer's own statement.
 Article bodies fetched from gateways are untrusted: `apps/web/src/format/markdown.ts` parses a

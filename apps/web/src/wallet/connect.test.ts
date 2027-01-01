@@ -6,6 +6,7 @@ import { foundry, mainnet } from "viem/chains";
 import {
 	connectInjected,
 	isDevelopment,
+	reconnect,
 	syntheticAccounts,
 	verifySession,
 } from "./connect.ts";
@@ -80,4 +81,26 @@ test("a wallet granting no accounts leaves the reader disconnected", async () =>
 		connectInjected(foundry, { request: async () => [] }),
 		/account/,
 	);
+});
+
+test("an earlier connection returns without a wallet prompt, and only for the same account and network", async () => {
+	let accounts = [alice];
+	let chainId: number = foundry.id;
+	const asked: string[] = [];
+	const provider = {
+		async request({ method }: { method: string }) {
+			asked.push(method);
+			return method === "eth_chainId" ? numberToHex(chainId) : accounts;
+		},
+	};
+	const earlier = { kind: "injected", account: alice } as const;
+	const restored = await reconnect(foundry, provider, earlier);
+	assert.equal(restored.client.account.address, alice);
+	assert.ok(!asked.includes("eth_requestAccounts"));
+	accounts = [bob];
+	await assert.rejects(reconnect(foundry, provider, earlier), /account/);
+	accounts = [alice];
+	chainId = mainnet.id;
+	await assert.rejects(reconnect(foundry, provider, earlier), /network/);
+	await assert.rejects(reconnect(foundry, undefined, earlier), /available/);
 });

@@ -235,6 +235,28 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	await expect(
 		page.getByRole("alert").filter({ hasText: /bond of at least 0\.1 ETH/ }),
 	).toBeVisible();
+	const secondProposition = "It is late.";
+	await button(page, "Add another proposition").click();
+	await button(page, "Add another piece of evidence").click();
+	await form
+		.getByLabel("Proposition 2", { exact: true })
+		.fill(secondProposition);
+	await page.reload();
+	await expect(form.getByLabel("Headline", { exact: true })).toHaveValue(
+		answers.Headline,
+	);
+	await expect(form.getByLabel("Proposition 2", { exact: true })).toHaveValue(
+		secondProposition,
+	);
+	await expect(sourceClass).toHaveValue("press-release");
+	const secondClass = form.getByLabel("Source class 2", { exact: true });
+	await expect(secondClass).toHaveValue("");
+	await button(page, "Start over").click();
+	await expect(secondClass).toHaveCount(0);
+	await expect(form.getByLabel("Headline", { exact: true })).toHaveValue("");
+	for (const [label, answer] of Object.entries(answers))
+		await form.getByLabel(label, { exact: true }).fill(answer);
+	await sourceClass.selectOption("press release");
 	await form
 		.getByLabel("Author bond (ETH)", { exact: true })
 		.fill(MINIMUM_BOND);
@@ -258,7 +280,18 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	const review = page.getByRole("dialog");
 	await expect(review).toContainText("Warnings, not editorial approval");
 	await expect(review).toContainText("falsifiability criteria");
-	await expect(button(page, "Confirm transaction")).toBeEnabled();
+	await button(page, "Back").click();
+	await page.reload();
+	await expect(form.getByLabel("Headline", { exact: true })).toHaveValue(
+		answers.Headline,
+	);
+	await button(page, "Post claim").click();
+	await button(page, "Confirm transaction").click();
+	await expect(review).toContainText("Transaction confirmed");
+	await button(page, "Done").click();
+	await expect(form.getByLabel("Headline", { exact: true })).toHaveValue("");
+	await page.reload();
+	await expect(form.getByLabel("Headline", { exact: true })).toHaveValue("");
 });
 
 test("evidence can still be classed in free text while no gateway serves the pool's policy", async ({
