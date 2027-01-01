@@ -13,6 +13,7 @@ import {
 	Section,
 	Time,
 } from "../../ui/index.ts";
+import { OpenAppeal } from "./OpenAppeal.tsx";
 
 const ACCRUAL_LABEL = {
 	Accruing: "Accruing while the claim is live and unchallenged",
@@ -26,6 +27,10 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 	const current = claim.revisions.find(
 		(revision) => revision.revision === claim.currentRevision,
 	);
+	const openAppeals = detail.appealChains.filter(
+		(chain) => chain.status === "Open",
+	);
+	const appealsHoldRounds = openAppeals.length > 0;
 	const percentile = isMainFeedEligible(claim)
 		? confidence.displayPercentile
 		: null;
@@ -65,13 +70,27 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 							revisions stay with those revisions and are never carried over.
 						</p>
 					)}
-					{claim.nextRelevanceRoundAt !== null ? (
+					{appealsHoldRounds ? (
+						<p className="meta">
+							No ordinary relevance round starts while a score can be appealed
+							or is under appeal. Once that has ended, the next can start after
+							another{" "}
+							{formatDuration(detail.pool.relevanceParams.cadenceSeconds)}.
+						</p>
+					) : claim.nextRelevanceRoundAt !== null ? (
 						<p className="meta">
 							A relevance round can start from{" "}
 							<Time seconds={claim.nextRelevanceRoundAt} />, once someone opens
 							the pool's due rounds and its budget covers them.
 						</p>
 					) : null}
+					{openAppeals.map((chain) => (
+						<OpenAppeal
+							key={chain.chainId.toString()}
+							claim={claim}
+							chain={chain}
+						/>
+					))}
 				</div>
 				<div>
 					<h3>{CONFIDENCE_SCORE}</h3>

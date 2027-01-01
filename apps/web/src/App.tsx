@@ -1,6 +1,7 @@
 import { FEED_VIEWS, type FeedView } from "@truth-post/sdk";
 import type { ReactNode } from "react";
 import {
+	Link,
 	type RouteDefinition,
 	RouterProvider,
 	useMatchedRoute,
@@ -58,7 +59,11 @@ const NOT_FOUND_TITLE = "Page not found";
 function NotFoundPage() {
 	return (
 		<Notice tone="neutral" title={NOT_FOUND_TITLE}>
-			<p>There is no page at this address.</p>
+			<p>
+				There is no page at this address. Claims, disputes and archives are
+				listed under their pool:{" "}
+				<Link to={PATTERN.directory}>see all pools</Link>.
+			</p>
 		</Notice>
 	);
 }

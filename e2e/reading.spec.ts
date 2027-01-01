@@ -140,6 +140,31 @@ test("a new revision does not inherit the previous revision's score", async ({
 	await expect(relevance).toContainText("never carried over");
 });
 
+test("a score under appeal shows what an appeal costs and by when without a wallet", async ({
+	page,
+	seed,
+}) => {
+	await page.goto(claimPath(seed, "admission"));
+	const scores = page
+		.getByRole("main")
+		.getByRole("region", { name: "Scores", exact: true });
+	const appeal = scores.getByRole("region", {
+		name: "The score of revision 1 is under appeal",
+	});
+	await expect(appeal).toContainText(
+		/Cost of one proposed score, shared by its backers\s*[\d.]+ ETH/,
+	);
+	await expect(appeal).toContainText(
+		/New scores can be proposed until\s*\S+.*\d{4}/,
+	);
+	await expect(scores).toContainText(
+		"No ordinary relevance round starts while a score can be appealed",
+	);
+	await expect(scores).not.toContainText("A relevance round can start from");
+	await appeal.getByRole("link", { name: /See the appeal/ }).click();
+	await expect(page).toHaveURL(/\/rounds\/\d+#level-1$/);
+});
+
 test("each adjudication record reads as its own status", async ({
 	page,
 	seed,
