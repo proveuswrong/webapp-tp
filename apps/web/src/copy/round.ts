@@ -150,9 +150,28 @@ export const DISPUTE_PHASES: readonly { phase: DisputePhase; label: string }[] =
 
 const WORD_BOUNDARY = /(?<=[a-z0-9])(?=[A-Z])/;
 
-/** Turns an on-chain cancellation reason identifier such as `QuorumNotMet` into "Quorum not met". */
-export function describeCancelReason(reason: string): string {
-	const words = reason.split(WORD_BOUNDARY).map((word) => word.toLowerCase());
+/** Turns an identifier used on chain, such as `QuorumFailed`, into "Quorum failed". */
+export function sentenceFromName(name: string): string {
+	const words = name.split(WORD_BOUNDARY).map((word) => word.toLowerCase());
 	const sentence = words.join(" ");
 	return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
+const CANCEL_REASON_EXPLANATION = new Map(
+	Object.entries({
+		NoBackedSeat:
+			"No curator had staked enough for a seat in time for this round.",
+		DraftCapExhausted:
+			"The draw ended before it found enough unlocked stake for every seat.",
+		RandomnessMissed:
+			"The random number did not arrive, or nobody drew the jury, before the deadline.",
+		QuorumFailed: "Votes were opened in time for too few seats.",
+		ItemExitedBeforeDraw:
+			"The claim was closed or withdrawn before its jury was drawn.",
+	}),
+);
+
+export function describeCancelReason(reason: string): string {
+	const explanation = CANCEL_REASON_EXPLANATION.get(reason);
+	return `${sentenceFromName(reason)}.${explanation ? ` ${explanation}` : ""}`;
 }

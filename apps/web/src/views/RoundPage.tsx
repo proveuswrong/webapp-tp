@@ -457,7 +457,7 @@ export function RoundPage({ params }: RouteProps) {
 				<p className="meta">
 					{status.explanation}
 					{round.cancelReason
-						? ` Reason: ${describeCancelReason(round.cancelReason)}.`
+						? ` Reason: ${describeCancelReason(round.cancelReason)}`
 						: null}
 				</p>
 			</header>

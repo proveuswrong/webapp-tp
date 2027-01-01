@@ -19,13 +19,13 @@ import {
 } from "react";
 import {
 	type Address,
-	BaseError,
 	createPublicClient,
 	http,
 	type PublicClient,
 	type Hash as TransactionHash,
 	type TransactionReceipt,
 } from "viem";
+import { refusal } from "../copy/refusal.ts";
 import {
 	INDEXER_ONLY,
 	type Shell,
@@ -286,8 +286,7 @@ function Transactions({ children }: { children: ReactNode }) {
 			refresh();
 			void refreshOnceIndexed(mined.blockNumber);
 		} catch (cause) {
-			const reason =
-				cause instanceof BaseError ? cause.shortMessage : problem(cause);
+			const reason = refusal(cause) ?? problem(cause);
 			setFailure(
 				submitted
 					? `Receipt not confirmed. Check the hash before resubmitting. ${reason}`

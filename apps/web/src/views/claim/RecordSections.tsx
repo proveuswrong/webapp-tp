@@ -164,7 +164,7 @@ export function RoundsSection({ detail }: { detail: ClaimDetail }) {
 								<p className="meta">
 									<RoundScore round={round} label="Issued score" />
 									{round.cancelReason
-										? ` Cancelled: ${describeCancelReason(round.cancelReason)}.`
+										? ` Cancelled: ${describeCancelReason(round.cancelReason)}`
 										: null}
 								</p>
 							</li>

@@ -12,6 +12,7 @@ import {
 	roundResult,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
@@ -319,6 +320,48 @@ function Settlement({ round }: { round: RelevanceRound }) {
 	);
 }
 
+function JuryDraw({
+	round: { roundId },
+	seatSize,
+}: {
+	round: RelevanceRound;
+	seatSize: bigint;
+}) {
+	const draw = useContract(`draw:${roundId}`, async (reads) => {
+		const [{ timetable }, [randomNumberArrived]] = await Promise.all([
+			reads.round(roundId),
+			reads.randomnessOf(roundId),
+		]);
+		return { deadline: timetable.randomnessDeadline, randomNumberArrived };
+	});
+	return (
+		<>
+			{draw?.data && (
+				<p>
+					{!draw.data.randomNumberArrived && `${RANDOM_NUMBER_MISSING} `}
+					Drawing at or after <Time seconds={draw.data.deadline} /> cancels this
+					attempt.
+				</p>
+			)}
+			<Action
+				label="Draft jury"
+				build={({ deployment }) => ({
+					call: prepareDraft({ deployment, roundId }),
+					review: (
+						<p>
+							Round #{String(roundId)} · Each drawn seat locks{" "}
+							<TokenAmount amount={seatSize} />. Missing a reveal forfeits what
+							is left of that lock to the pool. If the draw finds too little
+							unlocked stake, the attempt is cancelled.
+						</p>
+					),
+					result: outcome(deployment),
+				})}
+			/>
+		</>
+	);
+}
+
 export function RoundActions(props: SlotProps["round.actions"]) {
 	const {
 		round,
@@ -337,25 +380,7 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 	return (
 		<Section title="Round actions">
 			{phase === "draft" ? (
-				<Action
-					label="Draft jury"
-					build={async ({ deployment, reads }) => {
-						const { timetable } = await reads.round(roundId);
-						return {
-							call: prepareDraft({ deployment, roundId }),
-							review: (
-								<p>
-									Round #{String(roundId)} · Each drawn seat locks{" "}
-									<TokenAmount amount={policy.seatSize} />. Missing a reveal
-									forfeits what is left of that lock to the pool. If randomness
-									expires by <Time seconds={timetable.randomnessDeadline} /> or
-									the draw fails, the attempt is cancelled.
-								</p>
-							),
-							result: outcome(deployment),
-						};
-					}}
-				/>
+				<JuryDraw round={round} seatSize={policy.seatSize} />
 			) : phase === "issue" ? (
 				<Action
 					label="Issue ruling"
