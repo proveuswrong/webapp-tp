@@ -10,6 +10,7 @@ import {
 	computeCommitmentHash,
 	createContractReads,
 	type PreparedCall,
+	prepareActivateStake,
 	prepareApprove,
 	prepareCommit,
 	prepareComplete,
@@ -103,6 +104,17 @@ export function driveProtocol(local: LocalChain, accounts: readonly Address[]) {
 			await send(
 				prepareDeposit({ deployment, poolId: NEWS_POOL, amount }),
 				curator,
+			);
+			const [waiting] = await read.waitingDeposits(NEWS_POOL, curator);
+			assert.ok(waiting, "the deposit waits");
+			await until(waiting.countsFrom);
+			await send(
+				prepareActivateStake({
+					deployment,
+					poolId: NEWS_POOL,
+					curator,
+					maxDeposits: 1n,
+				}),
 			);
 		}
 	}

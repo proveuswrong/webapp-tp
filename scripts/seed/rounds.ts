@@ -114,6 +114,19 @@ export async function seedRounds(
 			address,
 		);
 	}
+	for (const { address } of curators) {
+		const [waiting] = await read.waitingDeposits(poolId, address);
+		assert(waiting, `the stake of ${address} waits`);
+		await until(waiting.countsFrom);
+		await send(
+			sdk.prepareActivateStake({
+				deployment,
+				poolId,
+				curator: address,
+				maxDeposits: 1n,
+			}),
+		);
+	}
 
 	async function draft(key: RoundKey) {
 		await mine();

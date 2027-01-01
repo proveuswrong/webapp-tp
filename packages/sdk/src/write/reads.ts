@@ -70,6 +70,9 @@ export function createContractReads({
 			token.allowance([owner, spender]),
 		rewardBalance: (poolId: bigint, account: Address) =>
 			stake.rewardBalance([poolId, account]),
+		stakeWaitSeconds: () => stake.waitSeconds(),
+		waitingDeposits: (poolId: bigint, curator: Address) =>
+			stake.waitingDeposits([poolId, curator]),
 		feeEntitlement: (account: Address) => budget.entitlement([account]),
 		feeReceivingAddress: (account: Address) =>
 			budget.receivingAddress([account]),

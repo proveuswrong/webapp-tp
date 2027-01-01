@@ -1286,14 +1286,13 @@ function applyStakeLedgerEvent(
 			}
 			return;
 		}
-		case "LockForfeitedToPool": {
+		case "LockForfeited": {
 			const { poolId, roundId, curator, amount } = event.args;
 			const stake = state.stakes.get(pairKey(poolId, addressKey(curator)));
 			if (stake !== undefined) {
 				debitStakeLock(stake, roundId, amount);
 				debitStakePenalty(stake, amount, event.protocolTime);
 			}
-			getOrCreateBudget(state, poolId).utilityTokenBalance += amount;
 			const round = state.rounds.get(roundId);
 			if (round !== undefined) {
 				round.totalNonParticipationSlashedTokens += amount;
@@ -1343,7 +1342,7 @@ function applyStakeLedgerEvent(
 			}
 			return;
 		}
-		case "CoherenceRewardAssigned": {
+		case "PenaltyShareAssigned": {
 			const { poolId, roundId, curator, amount } = event.args;
 			addRewardBalance(state, poolId, curator, amount);
 			const round = state.rounds.get(roundId);

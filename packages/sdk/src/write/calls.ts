@@ -271,6 +271,13 @@ export const prepareApprove = ({
 	call(deployment, "utilityToken", "approve", [spender, amount]);
 export const prepareDeposit = ({ deployment, poolId, amount }: Pool & Stake) =>
 	call(deployment, "stakeLedger", "deposit", [poolId, amount]);
+export const prepareActivateStake = ({
+	deployment,
+	poolId,
+	curator,
+	maxDeposits,
+}: Pool & { curator: Address; maxDeposits: bigint }) =>
+	call(deployment, "stakeLedger", "activate", [poolId, curator, maxDeposits]);
 export const prepareWithdraw = ({ deployment, poolId, amount }: Pool & Stake) =>
 	call(deployment, "stakeLedger", "withdraw", [poolId, amount]);
 export const prepareExit = ({ deployment, poolId }: Pool) =>
