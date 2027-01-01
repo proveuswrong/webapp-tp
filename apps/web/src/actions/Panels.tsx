@@ -9,6 +9,7 @@ import { CuratePage, curatePath } from "./Curator.tsx";
 import { CreatePoolPage, createPoolTitle, PoolActions } from "./Pools.tsx";
 import { RequeueClaim, RoundActions, Schedule } from "./Rounds.tsx";
 import { ActionsProvider } from "./Transaction.tsx";
+import { VotesDue } from "./Votes.tsx";
 
 export const actionExtension: ActionExtension = {
 	Provider: ActionsProvider,
@@ -37,6 +38,7 @@ export const actionExtension: ActionExtension = {
 	],
 	panels: {
 		"header.wallet": WalletMenu,
+		"page.notices": VotesDue,
 		"pool.curator": ({ pool }) => (
 			<Link to={`${curatePath}?${PARAM.pool}=${pool.poolId}`}>
 				Manage stake and assignments in {pool.name}

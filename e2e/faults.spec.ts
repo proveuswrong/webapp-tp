@@ -41,6 +41,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		page,
 		seed,
 		faults,
+		wallet,
 	}) => {
 		const poolId = seed.poolIds[DEFAULT_NEWS_POOL_SLUG];
 		const claimId = seed.claimIds.adoptedScore;
@@ -57,6 +58,12 @@ test.describe("Browser fault and resilience journeys", () => {
 			),
 		).toBeVisible();
 		await expect(page.locator("li.feed-item")).toHaveCount(0);
+		await wallet.connectSynthetic("participantNora");
+		await expect(
+			page.getByRole("region", {
+				name: "Your jury seats could not be checked",
+			}),
+		).toBeVisible();
 
 		await page.goto(claimDetailPath(poolId, claimId));
 		const sources = page.getByRole("status", { name: "Data sources" });

@@ -3,6 +3,7 @@ import type {
 	AppealPosition,
 	Challenge,
 	Claim,
+	CuratorAssignment,
 	RelevanceRound,
 } from "@truth-post/sdk";
 import { type Address, isAddressEqual } from "viem";
@@ -103,6 +104,15 @@ export function queueCanEnd(
 	);
 }
 
+type VotingWindows = Pick<RelevanceRound, "commitClosesAt" | "revealClosesAt">;
+function votingWindow(
+	{ commitClosesAt, revealClosesAt }: VotingWindows,
+	now: bigint,
+) {
+	if (now < commitClosesAt) return "commit";
+	return now < revealClosesAt ? "reveal" : "over";
+}
+
 export function roundStep(
 	round: Pick<
 		RelevanceRound,
@@ -118,8 +128,8 @@ export function roundStep(
 		return "finished";
 	if (round.status === "Cancelled") return "returned";
 	if (round.status === "Scheduled") return "draft";
-	if (now < round.commitClosesAt) return "commit";
-	if (now < round.revealClosesAt) return "reveal";
+	const window = votingWindow(round, now);
+	if (window !== "over") return window;
 	if (now < round.proofClosesAt) return "proof";
 	return "issue";
 }
@@ -146,4 +156,16 @@ export function appealStep(
 	)
 		return "fund";
 	return "resolve";
+}
+
+/** What a curator still has to do for a vote: seal it, open it, or wait to open it. */
+export function voteStep(
+	seat: VotingWindows & Pick<CuratorAssignment, "hasCommitted" | "hasRevealed">,
+	now: bigint,
+) {
+	const window = votingWindow(seat, now);
+	if (window === "commit") return seat.hasCommitted ? "wait" : "seal";
+	return window === "reveal" && seat.hasCommitted && !seat.hasRevealed
+		? "open"
+		: "none";
 }

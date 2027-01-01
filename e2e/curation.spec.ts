@@ -342,11 +342,25 @@ test("a drafted curator commits a score and reveals it after the commit window",
 }) => {
 	const round = await freshRound();
 	const [curator] = round.drafted;
-	await visitAs(page, round.path, curator);
+	const due = page.getByRole("banner").locator("..").getByRole("status");
+	const ownVote = due.getByRole("listitem").filter({
+		has: page.locator(`a[href="${round.path}"]`),
+	});
+	await visitAs(page, "/", curator);
+	await expect(ownVote).toContainText("seal your vote before");
+	await page.goto(`${stack.baseURL}${round.path}`);
+	await expect(
+		page.getByRole("button", { name: SWITCH_ACCOUNT, exact: true }),
+	).toHaveAttribute("title", curator);
 	await page.getByLabel("Relevance score").fill(SCORE.committed);
 	await transact(page, "Commit score");
+	await expect(ownVote).toContainText("your vote is sealed");
+	await expect(
+		ownVote.getByRole("link", { name: /calendar reminder/ }),
+	).toHaveAttribute("href", /^data:text\/calendar/);
 	await protocol().travelTo((await round.timetable()).commitDeadline);
 	await refresh(page);
+	await expect(ownVote).toContainText("open your sealed vote now");
 	await transact(page, "Reveal score");
 	await expect(
 		page.getByText("Score revealed. There is no further vote for this round."),

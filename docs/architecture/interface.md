@@ -35,6 +35,8 @@ authoring and curation routes, and contextual pool, claim, challenge, round and 
 via `ActionExtension`. A shared dialog shows signer, network, costs
 and consequences before upload or signature and tracks receipts across navigation. After a receipt it refreshes
 the page, and once more if an indexer it watches gets to that block before a limited number of checks runs out.
+`apps/web/src/actions/Votes.tsx` shows a connected curator, on every page, the votes due in all pools, or that no up-to-date indexer answered. It asks an indexer for
+each pool, again and again; nothing reaches a curator who has the site closed except a calendar file they add.
 The browser keeps what a reload would lose: local storage holds the wallet account in use, which
 `apps/web/src/wallet/connect.ts` restores without a wallet prompt only if it is still the one in use, on the right network,
 and the pool last chosen in `PoolPicker` (`apps/web/src/actions/Fields.tsx`); session storage holds the texts of an

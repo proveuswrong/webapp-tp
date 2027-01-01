@@ -126,6 +126,7 @@ export function Layout({
 							</nav>
 						</header>
 						<div className="banner-stack">
+							<Slot name="page.notices" props={{}} />
 							{safeguardNotices}
 							<SimulationNotices />
 							<DeploymentNotice />

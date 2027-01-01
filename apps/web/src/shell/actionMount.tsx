@@ -19,7 +19,11 @@ export function ActionProvider({ children }: { children: ReactNode }) {
 	return <Provider>{children}</Provider>;
 }
 
-const SLOT_LABEL: Record<SlotName, string> = {
+const UNLABELLED_SLOT = "page.notices" satisfies SlotName;
+type LabelledSlot = Exclude<SlotName, typeof UNLABELLED_SLOT>;
+const isLabelled = (name: SlotName): name is LabelledSlot =>
+	name !== UNLABELLED_SLOT;
+const SLOT_LABEL: Record<LabelledSlot, string> = {
 	"header.wallet": "Wallet",
 	"pool.actions": "Pool actions",
 	"pool.curator": "Curator actions",
@@ -42,11 +46,13 @@ export function Slot<Name extends SlotName>({
 		| ComponentType<SlotProps[Name]>
 		| undefined;
 	if (!Panel) return null;
+	if (!isLabelled(name)) return <Panel {...props} />;
+	const label = SLOT_LABEL[name];
 	if (name === "header.wallet") {
 		return (
 			<section
 				className="slot slot--inline"
-				aria-label={SLOT_LABEL[name]}
+				aria-label={label}
 				data-slot={name}
 			>
 				<Panel {...props} />
@@ -56,7 +62,7 @@ export function Slot<Name extends SlotName>({
 	return (
 		<section className="slot" aria-labelledby={labelId} data-slot={name}>
 			<h2 id={labelId} className="visually-hidden">
-				{SLOT_LABEL[name]}
+				{label}
 			</h2>
 			<Panel {...props} />
 		</section>

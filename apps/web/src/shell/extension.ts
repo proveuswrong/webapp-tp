@@ -20,6 +20,7 @@ type AppealContext = {
 /** Props each action slot receives: the read model the surrounding page is showing. */
 export type SlotProps = {
 	"header.wallet": Record<string, never>;
+	"page.notices": Record<string, never>;
 	"pool.actions": { pool: Pool };
 	"pool.curator": { pool: Pool };
 	"claim.actions": { detail: ClaimDetail };

@@ -175,3 +175,8 @@ export function describeCancelReason(reason: string): string {
 	const explanation = CANCEL_REASON_EXPLANATION.get(reason);
 	return `${sentenceFromName(reason)}.${explanation ? ` ${explanation}` : ""}`;
 }
+
+export const MISSED_OPENING_COST =
+	"If you don't open your vote in time, you lose what is left of the stake it locks to the pool.";
+
+export const NO_MESSAGES_SENT = "This site sends no messages.";

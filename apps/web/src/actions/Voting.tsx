@@ -6,6 +6,7 @@ import {
 } from "@truth-post/sdk";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Address, formatUnits, type Hex, isAddressEqual } from "viem";
+import { NO_MESSAGES_SENT } from "../copy/round.ts";
 import { PATTERN, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { Button, Hash, Notice, Time } from "../ui/index.ts";
@@ -121,6 +122,11 @@ export function Voting({
 									You need one only if this browser's data is cleared or you
 									reveal from another browser or device; without it you would
 									then lose the locked stake.
+								</p>
+								<p>
+									{NO_MESSAGES_SENT} Once an indexer has read your vote, a
+									notice at the top of every page shows when to open it and can
+									add that to your calendar.
 								</p>
 								<Backup openingRef={ref} vote={vote} />
 							</>

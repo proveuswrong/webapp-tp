@@ -12,7 +12,9 @@ import {
 import { contracts } from "@truth-post/sdk/abis";
 import { useState } from "react";
 import { type Address, formatUnits, isAddressEqual } from "viem";
+import { MISSED_OPENING_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
 import { UTILITY_TOKEN_DECIMALS } from "../copy/score.ts";
+import { formatDuration } from "../format/time.ts";
 import { roundPath } from "../routes.ts";
 import { Link, useRead, useShell } from "../shell/index.ts";
 import {
@@ -39,7 +41,7 @@ const shown = (amount: bigint | undefined) =>
 
 export const curatePath = "/curate";
 export function CuratePage({ query }: { query: URLSearchParams }) {
-	const { account, choose } = useWallet();
+	const { account, restoring, choose } = useWallet();
 	return (
 		<div className="stack">
 			<h1>Curate</h1>
@@ -65,6 +67,8 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 						<AccuracyCredit />
 					</Section>
 				</div>
+			) : restoring ? (
+				<p role="status">Reconnecting your wallet…</p>
 			) : (
 				<Button onClick={choose}>
 					Connect wallet to see assignments and manage stake
@@ -83,10 +87,9 @@ function SeatTerms({ pool }: { pool: Pool }) {
 			<p>
 				Each seat whose vote you seal and open on time earns{" "}
 				<EthAmount wei={ethFeePerSeatWei} /> if the jury reaches a score. It
-				locks <TokenAmount amount={seatSize} />. If you don't open your vote in
-				time, you lose what is left of that lock to the pool. If your score is
-				far from the final one, you lose part or all of it to the curators who
-				came close, or to the pool if nobody did.
+				locks <TokenAmount amount={seatSize} />. {MISSED_OPENING_COST} If your
+				score is far from the final one, you lose part or all of it to the
+				curators who came close, or to the pool if nobody did.
 			</p>
 			<p>
 				If the jury reaches a score, the lock returns only after all appeals
@@ -162,6 +165,17 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 					the draw for jury seats. A seat needs that much unlocked stake when
 					its jury is drawn.
 				</p>
+				<Notice title="You can be drawn at any time" tone="caution">
+					<p>
+						While you have enough unlocked stake here for a seat, any round that
+						opens can draw you, also the larger jury of an appeal. You then have{" "}
+						{formatDuration(pool.relevanceParams.commitWindowSeconds)} to seal a
+						vote and {formatDuration(pool.relevanceParams.revealWindowSeconds)}{" "}
+						more to open it. {NO_MESSAGES_SENT} It shows your seats only while
+						it is open and your wallet is connected, so come back often enough.
+						Withdraw your stake if you cannot.
+					</p>
+				</Notice>
 				<Notice title="What you can earn and lose" tone="caution">
 					<SeatTerms pool={pool} />
 				</Notice>
@@ -269,7 +283,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								</>
 							),
 							result:
-								"Utility tokens deposited. Future snapshots can include your tickets.",
+								"Utility tokens deposited. Only rounds opened after the current Ethereum block can draw these tickets.",
 						})}
 					/>
 					<Action
