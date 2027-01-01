@@ -98,6 +98,7 @@ export const WITHDRAW_SPONSORSHIP = "Withdraw sponsorship";
 export const COLLECT_CURATOR_PAY = "Collect curator pay";
 export const COLLECT_REFUND = "Collect refund";
 export const COLLECT_PAYOUT = "Collect payout";
+export const TOKEN_REWARD = "Token reward";
 export const COLLECT_TOKEN_REWARD = "Collect token reward";
 export const BONDS_AND_CHALLENGE_REFUNDS = "Bonds and challenge refunds";
 export const COLLECT_BONDS_AND_CHALLENGE_REFUNDS =

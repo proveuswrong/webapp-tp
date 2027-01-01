@@ -17,6 +17,7 @@ import {
 } from "../src/chain/index.ts";
 import {
 	type AppealLevelStatus,
+	deriveRoundReserveWei,
 	prepareCommitAppealJury,
 	prepareCreatePool,
 	prepareDraft,
@@ -84,7 +85,10 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 			prepareTopUp({
 				deployment: protocol.deployment,
 				poolId: NEWS_POOL,
-				value: relevance.ethFeePerSeatWei * BigInt(relevance.roundTargetSize),
+				value: deriveRoundReserveWei(
+					relevance.roundTargetSize,
+					relevance.ethFeePerSeatWei,
+				),
 			}),
 		);
 		({ levelId: otherLevelId } = await protocol.runOrdinaryRound(
@@ -155,6 +159,7 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 				jurors.map(() => DETAILED_THOUSANDTHS),
 			],
 		);
+		assert.equal(round.poolReservedWei, detail.pool.roundReserveWei);
 		const level = await protocol.read.level(levelId);
 		assert.deepEqual(
 			detail.appealChains.map((chain) => [
@@ -244,7 +249,10 @@ describe("direct-chain claim detail", CHAIN_SUITE, () => {
 			prepareTopUp({
 				deployment,
 				poolId: NEWS_POOL,
-				value: relevance.ethFeePerSeatWei * BigInt(relevance.roundTargetSize),
+				value: deriveRoundReserveWei(
+					relevance.roundTargetSize,
+					relevance.ethFeePerSeatWei,
+				),
 			}),
 		);
 		const claimId = await protocol.publish("undrawn", BOND);

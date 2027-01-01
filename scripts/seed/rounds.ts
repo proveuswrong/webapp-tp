@@ -96,9 +96,10 @@ export async function seedRounds(
 			deployment,
 			poolId,
 			value:
-				params.ethFeePerSeatWei *
-				BigInt(params.roundTargetSize) *
-				BigInt(storyKeys.length),
+				sdk.deriveRoundReserveWei(
+					params.roundTargetSize,
+					params.ethFeePerSeatWei,
+				) * BigInt(storyKeys.length),
 		}),
 	);
 	const stake = params.seatSize * SEATS_PER_CURATOR;

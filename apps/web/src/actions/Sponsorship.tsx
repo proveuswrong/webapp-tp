@@ -14,7 +14,7 @@ import {
 	YOUR_SPONSORSHIP,
 } from "../copy/labels.ts";
 import { formatDuration } from "../format/time.ts";
-import { EthAmount, Section, Time } from "../ui/index.ts";
+import { EthAmount, RoundCost, Section, Time } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { ether } from "./amounts.ts";
 import { Input } from "./Fields.tsx";
@@ -93,7 +93,7 @@ function TopUp({ pool }: { pool: Pool }) {
 				hint={
 					<>
 						Anyone can add to the newspaper’s budget. A full ordinary round
-						needs <EthAmount wei={pool.roundRewardFloorWei} />.
+						needs <RoundCost reserveWei={pool.roundReserveWei} />.
 					</>
 				}
 			/>

@@ -10,7 +10,8 @@ import {
 import { deriveDeploymentId } from "./deployment.ts";
 import { evaluateConfidenceAtBlock } from "./feed.ts";
 import {
-	deriveRoundRewardFloorWei,
+	curatorTaxWei,
+	deriveRoundReserveWei,
 	fraction,
 	quoteChallengePricing,
 	unixSecondsToIso,
@@ -129,7 +130,7 @@ function makeFixturePool(): Pool {
 			authorBustSlashBps: d.authorBustSlashBps,
 			authorChallengeFailedRepReward: d.authorChallengeFailedRepReward,
 		},
-		roundRewardFloorWei: deriveRoundRewardFloorWei(
+		roundReserveWei: deriveRoundReserveWei(
 			d.roundTargetSize,
 			d.ethFeePerSeatWei,
 		),
@@ -234,7 +235,9 @@ function makeRewardSummary(pool: Pool, totalEthServiceFeesWei: bigint) {
 		tokenRemainderToPool: 0n,
 		totalEthServiceFeesWei,
 		unusedEthReserveReturnedWei:
-			pool.roundRewardFloorWei - totalEthServiceFeesWei,
+			pool.roundReserveWei -
+			totalEthServiceFeesWei -
+			curatorTaxWei(totalEthServiceFeesWei),
 	};
 }
 
@@ -371,7 +374,7 @@ function makeDebunkedClaim(
 export function createFixtureDataset(): InMemoryDataset {
 	const pool = makeFixturePool();
 	const budgetBalanceWei = 2n * ONE_ETH;
-	const budgetReservedWei = pool.roundRewardFloorWei;
+	const budgetReservedWei = pool.roundReserveWei;
 	const budget: PoolBudget = {
 		deploymentId: FIXTURE_DEPLOYMENT_ID,
 		poolId: FIXTURE_POOL_ID,
@@ -912,7 +915,7 @@ export function createFixtureDataset(): InMemoryDataset {
 						totalLeakConfiscatedTokens: 0n,
 					},
 					rewardSummary: makeRewardSummary(pool, syntheticRoundFeeWei),
-					reservedRoundRewardWei: pool.roundRewardFloorWei,
+					poolReservedWei: pool.roundReserveWei,
 					status: "Finalized",
 					cancelReason: null,
 				},
@@ -972,7 +975,7 @@ export function createFixtureDataset(): InMemoryDataset {
 			totalLeakConfiscatedTokens: 0n,
 		},
 		rewardSummary: makeRewardSummary(pool, round1TotalEthFeesWei),
-		reservedRoundRewardWei: pool.roundRewardFloorWei,
+		poolReservedWei: pool.roundReserveWei,
 		status: "Finalized",
 		cancelReason: null,
 	};
@@ -1022,7 +1025,7 @@ export function createFixtureDataset(): InMemoryDataset {
 				totalLeakConfiscatedTokens: 0n,
 			},
 			rewardSummary: makeRewardSummary(pool, 0n),
-			reservedRoundRewardWei: pool.roundRewardFloorWei,
+			poolReservedWei: pool.roundReserveWei,
 			status: "Cancelled",
 			cancelReason: "QuorumFailed",
 		},

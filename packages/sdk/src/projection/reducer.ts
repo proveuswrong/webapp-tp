@@ -27,7 +27,7 @@ import { optionalTime } from "../chain/source.ts";
 import { PROPOSAL_GRID, SECONDS_PER_30_DAYS } from "../constants.ts";
 import type { DeploymentConfig } from "../deployment.ts";
 import { evaluateConfidenceAtBlock } from "../feed.ts";
-import { deriveRoundRewardFloorWei } from "../math.ts";
+import { deriveRoundReserveWei } from "../math.ts";
 import type { InMemoryDataset } from "../read-source.ts";
 import type {
 	AdjudicationOutcome,
@@ -459,7 +459,7 @@ interface MutableRound {
 	tokenRemainderToPool: bigint;
 	totalEthServiceFeesWei: bigint;
 	unusedEthReserveReturnedWei: bigint;
-	reservedRoundRewardWei: bigint;
+	poolReservedWei: bigint;
 	poolFeeWei: bigint;
 	contestFeeWei: bigint;
 	storedStatus: RelevanceRoundStatus;
@@ -761,7 +761,7 @@ function applyPoolRegistryEvent(
 					config.reputation.authorChallengeFailedRepReward,
 				),
 			},
-			roundRewardFloorWei: deriveRoundRewardFloorWei(
+			roundReserveWei: deriveRoundReserveWei(
 				relevanceParams.roundTargetSize,
 				relevanceParams.ethFeePerSeatWei,
 			),
@@ -1069,6 +1069,21 @@ function applyArbitratorEvent(
 	}
 }
 
+function debitReservation(
+	state: DeploymentProjectionState,
+	poolId: bigint,
+	juryId: bigint,
+	amount: bigint,
+): void {
+	const budget = getOrCreateBudget(state, poolId);
+	budget.reservedWei =
+		budget.reservedWei > amount ? budget.reservedWei - amount : ZERO_BIGINT;
+	const held = state.reservations.get(juryId);
+	if (held !== undefined) {
+		held.amount = held.amount > amount ? held.amount - amount : ZERO_BIGINT;
+	}
+}
+
 function applyPoolBudgetEvent(
 	state: DeploymentProjectionState,
 	event: TimedEvent<"poolBudgetLedger">,
@@ -1100,26 +1115,20 @@ function applyPoolBudgetEvent(
 		case "RandomnessBought":
 		case "ReservationEarned": {
 			const { poolId, juryId, amount } = event.args;
-			const budget = getOrCreateBudget(state, poolId);
-			budget.reservedWei =
-				budget.reservedWei > amount ? budget.reservedWei - amount : ZERO_BIGINT;
-			budget.lastDebitedAt = event.protocolTime;
-			const held = state.reservations.get(juryId);
-			if (held !== undefined) {
-				held.amount = held.amount > amount ? held.amount - amount : ZERO_BIGINT;
-			}
+			debitReservation(state, poolId, juryId, amount);
+			getOrCreateBudget(state, poolId).lastDebitedAt = event.protocolTime;
+			return;
+		}
+		case "CuratorTaxPaid": {
+			const { poolId, juryId, taxWei } = event.args;
+			debitReservation(state, poolId, juryId, taxWei);
+			getOrCreateBudget(state, poolId).lastDebitedAt = event.protocolTime;
 			return;
 		}
 		case "ReservationReleased": {
 			const { poolId, juryId, amount, unencumberedAfter } = event.args;
-			const budget = getOrCreateBudget(state, poolId);
-			budget.reservedWei =
-				budget.reservedWei > amount ? budget.reservedWei - amount : ZERO_BIGINT;
-			budget.unencumberedWei = unencumberedAfter;
-			const held = state.reservations.get(juryId);
-			if (held !== undefined) {
-				held.amount = held.amount > amount ? held.amount - amount : ZERO_BIGINT;
-			}
+			debitReservation(state, poolId, juryId, amount);
+			getOrCreateBudget(state, poolId).unencumberedWei = unencumberedAfter;
 			for (const round of state.rounds.values()) {
 				if (round.juryId === juryId) {
 					round.unusedEthReserveReturnedWei += amount;
@@ -1342,7 +1351,7 @@ function applyStakeLedgerEvent(
 			}
 			return;
 		}
-		case "PenaltyShareAssigned": {
+		case "CommitteeShareAssigned": {
 			const { poolId, roundId, curator, amount } = event.args;
 			addRewardBalance(state, poolId, curator, amount);
 			const round = state.rounds.get(roundId);
@@ -1453,7 +1462,7 @@ function applyRelevanceEngineEvent(
 				tokenRemainderToPool: ZERO_BIGINT,
 				totalEthServiceFeesWei: ZERO_BIGINT,
 				unusedEthReserveReturnedWei: ZERO_BIGINT,
-				reservedRoundRewardWei: jury?.poolReservedWei ?? ZERO_BIGINT,
+				poolReservedWei: jury?.poolReservedWei ?? ZERO_BIGINT,
 				poolFeeWei: ZERO_BIGINT,
 				contestFeeWei: ZERO_BIGINT,
 				storedStatus: "Scheduled",
@@ -2296,7 +2305,7 @@ export function materializeDeploymentDataset(
 					totalEthServiceFeesWei: round.totalEthServiceFeesWei,
 					unusedEthReserveReturnedWei: round.unusedEthReserveReturnedWei,
 				},
-				reservedRoundRewardWei: round.reservedRoundRewardWei,
+				poolReservedWei: round.poolReservedWei,
 				status: evaluateRoundStatus(round, asOfTimestamp),
 				cancelReason: round.cancelReason,
 			};

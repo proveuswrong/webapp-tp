@@ -33,6 +33,7 @@ import {
 } from "../copy/labels.ts";
 import {
 	MISSED_REVEAL_COST,
+	NEW_TOKENS_RULE,
 	NO_MESSAGES_SENT,
 	SHARING_WITHOUT_SCORE,
 } from "../copy/round.ts";
@@ -118,7 +119,7 @@ function SeatTerms({ pool }: { pool: Pool }) {
 				locks <TokenAmount amount={seatSize} />. {MISSED_REVEAL_COST} If your
 				vote is far from the score the last jury issues, you lose part or all of
 				it to the curators who came close. If nobody did, the newspaper keeps
-				it. {SHARING_WITHOUT_SCORE}
+				it. {NEW_TOKENS_RULE} {SHARING_WITHOUT_SCORE}
 			</p>
 			<p>
 				If the jury reaches a score, the lock returns only after all appeals

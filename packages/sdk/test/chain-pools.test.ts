@@ -83,11 +83,11 @@ describe("direct-chain pool reads", CHAIN_SUITE, () => {
 			successorPoolId: null,
 			createdAt: secondCreatedAt,
 		});
-		assert.equal(
-			news.roundRewardFloorWei,
+		const juryPayWei =
 			BigInt(news.relevanceParams.roundTargetSize) *
-				news.relevanceParams.ethFeePerSeatWei,
-		);
+			news.relevanceParams.ethFeePerSeatWei;
+		const fivePercentTaxWei = (juryPayWei * 5n) / 100n;
+		assert.equal(news.roundReserveWei, juryPayWei + fivePercentTaxWei);
 	});
 
 	it("answers as of the pinned block and returns null for an absent id", async () => {

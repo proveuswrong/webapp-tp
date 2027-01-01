@@ -5,7 +5,10 @@ import {
 	evidencePolicyDocument,
 	verifyBytesAgainstCid,
 } from "@truth-post/content";
-import { REFERENCE_NEWS_POOL_DEFAULTS as defaults } from "@truth-post/sdk";
+import {
+	curatorTaxWei,
+	REFERENCE_NEWS_POOL_DEFAULTS as defaults,
+} from "@truth-post/sdk";
 import { keys, policyDrafts, stagePool } from "./poolDraft.ts";
 
 function data() {
@@ -28,10 +31,12 @@ test("an edited pool binds all three policies and preserves integer amounts whil
 	const price = 9007199254740993n;
 	input.set("ethFeePerSeatWei", String(price));
 	input.set("commitWindowSeconds", "1");
-	const { config, documents, warnings, floor } = await stagePool(input);
+	const { config, documents, warnings, roundReserveWei } =
+		await stagePool(input);
 	assert.equal(config.relevance.ethFeePerSeatWei, price);
 	assert.equal(config.challenge.challengeTaxBps, defaults.challengeTaxBps);
-	assert.equal(floor, BigInt(defaults.roundTargetSize) * price);
+	const payWei = BigInt(defaults.roundTargetSize) * price;
+	assert.equal(roundReserveWei, payWei + curatorTaxWei(payWei));
 	assert.equal(documents.length, 4);
 	assert.equal(
 		warnings.some((f) => f.code === "CHAIN_COMMIT_WINDOW_MISMATCH"),

@@ -9,6 +9,7 @@ import {
 import {
 	computeCommitmentHash,
 	createContractReads,
+	deriveRoundReserveWei,
 	type PreparedCall,
 	prepareActivateStake,
 	prepareApprove,
@@ -95,7 +96,10 @@ export function driveProtocol(local: LocalChain, accounts: readonly Address[]) {
 			prepareTopUp({
 				deployment,
 				poolId: NEWS_POOL,
-				value: relevance.ethFeePerSeatWei * BigInt(relevance.roundTargetSize),
+				value: deriveRoundReserveWei(
+					relevance.roundTargetSize,
+					relevance.ethFeePerSeatWei,
+				),
 			}),
 		);
 		for (const curator of curators) {

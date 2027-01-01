@@ -20,9 +20,9 @@ import { PATTERN, poolPath } from "../routes.ts";
 import { Link, type SlotProps, useRead, useShell } from "../shell/index.ts";
 import {
 	DefinitionList,
-	EthAmount,
 	Hash,
 	Notice,
+	RoundCost,
 	Section,
 	Woodcut,
 } from "../ui/index.ts";
@@ -100,8 +100,9 @@ export function CreatePoolPage() {
 								<p>{pool.topicDescription}</p>
 								<p>
 									These rules are permanent. No funds are deposited now. A full
-									ordinary round needs <EthAmount wei={staged.floor} /> in the
-									budget.
+									ordinary round needs{" "}
+									<RoundCost reserveWei={staged.roundReserveWei} />, all from
+									the budget.
 								</p>
 								{warnings.length > 0 && (
 									<Notice tone="caution" title="Onchain rules take precedence">

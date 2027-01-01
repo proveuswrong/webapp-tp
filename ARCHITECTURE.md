@@ -22,7 +22,8 @@ rationale are in the linked document.
 
 The interface and the local stack depend on the client library and on content. Packages import
 one another by package name only. The interface never imports the stack: it reads a generated
-runtime configuration file, so one build can read any deployment.
+runtime configuration file, so one build can read any deployment of the contract
+version its bindings cover, through indexers of that version.
 
 Two other repositories surround this one. The local stack builds and deploys the contracts from
 a contracts checkout named by `TRUTH_POST_CONTRACTS_DIR`, where the pool policies and profiles

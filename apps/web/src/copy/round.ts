@@ -191,6 +191,9 @@ export function describeCancelReason(reason: string): string {
 export const SHARED_STAKE_RULE =
 	"The jury’s coherent curators share those tokens, except anyone who leaked a vote.";
 
+export const NEW_TOKENS_RULE =
+	"When a jury that is not an appeal jury reaches a score, new tokens are created for its pay and shared in the same way.";
+
 export const SHARING_WITHOUT_SCORE =
 	"If the jury reaches no score, everyone who revealed a vote and did not leak it shares what missed reveals lose.";
 

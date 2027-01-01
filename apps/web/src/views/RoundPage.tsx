@@ -182,7 +182,7 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 				},
 				{
 					term: `${BUDGET} reserved`,
-					detail: <EthAmount wei={round.reservedRoundRewardWei} />,
+					detail: <EthAmount wei={round.poolReservedWei} />,
 				},
 				{
 					term: "Curator pay assigned",

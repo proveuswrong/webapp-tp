@@ -172,7 +172,7 @@ async function freshRound() {
 		sdk.prepareTopUp({
 			deployment,
 			poolId,
-			value: sdk.deriveRoundRewardFloorWei(
+			value: sdk.deriveRoundReserveWei(
 				params.roundTargetSize,
 				params.ethFeePerSeatWei,
 			),

@@ -9,6 +9,7 @@ import {
 	createInMemoryReadSource,
 	decodeWireJson,
 	deriveDeploymentId,
+	deriveRoundReserveWei,
 	encodeWireJson,
 	INDEXER_ROUTES,
 	IndexerHttpError,
@@ -144,7 +145,7 @@ function makeSampleRound(roundId: bigint): RelevanceRound {
 			totalEthServiceFeesWei: 0n,
 			unusedEthReserveReturnedWei: 0n,
 		},
-		reservedRoundRewardWei: 0n,
+		poolReservedWei: 0n,
 		status: "Finalized",
 		cancelReason: null,
 	};
@@ -264,9 +265,10 @@ describe("createInMemoryReadSource", () => {
 						authorChallengeFailedRepReward:
 							REFERENCE_NEWS_POOL_DEFAULTS.authorChallengeFailedRepReward,
 					},
-					roundRewardFloorWei:
-						BigInt(REFERENCE_NEWS_POOL_DEFAULTS.roundTargetSize) *
+					roundReserveWei: deriveRoundReserveWei(
+						REFERENCE_NEWS_POOL_DEFAULTS.roundTargetSize,
 						REFERENCE_NEWS_POOL_DEFAULTS.ethFeePerSeatWei,
+					),
 					successorPoolId: null,
 					createdBy: SAMPLE_ADDR,
 					createdAt: 1_700_000_000n,

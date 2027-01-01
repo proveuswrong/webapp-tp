@@ -24,7 +24,7 @@ import {
 	BPS,
 	compareFractions,
 	DEVELOPMENT_NEWS_POOL_DEFAULTS,
-	deriveRoundRewardFloorWei,
+	deriveRoundReserveWei,
 	formatFraction,
 	formatFractionParts,
 	formatUnits,
@@ -146,14 +146,12 @@ describe("exact fraction arithmetic", () => {
 });
 
 describe("protocol math and grid validation", () => {
-	it("derives roundRewardFloorWei from target size and per-seat fee", () => {
+	it("derives roundReserveWei from target size, per-seat fee and the tax rounded up", () => {
 		const seatFee = 5_000_000_000_000_000n;
-		assert.equal(
-			deriveRoundRewardFloorWei(15, seatFee),
-			75_000_000_000_000_000n,
-		);
-		assert.throws(() => deriveRoundRewardFloorWei(0, seatFee), RangeError);
-		assert.throws(() => deriveRoundRewardFloorWei(15, 0n), RangeError);
+		assert.equal(deriveRoundReserveWei(15, seatFee), 78_750_000_000_000_000n);
+		assert.equal(deriveRoundReserveWei(1, 1n), 2n);
+		assert.throws(() => deriveRoundReserveWei(0, seatFee), RangeError);
+		assert.throws(() => deriveRoundReserveWei(15, 0n), RangeError);
 	});
 
 	it("quotes challenge pricing across the minChallengeStakeWei boundary", () => {

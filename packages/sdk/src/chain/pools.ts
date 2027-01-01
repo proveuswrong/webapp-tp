@@ -5,7 +5,7 @@ import {
 	stakeLedgerAbi,
 } from "@truth-post/sdk/abis";
 import { resolveDeploymentId } from "../deployment.ts";
-import { deriveRoundRewardFloorWei } from "../math.ts";
+import { deriveRoundReserveWei } from "../math.ts";
 import type { Pool, PoolBudget } from "../types.ts";
 import {
 	blockOrHead,
@@ -64,7 +64,7 @@ export function toPool(
 		challengeParams: config.challenge,
 		relevanceParams: config.relevance,
 		reputationParams: config.reputation,
-		roundRewardFloorWei: deriveRoundRewardFloorWei(
+		roundReserveWei: deriveRoundReserveWei(
 			config.relevance.roundTargetSize,
 			config.relevance.ethFeePerSeatWei,
 		),

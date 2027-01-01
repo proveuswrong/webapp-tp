@@ -18,6 +18,7 @@ import {
 	SCHEDULE_DUE_ROUND,
 	SETTLE_JURY,
 	SETTLE_SEATS,
+	TOKEN_REWARD,
 } from "../copy/labels.ts";
 import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
 import {
@@ -29,7 +30,14 @@ import {
 } from "../copy/round.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
-import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
+import {
+	EthAmount,
+	Hash,
+	RoundCost,
+	Section,
+	Time,
+	TokenAmount,
+} from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { LeakReport } from "./Leaks.tsx";
 import { Payment } from "./Payments.tsx";
@@ -157,11 +165,12 @@ export function Schedule({ pool }: SlotProps["pool.actions"]) {
 							<p>
 								Process up to {String(queueBatch)} claim(s) at the front of{" "}
 								{pool.name}’s round order at inclusion, currently claim #
-								{String(itemId)}. An eligible claim reserves{" "}
-								<EthAmount wei={pool.roundRewardFloorWei} /> from the
-								newspaper’s budget for curator pay. If the budget falls short,
-								ordinary rounds pause until a top-up covers it. Later claims
-								cannot skip ahead. Ineligible or held claims can be deferred.
+								{String(itemId)}. An eligible claim reserves from the
+								newspaper’s budget{" "}
+								<RoundCost reserveWei={pool.roundReserveWei} />. If the budget
+								falls short, ordinary rounds pause until a top-up covers it.
+								Later claims cannot skip ahead. Ineligible or held claims can be
+								deferred.
 							</p>
 						),
 						result: outcome(deployment),
@@ -326,7 +335,7 @@ function Settlement({ round }: { round: RelevanceRound }) {
 								leak: <TokenAmount amount={s.leakConfiscatedTokens} /> · for
 								distance from the score:{" "}
 								<TokenAmount amount={s.distanceSlashedTokens} /> · Returned:{" "}
-								<TokenAmount amount={s.returnedTokens} /> · Won from others:{" "}
+								<TokenAmount amount={s.returnedTokens} /> · {TOKEN_REWARD}:{" "}
 								<TokenAmount amount={s.tokenReward} />
 							</p>
 						</div>

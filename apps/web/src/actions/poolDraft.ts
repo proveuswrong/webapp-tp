@@ -13,7 +13,7 @@ import {
 import {
 	type ChallengeParams,
 	REFERENCE_NEWS_POOL_DEFAULTS as defaults,
-	deriveRoundRewardFloorWei,
+	deriveRoundReserveWei,
 	type RelevanceParams,
 	type ReputationParams,
 } from "@truth-post/sdk";
@@ -209,7 +209,7 @@ export async function stagePool(data: FormData) {
 	};
 	return {
 		config,
-		floor: deriveRoundRewardFloorWei(
+		roundReserveWei: deriveRoundReserveWei(
 			config.relevance.roundTargetSize,
 			config.relevance.ethFeePerSeatWei,
 		),

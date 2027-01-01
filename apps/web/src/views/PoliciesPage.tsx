@@ -312,8 +312,8 @@ function Parameters({ pool }: { pool: Pool }) {
 								detail: <EthAmount wei={r.ethFeePerSeatWei} />,
 							},
 							{
-								term: "Curator pay of a full round",
-								detail: <EthAmount wei={pool.roundRewardFloorWei} />,
+								term: "Curator pay of a full round, with the tax on it",
+								detail: <EthAmount wei={pool.roundReserveWei} />,
 							},
 							{
 								term: PARAMETER_LABEL.maxRandomnessFeeWei,

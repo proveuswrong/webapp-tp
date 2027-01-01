@@ -191,7 +191,14 @@ export function fractionToNumber(value: ExactFraction): number {
 	return negative ? -scaled : scaled;
 }
 
-export function deriveRoundRewardFloorWei(
+const CURATOR_TAX_BPS = 500n;
+
+/** The tax a pool pays on top of its curators' pay, rounded up like the contracts do. */
+export const curatorTaxWei = (feesWei: bigint) =>
+	(feesWei * CURATOR_TAX_BPS + BPS - 1n) / BPS;
+
+/** What an ordinary round reserves: the pay of a full jury and the tax on it. Its random number comes on top. */
+export function deriveRoundReserveWei(
 	roundTargetSize: number,
 	ethFeePerSeatWei: bigint,
 ): bigint {
@@ -201,7 +208,8 @@ export function deriveRoundRewardFloorWei(
 	if (ethFeePerSeatWei <= 0n) {
 		throw new RangeError("ethFeePerSeatWei must be positive");
 	}
-	return BigInt(roundTargetSize) * ethFeePerSeatWei;
+	const feesWei = BigInt(roundTargetSize) * ethFeePerSeatWei;
+	return feesWei + curatorTaxWei(feesWei);
 }
 
 export type ChallengePricingQuote = Pick<

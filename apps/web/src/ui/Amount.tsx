@@ -46,6 +46,16 @@ export function EthAmount({ wei }: { wei: bigint }) {
 	);
 }
 
+/** What a full ordinary round costs its newspaper. */
+export function RoundCost({ reserveWei }: { reserveWei: bigint }) {
+	return (
+		<>
+			<EthAmount wei={reserveWei} /> for curator pay and the tax on it, and the
+			price of a random number
+		</>
+	);
+}
+
 /** An amount of the token, which curators stake. */
 export function TokenAmount({ amount }: { amount: bigint }) {
 	return (
