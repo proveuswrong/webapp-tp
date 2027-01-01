@@ -103,6 +103,7 @@ export {
 	lintClaimSubmission,
 	lintPolicyAgainstChain,
 	NO_ACCEPTED_RECORD_CODE,
+	sourceClassesOfClaims,
 } from "./lint.ts";
 export { evidencePolicyDocument } from "./policyText.ts";
 export { GATEWAY_ROUTES, MAX_PUBLIC_DOCUMENT_BYTES } from "./protocol.ts";

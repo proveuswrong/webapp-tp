@@ -132,6 +132,22 @@ function looksNonFalsifiable(statement: string): boolean {
 	return hasSubjectiveMarker && !hasConcreteAnchor;
 }
 
+/** The source classes a claim's initial evidence may have, by what the evidence policy lets them show. */
+export function sourceClassesOfClaims(
+	template: Pick<ClaimTemplate, "allowedSourceClasses">,
+	policy: Pick<
+		EvidencePolicy,
+		"admissibleSourceClasses" | "supportingSourceClasses"
+	>,
+) {
+	const allowed = (name: string) =>
+		template.allowedSourceClasses.includes(name);
+	return {
+		accepted: policy.admissibleSourceClasses.filter(allowed),
+		supporting: (policy.supportingSourceClasses ?? []).filter(allowed),
+	};
+}
+
 export function lintClaimSubmission(
 	input: ClaimSubmissionInput,
 ): ClaimLintReport {
@@ -288,12 +304,10 @@ export function lintClaimSubmission(
 		}
 	}
 
-	const allowedByTemplate = new Set(template.allowedSourceClasses);
 	const accepted = new Set(evidencePolicy.admissibleSourceClasses);
-	const usable = new Set([
-		...accepted,
-		...(evidencePolicy.supportingSourceClasses ?? []),
-	]);
+	const usable = new Set(
+		Object.values(sourceClassesOfClaims(template, evidencePolicy)).flat(),
+	);
 	const evidenceItems = initialEvidence ?? [];
 	const needsAcceptedRecord =
 		evidencePolicy.insufficientEvidenceRule === ACCEPTED_RECORD_RULE;
@@ -316,11 +330,7 @@ export function lintClaimSubmission(
 			continue;
 		}
 		const sourceClass = item.sourceClass;
-		if (
-			!isNonBlankString(sourceClass) ||
-			!allowedByTemplate.has(sourceClass) ||
-			!usable.has(sourceClass)
-		) {
+		if (!isNonBlankString(sourceClass) || !usable.has(sourceClass)) {
 			warnings.push({
 				severity: "warning",
 				code: "DISALLOWED_SOURCE_CLASS",
