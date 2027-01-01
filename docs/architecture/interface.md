@@ -84,7 +84,8 @@ limit, because a change of stake costs more in a new Ethereum block than the est
 
 `apps/web/src/wallet` checks the signing account and network independently of reading. It uses
 injected wallets or, only on a verified loopback development chain, the node's unlocked synthetic
-accounts; no private keys enter the application.
+accounts; no private keys enter the application. Connecting asks an injected wallet on another network to switch to the deployment's,
+and to add it if switching fails for any reason but a refusal.
 
 Actions derive from page state and the protocol time that contracts measure deadlines with. They check claim targets on chain and filing
 quotes against client pricing; where the

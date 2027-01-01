@@ -1,12 +1,15 @@
 import { type Infer, s } from "@truth-post/content";
 import {
 	type Address,
+	BaseError,
 	type Chain,
 	createWalletClient,
 	custom,
 	getAddress,
 	http,
 	type Transport,
+	UserRejectedRequestError,
+	type WalletClient,
 } from "viem";
 import { foundry } from "viem/chains";
 import { parsedAs, storageSlot } from "../shell/browserStorage.ts";
@@ -37,13 +40,16 @@ function session(
 }
 export type Session = ReturnType<typeof session>;
 
-async function verifyNetwork(
-	client: Pick<Session["client"], "chain" | "getChainId">,
-) {
-	if ((await client.getChainId()) !== client.chain.id)
-		throw new Error(
-			`Wrong network. Switch to ${client.chain.name} (chain ${client.chain.id}) and reconnect.`,
-		);
+const networkNeeded = ({ name, id }: Chain) =>
+	`Wrong network. Switch to ${name} (chain ${id}) and reconnect.`;
+
+type NetworkClient = Pick<Session["client"], "chain" | "getChainId">;
+const onExpectedNetwork = async (client: NetworkClient) =>
+	(await client.getChainId()) === client.chain.id;
+
+async function verifyNetwork(client: NetworkClient) {
+	if (!(await onExpectedNetwork(client)))
+		throw new Error(networkNeeded(client.chain));
 }
 
 function activeAccount(accounts: Address[]) {
@@ -68,11 +74,27 @@ type Provider = { request(request: { method: string }): Promise<unknown> };
 const injectedTransport = (provider: Provider) =>
 	custom(provider, { retryCount: 0 });
 
+async function selectNetwork(client: WalletClient<Transport, Chain>) {
+	if (await onExpectedNetwork(client)) return;
+	try {
+		await client.switchChain(client.chain);
+	} catch (cause) {
+		if (
+			cause instanceof BaseError &&
+			cause.walk((inner) => inner instanceof UserRejectedRequestError)
+		)
+			throw new Error(networkNeeded(client.chain));
+		await client.addChain({ chain: client.chain });
+		await client.switchChain(client.chain);
+	}
+	await verifyNetwork(client);
+}
+
 export async function connectInjected(chain: Chain, provider: Provider) {
 	const transport = injectedTransport(provider);
 	const client = createWalletClient({ chain, transport });
 	const address = activeAccount(await client.requestAddresses());
-	await verifyNetwork(client);
+	await selectNetwork(client);
 	return session("injected", chain, transport, address);
 }
 

@@ -104,3 +104,41 @@ test("an earlier connection returns without a wallet prompt, and only for the sa
 	await assert.rejects(reconnect(foundry, provider, earlier), /network/);
 	await assert.rejects(reconnect(foundry, undefined, earlier), /available/);
 });
+
+test("connecting moves the wallet to the right network, adding it where the wallet lacks it, unless the person declines", async () => {
+	const unknownChain = 4902;
+	const userRejected = 4001;
+	const known = new Set<number>();
+	const asked: string[] = [];
+	let declines = false;
+	let chainId: number = mainnet.id;
+	const provider = {
+		async request({
+			method,
+			params,
+		}: {
+			method: string;
+			params?: { chainId: string }[];
+		}) {
+			asked.push(method);
+			if (method === "eth_requestAccounts") return [alice];
+			if (method === "eth_chainId") return numberToHex(chainId);
+			if (declines)
+				throw Object.assign(new Error("Declined"), { code: userRejected });
+			const requested = Number(params?.[0]?.chainId);
+			if (method === "wallet_addEthereumChain") known.add(requested);
+			else if (!known.has(requested))
+				throw Object.assign(new Error("Unknown"), { code: unknownChain });
+			else chainId = requested;
+			return null;
+		},
+	};
+	declines = true;
+	await assert.rejects(connectInjected(foundry, provider), /Switch to/);
+	assert.ok(asked.includes("wallet_switchEthereumChain"));
+	assert.ok(!asked.includes("wallet_addEthereumChain"));
+	declines = false;
+	const session = await connectInjected(foundry, provider);
+	assert.equal(session.client.account.address, alice);
+	assert.deepEqual([...known], [foundry.id]);
+});
