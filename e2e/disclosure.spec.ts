@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { DEFAULT_NEWS_POOL_SLUG } from "@truth-post/content";
+import { DEFAULT_NEWS_POOL_SLUG, GATEWAY_ROUTES } from "@truth-post/content";
 import type { SeedManifest } from "@truth-post/stack/seed";
 import { RUNTIME_CONFIG_ROUTE } from "@truth-post/stack/services";
 import { expect, test } from "./fixtures.ts";
@@ -221,13 +221,16 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 		Timeframe: "2026",
 		"Proposition 1": "The ferry is probably the best.",
 		"Evidence title": "Note",
-		"Source class": "press-release",
 		"Evidence text": "A synthetic note.",
 		"Author bond (ETH)": BELOW_MINIMUM_BOND,
 	};
 	for (const [label, answer] of Object.entries(answers)) {
 		await form.getByLabel(label, { exact: true }).fill(answer);
 	}
+	const sourceClass = form.getByLabel("Source class", { exact: true });
+	await expect(sourceClass).toHaveValue("");
+	await expect(sourceClass).not.toContainText("own statement");
+	await sourceClass.selectOption("press release");
 	await button(page, "Post claim").click();
 	await expect(
 		page.getByRole("alert").filter({ hasText: /bond of at least 0\.1 ETH/ }),
@@ -239,9 +242,7 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	await expect(
 		page.getByRole("alert").filter({ hasText: /accepted source/ }),
 	).toContainText("does not check that the record is genuine");
-	await form
-		.getByLabel("Source class", { exact: true })
-		.fill("Municipal register");
+	await sourceClass.selectOption("municipal register");
 	await button(page, "Post claim").click();
 	await expect(
 		page.getByRole("alert").filter({ hasText: /accepted source/ }),
@@ -258,4 +259,19 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	await expect(review).toContainText("Warnings, not editorial approval");
 	await expect(review).toContainText("falsifiability criteria");
 	await expect(button(page, "Confirm transaction")).toBeEnabled();
+});
+
+test("evidence can still be classed in free text while no gateway serves the pool's policy", async ({
+	page,
+	seed,
+}) => {
+	await page.route(`**${GATEWAY_ROUTES.ipfsPrefix}**`, (route) =>
+		route.abort(),
+	);
+	await page.goto(claimPath(seed, "routine"));
+	const form = page.getByRole("form", { name: "File challenge" });
+	await expect(
+		form.getByRole("textbox", { name: "Source class" }),
+	).toBeVisible();
+	await expect(form).toContainText("Evidence policy not verified");
 });

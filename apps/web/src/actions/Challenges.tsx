@@ -1,4 +1,4 @@
-import { CHALLENGE_REASON_TYPES } from "@truth-post/content";
+import { CHALLENGE_REASON_TYPES, sourceClasses } from "@truth-post/content";
 import {
 	type Challenge,
 	type ClaimDetail,
@@ -56,11 +56,14 @@ function Attachment({ detail }: { detail: ClaimDetail }) {
 				</Notice>
 			)}
 			<EvidenceFields
-				sourceClass={
+				classes={
 					policy.state === "ok"
-						? policy.value.admissibleSourceClasses[0]
-						: undefined
+						? sourceClasses(policy.value)
+						: policy.state === "loading"
+							? "loading"
+							: undefined
 				}
+				offerOwnStatement
 			/>
 		</>
 	);

@@ -1,4 +1,7 @@
-import { RevisionHistorySchema } from "@truth-post/content";
+import {
+	RevisionHistorySchema,
+	sourceClassesOfClaims,
+} from "@truth-post/content";
 import {
 	type Claim,
 	type Pool,
@@ -132,10 +135,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 		return <p role="status">Reading the pool’s pinned rules…</p>;
 	const rules = template.value;
 	const policy = evidence.value;
-	const source =
-		rules.allowedSourceClasses.find((item) =>
-			policy.admissibleSourceClasses.includes(item),
-		) ?? rules.allowedSourceClasses[0];
+	const classes = sourceClassesOfClaims(rules, policy);
 	return (
 		<div className="stack">
 			{pool.status === "Deprecated" && (
@@ -293,7 +293,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 					/>
 				</Section>
 				<p>{rules.challengeabilityRequirements.guidelines.join(" ")}</p>
-				<Repeater title="Testable propositions" add="Add proposition">
+				<Repeater title="Testable propositions" add="Add another proposition">
 					{(i) => (
 						<div key={`proposition-${i}`}>
 							<Text label={`Proposition ${i + 1}`} name={formNames.statement} />
@@ -312,13 +312,9 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 						`Supporting only: ${policy.supportingSourceClasses.join(", ")}. `}
 					{policy.insufficientEvidenceRule}
 				</p>
-				<Repeater title="Initial evidence" add="Add evidence">
+				<Repeater title="Initial evidence" add="Add another piece of evidence">
 					{(i) => (
-						<EvidenceFields
-							key={`evidence-${i}`}
-							index={i}
-							sourceClass={source}
-						/>
+						<EvidenceFields key={`evidence-${i}`} index={i} classes={classes} />
 					)}
 				</Repeater>
 				<Section title="Author bond">

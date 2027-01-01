@@ -1,3 +1,4 @@
+import { type sourceClasses, sourceClassLabel } from "@truth-post/content";
 import type { Pool } from "@truth-post/sdk";
 import { type InputHTMLAttributes, type ReactNode, useState } from "react";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
@@ -156,21 +157,84 @@ const evidenceFields = {
 
 const firstEvidenceRow = 0;
 
+type SourceClasses = ReturnType<typeof sourceClasses> | "loading" | undefined;
+
+const OWN_STATEMENT = "own-statement";
+
+function SourceClassField({
+	label,
+	classes,
+	offerOwnStatement,
+}: {
+	label: string;
+	classes: SourceClasses;
+	offerOwnStatement: boolean;
+}) {
+	const reading = classes === "loading";
+	const { accepted = [], supporting = [] } = reading ? {} : (classes ?? {});
+	const groups = [
+		["Accepted sources", accepted],
+		["Can only support other evidence", supporting],
+	] as const;
+	const listed = groups.flatMap(([, names]) => names);
+	if (listed.length === 0 && !reading)
+		return <Input label={label} name={evidenceFields.source} />;
+	return (
+		<Field
+			label={label}
+			hint="What the source itself is. Jurors see this next to your evidence, and a wrong choice misleads them."
+		>
+			{(control) => (
+				<select
+					{...control}
+					name={evidenceFields.source}
+					required
+					defaultValue=""
+				>
+					<option value="" disabled>
+						{reading ? "Reading the pool’s policy…" : "Choose what this is"}
+					</option>
+					{offerOwnStatement && !reading && !listed.includes(OWN_STATEMENT) && (
+						<option value={OWN_STATEMENT}>
+							My own statement, not a source
+						</option>
+					)}
+					{groups.map(
+						([group, names]) =>
+							names.length > 0 && (
+								<optgroup key={group} label={group}>
+									{names.map((name) => (
+										<option key={name} value={name}>
+											{sourceClassLabel(name)}
+										</option>
+									))}
+								</optgroup>
+							),
+					)}
+				</select>
+			)}
+		</Field>
+	);
+}
+
+/** The source class is free text where `classes` holds none, and cannot be given while they load. */
 export function EvidenceFields({
-	sourceClass,
+	classes,
+	offerOwnStatement = false,
 	index = firstEvidenceRow,
 }: {
-	sourceClass?: string | undefined;
+	classes: SourceClasses;
+	offerOwnStatement?: boolean;
 	index?: number;
 }) {
 	const suffix = index === firstEvidenceRow ? "" : ` ${index + 1}`;
 	return (
 		<div>
 			<Input label={`Evidence title${suffix}`} name={evidenceFields.title} />
-			<Input
+			<SourceClassField
 				label={`Source class${suffix}`}
-				name={evidenceFields.source}
-				defaultValue={sourceClass}
+				classes={classes}
+				offerOwnStatement={offerOwnStatement}
 			/>
 			<Text
 				label={`Evidence text${suffix}`}

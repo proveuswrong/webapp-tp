@@ -433,7 +433,11 @@ test("a round without quorum is cancelled and returns only the revealers' locks"
 	await travelTo((await round.timetable()).proofCutoff);
 	await visitAs(page, round.path, round.author);
 	await transact(page, "Issue ruling");
-	await expect(page.getByText("Reason: Quorum failed.")).toBeVisible();
+	await expect(
+		page.getByText(
+			"Reason: Quorum failed. Votes were opened in time for too few seats.",
+		),
+	).toBeVisible();
 	await transact(page, "Settle seats");
 	expect(await read.round(round.roundId)).toMatchObject({
 		status: roundStatusCode.Cancelled,
@@ -620,6 +624,9 @@ test("a challenge waits until jurors can open its documents, then appears with i
 			"Quoted passage": "No train was recorded.",
 		}))
 			await form.getByLabel(label, { exact: true }).fill(answer);
+		await form
+			.getByLabel("Source class", { exact: true })
+			.selectOption("My own statement, not a source");
 		await form.getByRole("button", { name: "File challenge" }).click();
 		await dialog.getByRole("button", { name: "Confirm transaction" }).click();
 	};
@@ -657,9 +664,11 @@ test("a challenge waits until jurors can open its documents, then appears with i
 	}
 	await expect(evidence).toContainText("Station log");
 	await expect(evidence).toContainText("No train was recorded.");
-	await expect(
-		evidence.getByRole("listitem").filter({ hasText: "Station log" }),
-	).toContainText("found in the text below");
+	const filed = evidence
+		.getByRole("listitem")
+		.filter({ hasText: "Station log" });
+	await expect(filed).toContainText("found in the text below");
+	await expect(filed).toContainText("own statement");
 });
 
 test("a curator stakes the tokens they enter, and cannot when the token has another precision", async ({

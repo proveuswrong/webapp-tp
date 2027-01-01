@@ -2,6 +2,7 @@ import {
 	type EvidenceItemDocument,
 	isValidCid,
 	quotesItsSource,
+	sourceClassLabel,
 } from "@truth-post/content";
 import type { EvidenceItem } from "@truth-post/sdk";
 import { readEvidenceDocument } from "../../format/evidence.ts";
@@ -50,7 +51,10 @@ export function EvidenceDescription({
 			<DefinitionList
 				compact
 				items={[
-					{ term: "Source class", detail: sourceClass ?? NOT_STATED },
+					{
+						term: "Source class",
+						detail: sourceClass ? sourceClassLabel(sourceClass) : NOT_STATED,
+					},
 					{ term: "Source", detail: <EvidenceSource uriOrCid={uriOrCid} /> },
 					{ term: "Source published", detail: publishedAt ?? NOT_STATED },
 					{ term: "Retrieved", detail: retrievedAt ?? NOT_STATED },

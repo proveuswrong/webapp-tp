@@ -42,6 +42,9 @@ Reading pages and actions both build on `apps/web/src/ui`, the shared accessible
 A claim's page shows each piece of evidence as its author described it, with the text of a source kept on IPFS
 if it is a plain text, Markdown or CSV file in UTF-8 (`apps/web/src/views/claim/EvidenceDocument.tsx`), always as plain text. Evidence submitted
 after publication is opened only where its identifier matches the hash recorded with it on chain.
+A form for evidence never fills in its source class, because jurors read it beside the evidence. It lists the classes that
+`sourceClasses` or, before publication, `sourceClassesOfClaims` finds in the pool's documents and falls back to free text
+where there are none to list; evidence filed later can also be the filer's own statement.
 Article bodies fetched from gateways are untrusted: `apps/web/src/format/markdown.ts` parses a
 small Markdown subset into a tree that React renders as elements, never as HTML, and keeps only
 http, https and mailto links.
