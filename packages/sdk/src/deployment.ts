@@ -5,6 +5,7 @@ import {
 	etherUnits,
 	isAddress,
 } from "viem";
+import { arbitrum, arbitrumSepolia } from "viem/chains";
 import {
 	DEPLOYMENT_ADDRESS_KEYS,
 	DEPLOYMENT_PROFILES,
@@ -221,13 +222,19 @@ export function resolveDeploymentId(config: DeploymentConfig): string {
 	);
 }
 
+const PUBLIC_CHAINS: readonly Chain[] = [arbitrum, arbitrumSepolia];
+
 export function createTruthPostChain(chainId: number, rpcUrl: string): Chain {
+	const publicChain = PUBLIC_CHAINS.find(({ id }) => id === chainId);
 	return defineChain({
 		id: chainId,
-		name: `Truth Post (${String(chainId)})`,
+		name: publicChain?.name ?? `Truth Post (${String(chainId)})`,
 		nativeCurrency: { name: "Ether", symbol: "ETH", decimals: etherUnits.wei },
 		rpcUrls: {
 			default: { http: [rpcUrl] },
 		},
+		...(publicChain?.blockExplorers
+			? { blockExplorers: publicChain.blockExplorers }
+			: {}),
 	});
 }
