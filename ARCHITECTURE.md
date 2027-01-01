@@ -72,5 +72,6 @@ It is the only part that knows local ports and paths.
 
 ## Decisions
 
-Choices for these parts are in `docs/decisions`. The protocol documents (requirement
+Choices for these parts are in `docs/decisions`, and the words the interface uses in
+`docs/glossary.md`, generated from the interface's labels. The protocol documents (requirement
 traceability, open questions, limitations) are kept with the contracts.

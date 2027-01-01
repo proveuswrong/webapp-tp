@@ -7,7 +7,9 @@
 	"scripts": {
 		"typecheck": "pnpm -r typecheck",
 		"test:ts": "pnpm -r test",
-		"lint": "biome check .",
+		"glossary:render": "node apps/web/scripts/render-glossary.ts",
+		"glossary:check": "pnpm glossary:render --check",
+		"lint": "pnpm glossary:check && biome check .",
 		"dev": "node scripts/dev.ts",
 		"test:e2e": "pnpm --filter @truth-post/e2e test:e2e",
 		"gen:abis": "pnpm --filter @truth-post/sdk gen:abis"

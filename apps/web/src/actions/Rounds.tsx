@@ -6,8 +6,6 @@ import {
 	prepareSettleCommittee,
 	prepareSettleSeats,
 	prepareWake,
-	RELEVANCE_QUORUM_DENOMINATOR,
-	RELEVANCE_QUORUM_NUMERATOR,
 	type RelevanceRound,
 	roundResult,
 } from "@truth-post/sdk";
@@ -22,6 +20,7 @@ import {
 	SETTLE_SEATS,
 } from "../copy/labels.ts";
 import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
+import { QUORUM } from "../copy/round.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
@@ -32,7 +31,6 @@ import { Action, useActions, useContract } from "./Transaction.tsx";
 import { Voting } from "./Voting.tsx";
 import { roundStep } from "./windows.ts";
 
-const quorum = `${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR}`;
 const outcome =
 	(deployment: Parameters<typeof roundResult>[0]) =>
 	(receipt: Parameters<typeof roundResult>[1]) => {
@@ -400,12 +398,12 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 						call: prepareComplete({ deployment, roundId }),
 						review: (
 							<p>
-								Complete round #{String(roundId)}. With at least {quorum} of
-								drawn seats valid, the jury issues a score and valid reveals
-								earn <EthAmount wei={policy.ethFeePerSeatWei} /> per seat,
-								unless a proven leak redirects that fee to the reporter.
-								Otherwise the round is cancelled without fees. Non-participation
-								still costs the remaining lock.
+								Complete round #{String(roundId)}. With {QUORUM} of drawn seats
+								valid, the jury issues a score and valid reveals earn{" "}
+								<EthAmount wei={policy.ethFeePerSeatWei} /> per seat, unless a
+								proven leak redirects that fee to the reporter. Otherwise the
+								round is cancelled without fees. Non-participation still costs
+								the remaining lock.
 							</p>
 						),
 						result: outcome(deployment),

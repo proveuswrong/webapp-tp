@@ -1,12 +1,16 @@
-import type {
-	AppealLevelStatus,
-	ChallengeStatus,
-	DisputePhase,
-	RelevanceRoundStatus,
-	ScoreOrigin,
+import {
+	type AppealLevelStatus,
+	type ChallengeStatus,
+	type DisputePhase,
+	RELEVANCE_QUORUM_DENOMINATOR,
+	RELEVANCE_QUORUM_NUMERATOR,
+	type RelevanceRoundStatus,
+	type ScoreOrigin,
 } from "@truth-post/sdk";
 import { PARAMETER_LABEL } from "./parameters.ts";
 import type { StatusPhrase } from "./status.ts";
+
+export const QUORUM = `at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR}`;
 
 const FORFEITURE_RULE =
 	"exactly one proposed score was fully funded on appeal, so it was adopted procedurally, without another jury scoring the claim";

@@ -85,6 +85,11 @@ It then sets the gas limit itself: the estimate at the pending block plus a rese
 limit, because a change of stake costs more in a new Ethereum block than the estimate can show.
 `apps/web/src/copy/refusal.ts` puts a contract's refusal into words.
 
+`apps/web/src/copy` holds the words that more than one page or the [glossary](../glossary.md) needs: the labels of
+buttons and sections, the names of pool parameters and the states of claims, rounds and appeals. Pages import them, so a
+term is renamed in one place. `apps/web/scripts/render-glossary.ts` fills the glossary's source with the same exports and
+refuses a name that is gone.
+
 `apps/web/src/wallet` checks the signing account and network independently of reading. It uses
 injected wallets or, only on a verified loopback development chain, the node's unlocked synthetic
 accounts; no private keys enter the application. Connecting asks an injected wallet on another network to switch to the deployment's,

@@ -5,8 +5,6 @@ import {
 	type AppealPosition,
 	type Claim,
 	type ClaimDetail,
-	RELEVANCE_QUORUM_DENOMINATOR,
-	RELEVANCE_QUORUM_NUMERATOR,
 	type RelevanceRound,
 	WAD,
 } from "@truth-post/sdk";
@@ -21,6 +19,7 @@ import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import {
 	APPEAL_LEVEL_STATUS,
 	describeCancelReason,
+	QUORUM,
 	ROUND_PHASES,
 	ROUND_STATUS,
 	ROUND_STEP_LABEL,
@@ -166,7 +165,7 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 				},
 				{
 					term: "Seats",
-					detail: `${revealedSeats} of ${drawnSeats} drawn seats revealed (target ${round.targetRoundSize}). Quorum: valid reveals for at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR} drawn seats.`,
+					detail: `${revealedSeats} of ${drawnSeats} drawn seats revealed (target ${round.targetRoundSize}). Quorum: valid reveals for ${QUORUM} drawn seats.`,
 				},
 				{
 					term: "Curators holding these seats",

@@ -1,4 +1,4 @@
-/** Names of pages, sections, fields and buttons, each kept once so that a term can be renamed in one place. */
+/** Names of pages, sections, fields and buttons, each kept once; `docs/glossary.source.md` says what the terms mean. */
 
 export const DEPRECATED = "Deprecated";
 export const CREATE_A_POOL = "Create a pool";

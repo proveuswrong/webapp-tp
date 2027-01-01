@@ -113,6 +113,12 @@ The protocol and browser suites start and stop their own local stack on separate
 that need the other two checkouts are skipped by name when no checkout resolves, which in this
 repository means the variables are unset.
 
+## Words
+
+The [glossary](docs/glossary.md) gives the one word the interface uses for each thing and each act, and the
+labels that show it. It is generated: edit [its source](docs/glossary.source.md) or the label in
+`apps/web/src/copy`, then run `pnpm glossary:render`. `pnpm lint` fails while the two differ.
+
 ## Why these tools
 
 - A pnpm workspace of TypeScript that Node runs directly: no build step between packages, one
