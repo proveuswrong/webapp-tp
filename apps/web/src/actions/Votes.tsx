@@ -34,7 +34,7 @@ function OpeningReminder({
 			download={`open-vote-round-${roundId}.ics`}
 			href={calendarFile({
 				id: `${config.deploymentId}/round/${roundId}`,
-				title: `Open your ${SITE_NAME} vote in round ${roundId}`,
+				title: `${SITE_NAME}: open your vote in round ${roundId}`,
 				url: new URL(roundPath(poolId, claimId, roundId), location.origin),
 				writtenIso: new Date().toISOString(),
 				startIso: start.iso,

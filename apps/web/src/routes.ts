@@ -1,7 +1,7 @@
 import type { FeedView } from "@truth-post/sdk";
 import { buildPath } from "./router/path.ts";
 
-export const SITE_NAME = "Truth Post";
+export const SITE_NAME = "The Truth Post";
 
 /** Names of the route parameters; patterns, builders and views all read them from here. */
 export const PARAM = {
