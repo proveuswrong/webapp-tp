@@ -7,10 +7,10 @@ export type FieldControlProps = {
 	"aria-invalid"?: true;
 };
 
-type FieldProps = {
+export type FieldProps = {
 	label: string;
 	hint?: ReactNode;
-	error?: string;
+	error?: string | undefined;
 	children: (control: FieldControlProps) => ReactNode;
 };
 
@@ -37,7 +37,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
 			) : null}
 			{children(control)}
 			{error ? (
-				<p className="field__error" id={errorId}>
+				<p className="field__error" id={errorId} role="alert">
 					<span aria-hidden="true">{TONE_GLYPH.negative} </span>
 					{error}
 				</p>

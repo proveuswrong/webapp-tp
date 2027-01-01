@@ -26,6 +26,7 @@ import {
 	Section,
 	Time,
 	TokenAmount,
+	Woodcut,
 } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { AccuracyCredit } from "./Accuracy.tsx";
@@ -43,13 +44,16 @@ export const curatePath = "/curate";
 export function CuratePage({ query }: { query: URLSearchParams }) {
 	const { account, restoring, choose } = useWallet();
 	return (
-		<div className="stack">
-			<h1>Curate</h1>
-			<p>
-				Stake utility tokens to be considered for relevance juries. Every
-				drafted seat requires a commitment and a reveal. Jury fees are paid in
-				ETH, separately from token rewards.
-			</p>
+		<div className="desk">
+			<header className="page-header">
+				<Woodcut name="magnifier" />
+				<h1>Curate</h1>
+				<p className="dek">
+					Stake utility tokens to be considered for relevance juries. Every
+					drafted seat requires a commitment and a reveal. Jury fees are paid in
+					ETH, separately from token rewards.
+				</p>
+			</header>
 			{account ? (
 				<div key={account}>
 					<PoolPicker query={query}>
@@ -449,6 +453,7 @@ function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 		>
 			<Input
 				label={isFee ? "Fee receiving address" : "Appeal receiving address"}
+				identifier
 				name={formNames.receiver}
 				key={String(state?.data)}
 				defaultValue={String(state?.data ?? "")}

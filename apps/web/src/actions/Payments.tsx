@@ -241,17 +241,18 @@ export function PaymentLookup() {
 				<Input
 					name={field}
 					label="Collection transaction hash"
+					identifier
+					error={
+						invalid
+							? `Enter a ${hashBytes}-byte transaction hash starting with 0x.`
+							: undefined
+					}
 					autoComplete="off"
 					onChange={() => {
 						setHash(undefined);
 						setInvalid(false);
 					}}
 				/>
-				{invalid && (
-					<p role="alert">
-						Enter a {hashBytes}-byte transaction hash starting with 0x.
-					</p>
-				)}
 				<Button type="submit">Check payments</Button>
 			</form>
 			{hash && <Receipt hash={hash} key={hash} />}

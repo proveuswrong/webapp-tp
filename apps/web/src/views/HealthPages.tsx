@@ -24,6 +24,7 @@ import {
 	StatusBadge,
 	Time,
 	type Tone,
+	Woodcut,
 } from "../ui/index.ts";
 import { PoolHeader } from "./PoolHeader.tsx";
 import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
@@ -350,7 +351,7 @@ export function StatusPage() {
 	return (
 		<>
 			<header className="page-header">
-				<p className="kicker">System status</p>
+				<Woodcut name="lighthouse" />
 				<h1>Deployment and read services</h1>
 			</header>
 			<Section title="Deployment">

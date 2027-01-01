@@ -3,6 +3,7 @@ import {
 	type AppealChainStatus,
 	type AppealLevel,
 	type AppealPosition,
+	type Claim,
 	type ClaimDetail,
 	RELEVANCE_QUORUM_DENOMINATOR,
 	RELEVANCE_QUORUM_NUMERATOR,
@@ -25,6 +26,7 @@ import {
 	claimPath,
 	PARAM,
 	parseId,
+	poolPath,
 	roundPath,
 } from "../routes.ts";
 import { Slot } from "../shell/actionMount.tsx";
@@ -43,6 +45,7 @@ import {
 	Timeline,
 	type TimelineStep,
 } from "../ui/index.ts";
+import { useClaimManifest } from "./ClaimHeadline.tsx";
 import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
 
 const DEADLINE_NOT_SET_BEFORE_DRAFT = 0n;
@@ -416,6 +419,18 @@ function chainsForRound(
 	);
 }
 
+function ScoredHeadline({ claim }: { claim: Claim }) {
+	const manifest = useClaimManifest(claim);
+	if (manifest.state !== "ok") return null;
+	return (
+		<p className="dek">
+			<Link to={claimPath(claim.poolId, claim.claimId)}>
+				{manifest.value.headline}
+			</Link>
+		</p>
+	);
+}
+
 export function RoundPage({ params }: RouteProps) {
 	const { config } = useShell();
 	const poolId = parseId(params[PARAM.pool]);
@@ -441,19 +456,23 @@ export function RoundPage({ params }: RouteProps) {
 			<DataSources answer={detail} asOfBlock={data.currentBlock} />
 			<header className="page-header">
 				<p className="kicker">
+					<Link to={poolPath(round.poolId)}>{data.pool.name}</Link>
 					<Link to={claimPath(round.poolId, round.claimId)}>
 						Claim {round.claimId.toString()}
-					</Link>{" "}
-					· Revision {round.revision}
+					</Link>
+					<span>Revision {round.revision}</span>
+				</p>
+				<p className="cluster">
+					<StatusBadge tone={status.tone} label={status.label} />
 				</p>
 				<h1>
 					{round.isAppeal
 						? `Appeal jury round ${round.roundId}`
 						: `Relevance round ${round.roundId}`}
 				</h1>
-				<p>
-					<StatusBadge tone={status.tone} label={status.label} />
-				</p>
+				{round.revision === data.claim.currentRevision ? (
+					<ScoredHeadline claim={data.claim} />
+				) : null}
 				<p className="meta">
 					{status.explanation}
 					{round.cancelReason

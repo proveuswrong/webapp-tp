@@ -84,7 +84,7 @@ export function NotFound({
 
 export function Loading({ what }: { what: string }) {
 	return (
-		<p className="meta" role="status">
+		<p className="meta empty" role="status">
 			Loading {what}…
 		</p>
 	);

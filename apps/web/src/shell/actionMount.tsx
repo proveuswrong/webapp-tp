@@ -1,6 +1,7 @@
 import { type ComponentType, Fragment, type ReactNode, useId } from "react";
 import { actionExtension } from "../actions/index.ts";
 import type { RouteDefinition } from "../router/Router.tsx";
+import { SectionHeader } from "../ui/index.ts";
 import type { SlotName, SlotProps } from "./extension.ts";
 
 /**
@@ -34,12 +35,18 @@ const SLOT_LABEL: Record<LabelledSlot, string> = {
 	"appeal.position": "Score position actions",
 };
 
+/**
+ * Shows the action panel registered for `name`. A panel in a section of its own also gets a
+ * heading, which only screen readers meet unless `titled`.
+ */
 export function Slot<Name extends SlotName>({
 	name,
 	props,
+	titled = false,
 }: {
 	name: Name;
 	props: SlotProps[Name];
+	titled?: boolean;
 }) {
 	const labelId = useId();
 	const Panel = actionExtension.panels?.[name] as
@@ -61,9 +68,12 @@ export function Slot<Name extends SlotName>({
 	}
 	return (
 		<section className="slot" aria-labelledby={labelId} data-slot={name}>
-			<h2 id={labelId} className="visually-hidden">
-				{label}
-			</h2>
+			<SectionHeader
+				id={labelId}
+				title={label}
+				level={2}
+				spokenOnly={!titled}
+			/>
 			<Panel {...props} />
 		</section>
 	);

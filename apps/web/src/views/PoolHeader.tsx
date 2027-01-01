@@ -46,7 +46,8 @@ export function PoolHeader({ pool, title }: { pool: Pool; title?: string }) {
 	return (
 		<header className="page-header">
 			<p className="kicker">
-				Pool {pool.poolId.toString()} · {pool.slug}{" "}
+				<span>Pool {pool.poolId.toString()}</span>
+				<span>{pool.slug}</span>
 				{pool.status === "Deprecated" ? (
 					<StatusBadge tone="caution" label="Deprecated" />
 				) : null}
@@ -54,31 +55,35 @@ export function PoolHeader({ pool, title }: { pool: Pool; title?: string }) {
 			<h1>{title ?? pool.name}</h1>
 			<p className="dek">{pool.topicDescription}</p>
 			<DeprecatedPoolNotice pool={pool} />
-			<nav aria-label="Feed views" className="tabs">
-				<ul>
-					{FEED_TABS.map((tab) => {
-						const to = poolSubPath(tab.pattern, pool.poolId);
+			<div className="bar">
+				<nav aria-label="Feed views" className="tabs">
+					<ul>
+						{FEED_TABS.map((tab) => {
+							const to = poolSubPath(tab.pattern, pool.poolId);
+							return (
+								<li key={tab.pattern}>
+									<Link to={to} current={location.pathname === to}>
+										{tab.label}
+									</Link>
+								</li>
+							);
+						})}
+					</ul>
+				</nav>
+				<div className="cluster">
+					{POOL_RECORD_PAGES.map((page) => {
+						const to = poolSubPath(PATTERN[page], pool.poolId);
 						return (
-							<li key={tab.pattern}>
-								<Link to={to} current={location.pathname === to}>
-									{tab.label}
-								</Link>
-							</li>
+							<Link key={page} to={to} current={location.pathname === to}>
+								{PAGE_TITLE[page]}
+							</Link>
 						);
 					})}
-				</ul>
-			</nav>
-			<p className="cluster meta">
-				<Link to={authorPath(pool.poolId)}>Post a claim in this pool</Link>
-				{POOL_RECORD_PAGES.map((page) => {
-					const to = poolSubPath(PATTERN[page], pool.poolId);
-					return (
-						<Link key={page} to={to} current={location.pathname === to}>
-							{PAGE_TITLE[page]}
-						</Link>
-					);
-				})}
-			</p>
+					<Link className="button" to={authorPath(pool.poolId)}>
+						Post a claim in this pool
+					</Link>
+				</div>
+			</div>
 		</header>
 	);
 }

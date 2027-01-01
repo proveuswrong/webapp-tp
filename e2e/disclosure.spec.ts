@@ -96,6 +96,21 @@ test("the main feed names the order it uses before and after the reader changes 
 	).toBeVisible();
 });
 
+test("choosing the feed's order with the keyboard leaves the focus on the choice", async ({
+	page,
+	seed,
+}) => {
+	await page.goto(poolPath(seed));
+	await page.getByRole("radio", { checked: true }).focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(page.getByRole("main")).toContainText(
+		"ordered by relevance only",
+	);
+	await expect(
+		page.getByRole("radio", { name: "Relevance only" }),
+	).toBeFocused();
+});
+
 test("a disputed claim's page shows the court dispute and the phase it is in", async ({
 	page,
 	seed,

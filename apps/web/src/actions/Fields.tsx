@@ -4,22 +4,38 @@ import { type InputHTMLAttributes, type ReactNode, useState } from "react";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
 import { PARAM } from "../routes.ts";
 import { storageSlot, useRead, useRouter, useShell } from "../shell/index.ts";
-import { Button, Field, Notice, Section } from "../ui/index.ts";
+import {
+	Button,
+	Field,
+	type FieldProps,
+	Notice,
+	Section,
+} from "../ui/index.ts";
 import { stageEvidence } from "./documents.ts";
 import { problem } from "./input.ts";
 
 export function Input({
 	label,
 	hint,
+	error,
 	required = true,
+	identifier = false,
 	...input
-}: InputHTMLAttributes<HTMLInputElement> & {
-	label: string;
-	hint?: ReactNode;
-}) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "className"> &
+	Pick<FieldProps, "label" | "hint" | "error"> & {
+		/** Whether it takes hexadecimal text, which people compare character by character. */
+		identifier?: boolean;
+	}) {
 	return (
-		<Field label={label} hint={hint}>
-			{(control) => <input {...control} required={required} {...input} />}
+		<Field label={label} hint={hint} error={error}>
+			{(control) => (
+				<input
+					{...input}
+					{...control}
+					className={identifier ? "identifier" : undefined}
+					required={required}
+				/>
+			)}
 		</Field>
 	);
 }
@@ -129,18 +145,21 @@ export const MINIMUM_ROWS = 1;
 
 export function Repeater({
 	title,
+	intro,
 	add,
 	initialRows = MINIMUM_ROWS,
 	children,
 }: {
 	title: string;
+	intro: ReactNode;
 	add: string;
 	initialRows?: number;
 	children: (index: number) => ReactNode;
 }) {
 	const [count, setCount] = useState(initialRows);
 	return (
-		<Section title={title} level={3}>
+		<Section title={title}>
+			<p>{intro}</p>
 			{Array.from({ length: count }, (_, i) => children(i))}
 			<div className="cluster">
 				<Button onClick={() => setCount(count + 1)}>{add}</Button>

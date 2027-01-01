@@ -17,6 +17,7 @@ import {
 	Hash,
 	Notice,
 	Section,
+	Woodcut,
 } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { ether, integer } from "./amounts.ts";
@@ -65,13 +66,16 @@ export function CreatePoolPage() {
 	const dispute =
 		seed.state === "ok" ? seed.data?.pool.challengeParams : undefined;
 	return (
-		<div className="stack">
-			<h1>{createPoolTitle}</h1>
-			<p>
-				Anyone can create a pool. Its documents, rules and parameters cannot
-				change after registration. You can mark it deprecated or suggest a
-				successor later, but you cannot moderate claims.
-			</p>
+		<div className="desk">
+			<header className="page-header">
+				<Woodcut name="press" />
+				<h1>{createPoolTitle}</h1>
+				<p className="dek">
+					Anyone can create a pool. Its documents, rules and parameters cannot
+					change after registration. You can mark it deprecated or suggest a
+					successor later, but you cannot moderate claims.
+				</p>
+			</header>
 			<Action
 				label="Create pool"
 				primary
@@ -203,17 +207,20 @@ export function CreatePoolPage() {
 					)}
 					<Input
 						label="Arbitrator address"
+						identifier
 						name={poolFields.arbitrator}
 						defaultValue={dispute?.arbitrator ?? config.addresses.arbitrator}
 					/>
 					<Input
 						label="Provider identifier"
+						identifier
 						name={poolFields.ddrProviderId}
 						hint={`${hashBytes} bytes encoded as hexadecimal, starting with 0x.`}
 						defaultValue={dispute?.ddrProviderId}
 					/>
 					<Input
 						label="Arbitrator data"
+						identifier
 						name={poolFields.arbitratorExtraData}
 						defaultValue={dispute?.arbitratorExtraData ?? "0x"}
 					/>

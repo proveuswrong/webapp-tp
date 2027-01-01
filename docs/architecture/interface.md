@@ -8,7 +8,10 @@ generates.
 `apps/web/src/router` owns browser history: it matches the patterns in `apps/web/src/routes.ts`
 and is the only code that touches `window.history`. `apps/web/src/shell/theme.ts` owns the
 reader's light, dark or system theme choice, light until they pick another: it alone reads and writes it in
-local storage and sets the document root's theme.
+local storage and sets the document root's theme. `apps/web/src/styles/tokens.css` owns the palette of both
+themes, the type scale and the ruled eye that divides pages. The woodcuts in `apps/web/src/assets` are masks, so
+they print in the colour of the text around them; the town has a colour of its own in the palette. The site serves its
+typeface itself, from `apps/web/public/fonts`, so a page asks no other host for its look.
 `apps/web/src/shell/ShellContext.tsx` loads the deployment record once:
 `useRead` goes through `readWithFailover` over the configured indexers and then, when the
 deployment names an RPC endpoint, the chain itself; `useContent` goes through

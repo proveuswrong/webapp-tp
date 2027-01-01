@@ -17,7 +17,7 @@ import { RUNTIME_CONFIG_HINT, RUNTIME_CONFIG_PATH } from "./runtimeConfig.ts";
 import { ActionProvider, withActionRoutes } from "./shell/actionMount.tsx";
 import { Layout } from "./shell/Layout.tsx";
 import { type ConfigState, ShellProvider } from "./shell/ShellContext.tsx";
-import { Notice, ToastProvider } from "./ui/index.ts";
+import { Notice, ToastProvider, Woodcut } from "./ui/index.ts";
 import { ClaimPage } from "./views/claim/ClaimPage.tsx";
 import { DirectoryPage } from "./views/DirectoryPage.tsx";
 import { FeedPage } from "./views/FeedPage.tsx";
@@ -58,13 +58,15 @@ const NOT_FOUND_TITLE = "Page not found";
 
 function NotFoundPage() {
 	return (
-		<Notice tone="neutral" title={NOT_FOUND_TITLE}>
-			<p>
+		<header className="page-header">
+			<Woodcut name="lantern" />
+			<h1>{NOT_FOUND_TITLE}</h1>
+			<p className="dek">
 				There is no page at this address. Claims, disputes and archives are
 				listed under their pool:{" "}
 				<Link to={PATTERN.directory}>see all pools</Link>.
 			</p>
-		</Notice>
+		</header>
 	);
 }
 
@@ -95,7 +97,7 @@ function ConfigurationProblem({ state }: { state: ConfigState }) {
 	}
 	return (
 		<main className="page">
-			<h1 className="masthead__title">{SITE_NAME}</h1>
+			<h1>{SITE_NAME}</h1>
 			<Notice tone="negative" title="Deployment configuration unavailable" live>
 				<p>
 					The application could not load a valid{" "}

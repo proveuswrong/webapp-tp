@@ -14,7 +14,7 @@ import { noVerdictTerms } from "../copy/status.ts";
 import { claimPath, PATTERN, poolPath, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
-import { EthAmount, Notice, Section } from "../ui/index.ts";
+import { EthAmount, Notice, Section, Woodcut } from "../ui/index.ts";
 import { ether, requireMinimumBond } from "./amounts.ts";
 import { KeepDraft } from "./Draft.tsx";
 import { stagePublication } from "./documents.ts";
@@ -44,12 +44,15 @@ const formNames = fieldNames(
 
 export function AuthorPage({ query }: { query: URLSearchParams }) {
 	return (
-		<div className="stack">
-			<h1>Post a claim</h1>
-			<p>
-				Put a bond behind a public, testable claim. No editor approves it.
-				Anyone can challenge any proposition under this pool’s rules.
-			</p>
+		<div className="desk">
+			<header className="page-header">
+				<Woodcut name="quill" />
+				<h1>Post a claim</h1>
+				<p className="dek">
+					Put a bond behind a public, testable claim. No editor approves it.
+					Anyone can challenge any proposition under this pool’s rules.
+				</p>
+			</header>
 			<PoolPicker query={query}>
 				{(pool) => <Publication pool={pool} />}
 			</PoolPicker>
@@ -304,9 +307,9 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 								hint="When should the statements below be evaluated?"
 							/>
 						</Section>
-						<p>{rules.challengeabilityRequirements.guidelines.join(" ")}</p>
 						<Repeater
 							title="Testable propositions"
+							intro={rules.challengeabilityRequirements.guidelines.join(" ")}
 							add="Add another proposition"
 							initialRows={kept.rows(formNames.statement)}
 						>
@@ -325,14 +328,16 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 								</div>
 							)}
 						</Repeater>
-						<p>
-							Accepted sources: {policy.admissibleSourceClasses.join(", ")}.{" "}
-							{policy.supportingSourceClasses &&
-								`Supporting only: ${policy.supportingSourceClasses.join(", ")}. `}
-							{policy.insufficientEvidenceRule}
-						</p>
 						<Repeater
 							title="Initial evidence"
+							intro={
+								<>
+									Accepted sources: {policy.admissibleSourceClasses.join(", ")}.{" "}
+									{policy.supportingSourceClasses &&
+										`Supporting only: ${policy.supportingSourceClasses.join(", ")}. `}
+									{policy.insufficientEvidenceRule}
+								</>
+							}
 							add="Add another piece of evidence"
 							initialRows={kept.rows(EVIDENCE_TITLE)}
 						>

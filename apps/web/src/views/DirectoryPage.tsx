@@ -11,15 +11,15 @@ function PoolCard({ pool }: { pool: Pool }) {
 	const headingId = `pool-${pool.poolId}`;
 	const deprecated = pool.status === "Deprecated";
 	return (
-		<li className="card">
+		<li className="pool">
 			<article aria-labelledby={headingId}>
 				<p className="kicker">
-					Pool {pool.poolId.toString()}{" "}
+					<span>Pool {pool.poolId.toString()}</span>
 					{deprecated ? (
 						<StatusBadge tone="caution" label="Deprecated" />
 					) : null}
 				</p>
-				<h2 id={headingId}>
+				<h2 id={headingId} className="pool__name">
 					<Link to={poolPath(pool.poolId)}>{pool.name}</Link>
 				</h2>
 				<p>{pool.topicDescription}</p>
@@ -46,7 +46,6 @@ export function DirectoryPage() {
 	return (
 		<>
 			<header className="page-header">
-				<p className="kicker">Directory</p>
 				<h1>{PAGE_TITLE.directory}</h1>
 				<p className="dek">
 					Each pool is a publication with its own topic, claim template,
@@ -64,9 +63,9 @@ export function DirectoryPage() {
 				<div aria-busy={pools.refreshing}>
 					<DataSources answer={pools} />
 					{pools.data.length === 0 ? (
-						<p>No pool exists in this deployment yet.</p>
+						<p className="empty">No pool exists in this deployment yet.</p>
 					) : (
-						<ul className="card-list">
+						<ul className="pools">
 							{[...pools.data]
 								.sort((a, b) => Number(a.poolId - b.poolId))
 								.map((pool) => (
@@ -76,6 +75,7 @@ export function DirectoryPage() {
 					)}
 				</div>
 			) : null}
+			<div className="town" aria-hidden="true" />
 		</>
 	);
 }

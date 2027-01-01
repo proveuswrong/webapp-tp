@@ -1,13 +1,37 @@
 import { type ReactNode, useId } from "react";
 import { HeadingLevelContext } from "./headingLevel.ts";
 
-type SectionProps = {
+type SectionHeaderProps = {
+	id: string;
 	title: string;
-	level?: 2 | 3;
-	children: ReactNode;
-	id?: string;
+	level: 2 | 3;
 	aside?: ReactNode;
+	spokenOnly?: boolean;
 };
+
+type SectionProps = Pick<SectionHeaderProps, "title" | "aside"> &
+	Partial<Pick<SectionHeaderProps, "id" | "level">> & {
+		children: ReactNode;
+	};
+
+/** A section's title, which `id` lets the section name itself by; `spokenOnly` leaves it to screen readers. */
+export function SectionHeader({
+	id,
+	title,
+	level,
+	aside,
+	spokenOnly = false,
+}: SectionHeaderProps) {
+	const Heading = `h${level}` as const;
+	return (
+		<header className={spokenOnly ? "visually-hidden" : "section__header"}>
+			<Heading id={id} className="section__title">
+				{title}
+			</Heading>
+			{aside}
+		</header>
+	);
+}
 
 export function Section({
 	title,
@@ -17,19 +41,13 @@ export function Section({
 	aside,
 }: SectionProps) {
 	const headingId = useId();
-	const Heading = `h${level}` as const;
 	return (
 		<section
 			className={`section section--level${level}`}
 			aria-labelledby={headingId}
 			id={id}
 		>
-			<header className="section__header">
-				<Heading id={headingId} className="section__title">
-					{title}
-				</Heading>
-				{aside}
-			</header>
+			<SectionHeader id={headingId} title={title} level={level} aside={aside} />
 			<HeadingLevelContext.Provider value={level}>
 				{children}
 			</HeadingLevelContext.Provider>

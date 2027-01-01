@@ -28,13 +28,17 @@ import {
 	ConfidenceValue,
 	EthAmount,
 	FractionValue,
+	SectionHeader,
 	StatusBadge,
+	Woodcut,
+	type WoodcutName,
 } from "../ui/index.ts";
 import { fallbackHeadline, useClaimManifest } from "./ClaimHeadline.tsx";
 import { PoolHeader } from "./PoolHeader.tsx";
 import { Loading, NotFound, ReadFailure } from "./ReadFailure.tsx";
 
 type FeedSpec = {
+	woodcut?: WoodcutName;
 	dek: string;
 	ordered: boolean;
 	empty: string;
@@ -47,16 +51,19 @@ const FEED_SPECS: Readonly<Record<FeedView, FeedSpec>> = {
 		empty: `No claim is ranked here yet. Unchallenged claims without a score for their current text wait under ${PAGE_TITLE.pending}.`,
 	},
 	dispute: {
+		woodcut: "scales",
 		dek: "Claims with an unresolved accuracy challenge, whether before the external court or in a queued challenge's cancellation window. Being challenged is not a finding against a claim.",
 		ordered: false,
 		empty: "No claim in this pool is under dispute.",
 	},
 	archive: {
+		woodcut: "bundle",
 		dek: "Closed, debunked and withdrawn claims, kept as historical records.",
 		ordered: false,
 		empty: "The archive is empty.",
 	},
 	pending: {
+		woodcut: "hourglass",
 		dek: "Live claims whose current revision has no adopted relevance score yet, and claims with a pending edit or withdrawal. No relevance score is shown here.",
 		ordered: false,
 		empty:
@@ -115,15 +122,23 @@ function FeedEntry({
 		: null;
 	const headingId = `claim-${item.claim.claimId}`;
 	return (
-		<li
-			className={classes("feed-item", rank === null && "feed-item--unranked")}
-		>
-			{rank !== null ? (
-				<p className="feed-item__rank" aria-hidden="true">
-					{rank}
-				</p>
-			) : null}
+		<li className="feed-item">
 			<article aria-labelledby={headingId}>
+				<p className="feed-item__standing">
+					{rank !== null ? (
+						<span className="feed-item__rank" aria-hidden="true">
+							{rank}
+						</span>
+					) : null}
+					<StatusBadge
+						tone={status.tone}
+						label={status.label}
+						detail={status.explanation}
+					/>
+					{showScore ? (
+						<ClaimScore claim={item.claim} score={item.relevanceScore} />
+					) : null}
+				</p>
 				<h3 className="feed-item__headline" id={headingId}>
 					<Link
 						className="feed-item__link"
@@ -141,18 +156,11 @@ function FeedEntry({
 						linked.
 					</p>
 				) : null}
-				<p className="meta cluster">
-					<StatusBadge
-						tone={status.tone}
-						label={status.label}
-						detail={status.explanation}
-					/>
-					{showScore ? (
-						<ClaimScore claim={item.claim} score={item.relevanceScore} />
-					) : null}
+				<p className="meta cluster feed-item__facts">
 					<span>
 						Bond <EthAmount wei={item.claim.authorBondWei} />
 					</span>
+					<span>Revision {item.claim.currentRevision}</span>
 					<span>
 						{CONFIDENCE_SCORE} <ConfidenceValue integral={item.rawConfidence} />
 						{percentile ? (
@@ -162,7 +170,6 @@ function FeedEntry({
 							</>
 						) : null}
 					</span>
-					<span>Revision {item.claim.currentRevision}</span>
 				</p>
 			</article>
 		</li>
@@ -191,36 +198,63 @@ function FeedBody({
 		[poolId, view, order ?? null, config.deploymentId],
 		INDEXER_ONLY,
 	);
-	if (feed.state === "loading")
-		return <Loading what={PAGE_TITLE[FEED_PAGE[view]]} />;
+	const title = PAGE_TITLE[FEED_PAGE[view]];
 	if (feed.state === "error")
-		return (
-			<ReadFailure error={feed.error} what={PAGE_TITLE[FEED_PAGE[view]]} />
-		);
-	const { items, orderLabel } = feed.data;
+		return <ReadFailure error={feed.error} what={title} />;
+	const loading = feed.state === "loading";
+	const knownOrder = loading ? order : feed.data.order;
+	const switchable = spec.ordered && knownOrder !== undefined;
 	return (
-		<div aria-busy={feed.refreshing}>
-			{spec.ordered ? <OrderSwitch order={feed.data.order} /> : null}
-			<DataSources answer={feed} asOfBlock={feed.data.asOfBlock} />
-			<p className="meta">
-				{items.length} {items.length === 1 ? "claim" : "claims"}
-				{spec.ordered ? `, ordered by ${orderLabel.toLowerCase()}` : null}.
-			</p>
-			{items.length === 0 ? (
-				<p>{spec.empty}</p>
-			) : (
-				<ol className="feed" aria-label={PAGE_TITLE[FEED_PAGE[view]]}>
-					{items.map((item, index) => (
-						<FeedEntry
-							key={item.claim.claimId.toString()}
-							item={item}
-							rank={spec.ordered ? index + 1 : null}
-							showScore={view !== "pending"}
-						/>
-					))}
-				</ol>
-			)}
+		<div aria-busy={loading || feed.refreshing}>
+			<div className={classes("toolbar", switchable && "toolbar--split")}>
+				{loading ? (
+					<Loading what={title} />
+				) : (
+					<div>
+						<p>
+							{feed.data.items.length}{" "}
+							{feed.data.items.length === 1 ? "claim" : "claims"}
+							{spec.ordered
+								? `, ordered by ${feed.data.orderLabel.toLowerCase()}`
+								: null}
+							.
+						</p>
+						<DataSources answer={feed} asOfBlock={feed.data.asOfBlock} />
+					</div>
+				)}
+				{switchable ? <OrderSwitch order={knownOrder} /> : null}
+			</div>
+			{loading ? null : <FeedList items={feed.data.items} view={view} />}
 		</div>
+	);
+}
+
+function FeedList({
+	items,
+	view,
+}: {
+	items: readonly FeedItem[];
+	view: FeedView;
+}) {
+	const spec = FEED_SPECS[view];
+	if (items.length === 0) return <p className="empty">{spec.empty}</p>;
+	return (
+		<ol
+			className={classes(
+				"feed",
+				spec.ordered ? "feed--ranked" : "feed--unranked",
+			)}
+			aria-label={PAGE_TITLE[FEED_PAGE[view]]}
+		>
+			{items.map((item, index) => (
+				<FeedEntry
+					key={item.claim.claimId.toString()}
+					item={item}
+					rank={spec.ordered ? index + 1 : null}
+					showScore={view !== "pending"}
+				/>
+			))}
+		</ol>
 	);
 }
 
@@ -250,16 +284,18 @@ export function FeedPage({
 	return (
 		<>
 			<PoolHeader pool={pool.data.pool} />
-			<Slot name="pool.actions" props={{ pool: pool.data.pool }} />
 			<section aria-labelledby={titleId} className="section">
-				<header className="section__header">
-					<h2 id={titleId} className="section__title">
-						{PAGE_TITLE[FEED_PAGE[view]]}
-					</h2>
-				</header>
-				<p className="dek">{spec.dek}</p>
+				{spec.woodcut ? <Woodcut name={spec.woodcut} /> : null}
+				<SectionHeader
+					id={titleId}
+					title={PAGE_TITLE[FEED_PAGE[view]]}
+					level={2}
+					spokenOnly={!spec.woodcut}
+				/>
+				<p className="section__dek">{spec.dek}</p>
 				<FeedBody poolId={poolId} view={view} order={order} />
 			</section>
+			<Slot name="pool.actions" props={{ pool: pool.data.pool }} />
 		</>
 	);
 }

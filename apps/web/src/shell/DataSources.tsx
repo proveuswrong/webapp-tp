@@ -63,7 +63,9 @@ export function DataSources({
 					</p>
 				) : null}
 			</div>
-			<Button onClick={refresh}>Refresh</Button>
+			<Button variant="quiet" onClick={refresh}>
+				Refresh
+			</Button>
 		</div>
 	);
 }

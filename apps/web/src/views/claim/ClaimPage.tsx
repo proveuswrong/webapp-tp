@@ -1,5 +1,5 @@
 import { articleDocument, type ClaimManifest } from "@truth-post/content";
-import type { ClaimDetail } from "@truth-post/sdk";
+import { type ClaimDetail, isArchiveEligible } from "@truth-post/sdk";
 import { useId } from "react";
 import { claimStatus, earlierRevisionRecord } from "../../copy/status.ts";
 import { Link, type RouteProps } from "../../router/Router.tsx";
@@ -9,7 +9,14 @@ import { DataSources, GatewayNote } from "../../shell/DataSources.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
 import { type ContentState, useContent } from "../../shell/useContent.ts";
 import { useRead } from "../../shell/useRead.ts";
-import { Article, Hash, Notice, Section, StatusBadge } from "../../ui/index.ts";
+import {
+	Article,
+	ClaimScore,
+	Hash,
+	Notice,
+	Section,
+	StatusBadge,
+} from "../../ui/index.ts";
 import { fallbackHeadline, useClaimManifest } from "../ClaimHeadline.tsx";
 import { DeprecatedPoolNotice } from "../PoolHeader.tsx";
 import { Loading, NotFound, ReadFailure } from "../ReadFailure.tsx";
@@ -21,6 +28,8 @@ import {
 	VersionHistorySection,
 } from "./RecordSections.tsx";
 import { BondSection, ScoresSection } from "./ScoresSection.tsx";
+
+const ACTIONS_ANCHOR = "act";
 
 function ContentUnavailable({
 	state,
@@ -109,18 +118,25 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 		<article aria-labelledby={headlineId}>
 			<header className="page-header">
 				<p className="kicker">
-					<Link to={poolPath(pool.poolId)}>{pool.name}</Link> · Claim{" "}
-					{claim.claimId.toString()} · Revision {claim.currentRevision}
+					<Link to={poolPath(pool.poolId)}>{pool.name}</Link>
+					<span>Claim {claim.claimId.toString()}</span>
+					<span>Revision {claim.currentRevision}</span>
+				</p>
+				<p className="cluster">
+					<StatusBadge tone={status.tone} label={status.label} />
+					<ClaimScore claim={claim} score={claim.relevanceScore} />
 				</p>
 				<h1 id={headlineId}>{headline}</h1>
 				{manifest.state === "ok" ? (
 					<p className="dek">{manifest.value.summary}</p>
 				) : null}
-				<p>
-					<StatusBadge tone={status.tone} label={status.label} />
-				</p>
 				<p className="meta">{status.explanation}</p>
 				{earlier ? <p className="meta">{earlier}</p> : null}
+				{isArchiveEligible(claim) ? null : (
+					<p>
+						<a href={`#${ACTIONS_ANCHOR}`}>Challenge or act on this claim</a>
+					</p>
+				)}
 				<DeprecatedPoolNotice pool={pool} />
 			</header>
 			{manifest.state === "unavailable" ? (
@@ -149,18 +165,28 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 							</p>
 						</Notice>
 					)}
-					<Propositions manifest={manifest.value} />
 				</>
 			) : null}
-			<ArticleSection cid={claim.articleBodyCid} />
-			<ScoresSection detail={detail} />
-			<BondSection detail={detail} />
-			<ChallengesSection detail={detail} />
-			<RoundsSection detail={detail} />
-			<VersionHistorySection detail={detail} />
-			<EvidenceSection detail={detail} />
-			<PinnedPoliciesSection detail={detail} />
-			<Slot name="claim.actions" props={{ detail }} />
+			<div className="claim__sheet">
+				<div>
+					{manifest.state === "ok" ? (
+						<Propositions manifest={manifest.value} />
+					) : null}
+					<ArticleSection cid={claim.articleBodyCid} />
+				</div>
+				<div className="claim__record">
+					<ScoresSection detail={detail} />
+					<BondSection detail={detail} />
+					<RoundsSection detail={detail} />
+					<VersionHistorySection detail={detail} />
+					<PinnedPoliciesSection detail={detail} />
+				</div>
+				<EvidenceSection detail={detail} />
+			</div>
+			<div className="desk" id={ACTIONS_ANCHOR}>
+				<ChallengesSection detail={detail} />
+				<Slot name="claim.actions" props={{ detail }} titled />
+			</div>
 		</article>
 	);
 }

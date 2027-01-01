@@ -59,6 +59,7 @@ export function AccuracyCredit() {
 			>
 				<Input
 					label="Accuracy credit receiver"
+					identifier
 					key={account}
 					name={formNames.receiver}
 					defaultValue={account}
