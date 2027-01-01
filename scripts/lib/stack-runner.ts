@@ -56,6 +56,9 @@ export interface ExistingDeployment {
 /** Public endpoints limit how often one address may ask. */
 const EXISTING_CHAIN_POLL_INTERVAL_MS = 3_000;
 
+/** An indexer answers only once it has read every block since the deployment. */
+const EXISTING_CHAIN_READY_TIMEOUT_MS = 600_000;
+
 export interface StartLocalStackOptions
 	extends Partial<LocalStackToggleOptions> {
 	/** Read this deployment instead of starting a chain, deploying and seeding. */
@@ -199,10 +202,11 @@ export async function startLocalStack(
 		? supervisor.installSignalHandlers(options.onSignal)
 		: null;
 
+	const readyTimeoutMs =
+		options.readyTimeoutMs ??
+		(existing ? EXISTING_CHAIN_READY_TIMEOUT_MS : undefined);
 	const readyTimeoutOption =
-		options.readyTimeoutMs !== undefined
-			? { readyTimeoutMs: options.readyTimeoutMs }
-			: {};
+		readyTimeoutMs !== undefined ? { readyTimeoutMs } : {};
 
 	try {
 		const deployLocally = async () => {
