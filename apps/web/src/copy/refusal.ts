@@ -13,6 +13,10 @@ const EXPLANATION: Readonly<Record<string, string>> = {
 	NotDrafted: "This account has no seat on this jury.",
 	AlreadyCommitted: "This account has already committed its vote.",
 	AlreadyRevealed: "This account has already revealed its vote.",
+	NothingWithdrawable:
+		"Rounds have spent or reserved all of this money for now.",
+	NoticeNotWithdrawable:
+		"This withdrawal was not announced, or it is too early or too late for it.",
 	Paused: "The operator has paused this for now.",
 	DepositCapReached:
 		"The contracts hold as much as they may for now, so they refuse this deposit.",

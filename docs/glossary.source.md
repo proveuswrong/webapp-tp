@@ -169,9 +169,10 @@ The status of an appeal level is one of:
 |---|---|---|---|
 | curator pay | The ether paid for each seat whose vote counted. It goes to the curator, or to the reporter of a leak proved against them. | service fee (the contracts' word), jury fee, reward | {{label PARAMETER_LABEL.ethFeePerSeatWei}} |
 | budget | A newspaper's ether for curator pay and random numbers. | service budget (the contracts' word), treasury | {{label BUDGET}}, {{label TOP_UP_BUDGET}} |
+| sponsor | An account that topped up a newspaper's budget and can take back what rounds have neither spent nor reserved, after announcing it. | donor, backer | {{label YOUR_SPONSORSHIP}}, {{label ANNOUNCE_WITHDRAWAL}}, {{label WITHDRAW_SPONSORSHIP}} |
 | token reward | The tokens a curator gains from others' penalties. | curator pay | {{label COLLECT_TOKEN_REWARD}} |
 | bonds and challenge refunds | Ether owed from bonds and challenges, which its owner collects. | accuracy credit (the contracts' word), balance | {{label BONDS_AND_CHALLENGE_REFUNDS}}, {{label COLLECT_BONDS_AND_CHALLENGE_REFUNDS}} |
-| collect | To have money that is owed paid out. Withdrawing is for a claim or your own stake. | claim, withdraw | {{label COLLECT_CURATOR_PAY}}, {{label COLLECT_REFUND}}, {{label COLLECT_PAYOUT}} |
+| collect | To have money that is owed paid out. Withdrawing is for a claim, your own stake or a sponsorship. | claim, withdraw | {{label COLLECT_CURATOR_PAY}}, {{label COLLECT_REFUND}}, {{label COLLECT_PAYOUT}} |
 | receiving address | Where collected money goes. Only the account it is owed to can change it. | receiver, standing address | {{label CURATOR_PAY_RECEIVING_ADDRESS}}, {{label APPEAL_RECEIVING_ADDRESS}} |
 | allowance | The tokens a wallet lets the staking contract take. Approving moves none. | deposit | {{label APPROVE_AMOUNT}}, {{label APPROVED_FOR_STAKING}} |
 

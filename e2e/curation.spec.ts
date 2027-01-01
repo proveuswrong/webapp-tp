@@ -728,3 +728,58 @@ test("a curator stakes the tokens they enter, and cannot when the token has anot
 	await transact(page, "Deposit stake");
 	expect(await read.balanceOf(curator)).toBe(inWallet - amount);
 });
+
+test("a sponsor announces a withdrawal, makes it once the notice has run, and keeps the rest", async ({
+	page,
+}) => {
+	const { deployment, read, publicClient } = protocol();
+	const sponsor = getSyntheticAccount("participantNora").address;
+	const poolId = BigInt(deployment.newsPoolId);
+	const paid = "0.5";
+	const back = "0.2";
+	const openActions = () =>
+		page.locator("summary").filter({ hasText: "Newspaper actions" }).click();
+	const withdraw = page.getByRole("form", { name: "Withdraw sponsorship" });
+
+	await visitAs(page, `/newspapers/${poolId}`, sponsor);
+	await openActions();
+	await expect(
+		page.getByRole("form", { name: "Schedule due round" }),
+	).toBeVisible();
+	await expect(page.getByText("Your sponsorship")).toHaveCount(0);
+	await page.getByLabel("Budget top-up (ETH)").fill(paid);
+	await transact(page, "Top up budget");
+	const { reservedWei } = await read.sponsorFund(poolId);
+	const { shares, withdrawableWei } = await read.sponsorship(poolId, sponsor);
+	expect(reservedWei).toBeGreaterThan(0n);
+	expect(withdrawableWei).toBeLessThan(parseEther(paid));
+	await openActions();
+	await expect(page.getByText("set aside for running rounds")).toBeVisible();
+
+	const announce = page.getByRole("form", { name: "Announce withdrawal" });
+	await page.getByLabel("Amount to take back (ETH)").fill(paid);
+	await announce.getByRole("button", { name: "Announce withdrawal" }).click();
+	await expect(announce.getByRole("alert")).toContainText(
+		"more than you can take back",
+	);
+	await page.getByLabel("Amount to take back (ETH)").fill(back);
+	await transact(page, "Announce withdrawal");
+	await openActions();
+	await expect(page.getByText("You announced a withdrawal.")).toBeVisible();
+	await expect(withdraw).toHaveCount(0);
+
+	await stack.chain.advanceTime(Number(await read.sponsorNoticeSeconds()));
+	await refresh(page);
+	await openActions();
+	const before = await publicClient.getBalance({ address: sponsor });
+	await transact(page, "Withdraw sponsorship");
+	const gained = (await publicClient.getBalance({ address: sponsor })) - before;
+	const gasAllowance = parseEther("0.01");
+	expect(gained).toBeGreaterThan(parseEther(back) - gasAllowance);
+	expect(gained).toBeLessThanOrEqual(parseEther(back));
+	const rest = await read.sponsorship(poolId, sponsor);
+	const keptPart = Number(rest.shares) / Number(shares);
+	const expectedPart = 1 - Number(parseEther(back)) / Number(parseEther(paid));
+	expect(keptPart).toBeCloseTo(expectedPart);
+	expect(rest.noticedShares).toBe(0n);
+});

@@ -12,7 +12,7 @@ rationale are in the linked document.
 
 | Part | Location | Owns | Detail |
 |---|---|---|---|
-| Interface | `apps/web` | The reader, author, challenger and curator product; readable without a wallet | [interface](docs/architecture/interface.md) |
+| Interface | `apps/web` | The reader, author, challenger, curator and sponsor product; readable without a wallet | [interface](docs/architecture/interface.md) |
 | Local stack | `scripts`, `fixtures` | Orchestration of the chain, deployment, gateways, indexers and interface; the one definition of local ports and paths; the seeded synthetic scenario | [stack](docs/architecture/stack.md) |
 | End-to-end tests | `e2e` | Browser journeys and the comparison of indexer answers with direct chain reads, against the local stack | [stack](docs/architecture/stack.md) |
 | Content (copy) | `packages/content` | Canonical JSON, content identifiers, the policy and manifest schemas, linting, local gateways | [shared library](docs/architecture/shared-library.md) |

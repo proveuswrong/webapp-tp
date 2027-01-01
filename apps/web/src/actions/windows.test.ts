@@ -6,6 +6,7 @@ import {
 	queueCanEnd,
 	queueStep,
 	roundStep,
+	sponsorStep,
 	voteStep,
 } from "./windows.ts";
 
@@ -171,4 +172,14 @@ test("a curator has a vote to commit, then to reveal, and nothing once a deadlin
 	assert.equal(voteStep(sealed, 10n), "reveal");
 	assert.equal(voteStep(sealed, 20n), "none");
 	assert.equal(voteStep({ ...sealed, hasRevealed: true }, 15n), "none");
+});
+
+test("a sponsor withdraws from the announced time until the announcement lapses", () => {
+	const announced = { withdrawableFrom: 100n, withdrawableUntil: 200n };
+	assert.equal(sponsorStep(announced, 99n), "wait");
+	assert.equal(sponsorStep(announced, 100n), "withdraw");
+	assert.equal(sponsorStep(announced, 199n), "withdraw");
+	assert.equal(sponsorStep(announced, 200n), "announce");
+	const none = { withdrawableFrom: 0n, withdrawableUntil: 0n };
+	assert.equal(sponsorStep(none, 1n), "announce");
 });

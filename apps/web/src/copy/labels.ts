@@ -89,6 +89,10 @@ export const FINAL_SCORE = "Final score";
 
 export const BUDGET = "Budget";
 export const TOP_UP_BUDGET = "Top up budget";
+export const YOUR_SPONSORSHIP = "Your sponsorship";
+export const ANNOUNCE_WITHDRAWAL = "Announce withdrawal";
+export const CANCEL_ANNOUNCEMENT = "Cancel announcement";
+export const WITHDRAW_SPONSORSHIP = "Withdraw sponsorship";
 export const COLLECT_CURATOR_PAY = "Collect curator pay";
 export const COLLECT_REFUND = "Collect refund";
 export const COLLECT_PAYOUT = "Collect payout";

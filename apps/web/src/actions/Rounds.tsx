@@ -54,6 +54,13 @@ const outcome =
 						and commit before <Time seconds={event.args.commitDeadline} />.
 					</p>
 				);
+			case "DrawContinues":
+				return (
+					<p>
+						{String(event.args.drawnSeats)} seats drawn so far. This jury is too
+						large for one step: use {DRAW_JURY} again until it is complete.
+					</p>
+				);
 			case "RoundCancelled":
 				return (
 					<p>
@@ -345,9 +352,9 @@ function JuryDraw({
 		<>
 			{draw?.data && (
 				<p>
-					{!draw.data.randomNumberArrived && `${RANDOM_NUMBER_MISSING} `}
-					Drawing at or after <Time seconds={draw.data.deadline} /> cancels this
-					round.
+					{!draw.data.randomNumberArrived && `${RANDOM_NUMBER_MISSING} `}A draw
+					that starts at or after <Time seconds={draw.data.deadline} /> cancels
+					this round.
 				</p>
 			)}
 			<Action

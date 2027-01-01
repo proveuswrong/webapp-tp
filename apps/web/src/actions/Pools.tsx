@@ -5,7 +5,6 @@ import {
 	prepareCreatePool,
 	prepareDeprecatePool,
 	prepareSetSuccessor,
-	prepareTopUp,
 	WAD,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
@@ -16,7 +15,6 @@ import {
 	COURT_IDENTIFIER,
 	START_A_NEWSPAPER,
 	START_NEWSPAPER,
-	TOP_UP_BUDGET,
 } from "../copy/labels.ts";
 import { PATTERN, poolPath } from "../routes.ts";
 import { Link, type SlotProps, useRead, useShell } from "../shell/index.ts";
@@ -29,9 +27,9 @@ import {
 	Woodcut,
 } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
-import { ether, integer } from "./amounts.ts";
+import { integer } from "./amounts.ts";
 import { Input, Text } from "./Fields.tsx";
-import { hashBytes, positive, value } from "./input.ts";
+import { hashBytes, value } from "./input.ts";
 import {
 	challenge,
 	keys,
@@ -42,10 +40,10 @@ import {
 	reputation,
 	stagePool,
 } from "./poolDraft.ts";
+import { Sponsorship } from "./Sponsorship.tsx";
 import { Action } from "./Transaction.tsx";
 
 const successorField = "successor";
-const budgetField = "amount";
 const removeHint = 0n;
 function group<K extends keyof Omit<typeof defaults, "illustrativeOnly">>(
 	title: string,
@@ -307,39 +305,7 @@ export function PoolActions({ pool }: SlotProps["pool.actions"]) {
 	const { account } = useWallet();
 	return (
 		<div className="stack">
-			<Action
-				label={TOP_UP_BUDGET}
-				build={({ deployment, data }) => {
-					const amount = positive(ether(value(data, budgetField)));
-					return {
-						call: prepareTopUp({
-							deployment,
-							poolId: pool.poolId,
-							value: amount,
-						}),
-						review: (
-							<p>
-								Give <EthAmount wei={amount} /> to {pool.name} for curator pay.
-								There is no refund, yield or ownership right.
-							</p>
-						),
-						result:
-							"The budget is topped up. Scheduling still requires a due claim and sufficient funds.",
-					};
-				}}
-			>
-				<Input
-					label="Budget top-up (ETH)"
-					name={budgetField}
-					inputMode="decimal"
-					hint={
-						<>
-							Anyone can add to the newspaper’s budget. A full ordinary round
-							needs <EthAmount wei={pool.roundRewardFloorWei} />.
-						</>
-					}
-				/>
-			</Action>
+			<Sponsorship pool={pool} />
 			{account && isAddressEqual(account, pool.createdBy) ? (
 				<FounderActions pool={pool} />
 			) : (

@@ -4,6 +4,7 @@ import type {
 	Challenge,
 	Claim,
 	CuratorAssignment,
+	createContractReads,
 	RelevanceRound,
 } from "@truth-post/sdk";
 import { type Address, isAddressEqual } from "viem";
@@ -70,6 +71,22 @@ export function reachedQueueFront<C extends Queued>(
 	return (
 		challenge.status === "Queued" && challenge.cancellationWindowEndsAt !== null
 	);
+}
+
+type HeldSponsorship = Awaited<
+	ReturnType<ReturnType<typeof createContractReads>["sponsorship"]>
+>;
+
+/** What a sponsor can do next. An announcement nobody used in time counts for nothing. */
+export function sponsorStep(
+	{
+		withdrawableFrom,
+		withdrawableUntil,
+	}: Pick<HeldSponsorship, "withdrawableFrom" | "withdrawableUntil">,
+	now: bigint,
+) {
+	if (now >= withdrawableUntil) return "announce";
+	return now >= withdrawableFrom ? "withdraw" : "wait";
 }
 
 export const feeIsShort = (requiredTopUpWei: bigint) => requiredTopUpWei > 0n;
