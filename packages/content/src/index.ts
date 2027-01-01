@@ -103,6 +103,7 @@ export {
 	lintClaimSubmission,
 	lintPolicyAgainstChain,
 	NO_ACCEPTED_RECORD_CODE,
+	sourceClasses,
 	sourceClassesOfClaims,
 } from "./lint.ts";
 export { evidencePolicyDocument } from "./policyText.ts";

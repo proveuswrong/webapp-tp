@@ -132,19 +132,28 @@ function looksNonFalsifiable(statement: string): boolean {
 	return hasSubjectiveMarker && !hasConcreteAnchor;
 }
 
-/** The source classes a claim's initial evidence may have, by what the evidence policy lets them show. */
+type SourceRules = Pick<
+	EvidencePolicy,
+	"admissibleSourceClasses" | "supportingSourceClasses"
+>;
+
+/** A policy's source classes, by whether evidence of that class can suffice or only support. */
+export const sourceClasses = (policy: SourceRules) => ({
+	accepted: policy.admissibleSourceClasses,
+	supporting: policy.supportingSourceClasses ?? [],
+});
+
+/** The part of `sourceClasses` that the claim template lets a claim's initial evidence have. */
 export function sourceClassesOfClaims(
 	template: Pick<ClaimTemplate, "allowedSourceClasses">,
-	policy: Pick<
-		EvidencePolicy,
-		"admissibleSourceClasses" | "supportingSourceClasses"
-	>,
+	policy: SourceRules,
 ) {
 	const allowed = (name: string) =>
 		template.allowedSourceClasses.includes(name);
+	const { accepted, supporting } = sourceClasses(policy);
 	return {
-		accepted: policy.admissibleSourceClasses.filter(allowed),
-		supporting: (policy.supportingSourceClasses ?? []).filter(allowed),
+		accepted: accepted.filter(allowed),
+		supporting: supporting.filter(allowed),
 	};
 }
 
