@@ -46,6 +46,10 @@ export function createContractReads({
 		budget: (poolId: bigint) => budget.budget([poolId]),
 		sponsorship: (poolId: bigint, sponsor: Address) =>
 			budget.sponsorship([poolId, sponsor]),
+		sponsorFund: async (poolId: bigint) => {
+			const [freeWei, reservedWei, shares] = await budget.sponsorFund([poolId]);
+			return { freeWei, reservedWei, shares };
+		},
 		sponsorNoticeSeconds: () => budget.sponsorNoticeSeconds(),
 		claimCount: () => claims.claimCount(),
 		claim: (id: bigint) => claims.claim([id]),
