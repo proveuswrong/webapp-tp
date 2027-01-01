@@ -4,9 +4,9 @@ const FOLLOWS_SYSTEM = "system";
 
 /** Every theme preference a reader can pick, with its label; the types derive from it. */
 export const THEME_PREFERENCE_LABEL = {
-	[FOLLOWS_SYSTEM]: "System",
 	light: "Light",
 	dark: "Dark",
+	[FOLLOWS_SYSTEM]: "System",
 } as const;
 
 export type ThemePreference = keyof typeof THEME_PREFERENCE_LABEL;
@@ -16,12 +16,14 @@ function isThemePreference(value: string | null): value is ThemePreference {
 	return value !== null && Object.hasOwn(THEME_PREFERENCE_LABEL, value);
 }
 
+const PAPER: ThemePreference = "light";
+
 const kept = storageSlot("localStorage", "theme");
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 export function storedPreference(): ThemePreference {
 	const value = kept.read();
-	return isThemePreference(value) ? value : FOLLOWS_SYSTEM;
+	return isThemePreference(value) ? value : PAPER;
 }
 
 function resolveTheme(preference: ThemePreference): Theme {
@@ -42,7 +44,7 @@ export function renderStoredTheme(): void {
  * it when the operating-system scheme changes. Returns the function that stops following.
  */
 export function applyTheme(preference: ThemePreference): () => void {
-	kept.write(preference === FOLLOWS_SYSTEM ? null : preference);
+	kept.write(preference === PAPER ? null : preference);
 	render(preference);
 	if (preference !== FOLLOWS_SYSTEM) return () => {};
 	const query = window.matchMedia(DARK_QUERY);

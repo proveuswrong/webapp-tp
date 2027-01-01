@@ -7,8 +7,8 @@ Part of the [architecture map](../../ARCHITECTURE.md).
 generates.
 `apps/web/src/router` owns browser history: it matches the patterns in `apps/web/src/routes.ts`
 and is the only code that touches `window.history`. `apps/web/src/shell/theme.ts` owns the
-reader's light, dark or system theme choice: it alone reads and writes it in local storage and sets
-the document root's theme.
+reader's light, dark or system theme choice, light until they pick another: it alone reads and writes it in
+local storage and sets the document root's theme.
 `apps/web/src/shell/ShellContext.tsx` loads the deployment record once:
 `useRead` goes through `readWithFailover` over the configured indexers and then, when the
 deployment names an RPC endpoint, the chain itself; `useContent` goes through
