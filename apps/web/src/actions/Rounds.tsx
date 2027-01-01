@@ -13,14 +13,14 @@ import { isAddressEqual } from "viem";
 import {
 	DRAW_JURY,
 	ISSUE_SCORE,
-	REQUEUE_CLAIM,
 	RETRY_APPEAL_JURY,
+	RETURN_TO_ROUND_ORDER,
 	SCHEDULE_DUE_ROUND,
 	SETTLE_JURY,
 	SETTLE_SEATS,
 } from "../copy/labels.ts";
 import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
-import { QUORUM } from "../copy/round.ts";
+import { MISSED_REVEAL_RULE, QUORUM } from "../copy/round.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
@@ -65,7 +65,7 @@ const outcome =
 				return (
 					<p>
 						The jury issued its score with {String(event.args.validSeats)} valid
-						seats. <EthAmount wei={event.args.feeWei} /> in service fees earned.
+						seats. <EthAmount wei={event.args.feeWei} /> in curator pay earned.
 						{SETTLE_SEATS} next.
 					</p>
 				);
@@ -95,18 +95,18 @@ export function RequeueClaim({ detail }: SlotProps["claim.actions"]) {
 	return (
 		<Section title="Claim eligibility" level={3}>
 			<Action
-				label={REQUEUE_CLAIM}
+				label={RETURN_TO_ROUND_ORDER}
 				build={({ deployment }) => ({
 					call: prepareWake({ deployment, poolId, itemId: claimId }),
 					review: (
 						<p>
-							Return claim #{String(claimId)} to the round queue at its original
-							due time if it is still eligible. This reserves no fees. An appeal
-							hold can delay the next round.
+							Return claim #{String(claimId)} to the round order at its original
+							due time if it is still eligible. This reserves no curator pay. An
+							appeal hold can delay the next round.
 						</p>
 					),
 					result:
-						"Eligibility checked. If still eligible, the claim is back in the round queue.",
+						"Eligibility checked. If still eligible, the claim is back in the round order.",
 				})}
 			/>
 		</Section>
@@ -120,7 +120,7 @@ export function Schedule({ pool }: SlotProps["pool.actions"]) {
 		reads.dueHead(poolId),
 	);
 	if (state?.error)
-		return <p role="alert">Cannot check the round queue. {state.error}</p>;
+		return <p role="alert">Cannot check the round order. {state.error}</p>;
 	if (!state?.data || now === undefined) return null;
 	const [exists, itemId, at] = state.data;
 	if (!exists) return null;
@@ -143,12 +143,12 @@ export function Schedule({ pool }: SlotProps["pool.actions"]) {
 						review: (
 							<p>
 								Process up to {String(queueBatch)} claim(s) at the front of{" "}
-								{pool.name}’s round queue at inclusion, currently claim #
+								{pool.name}’s round order at inclusion, currently claim #
 								{String(itemId)}. An eligible claim reserves{" "}
-								<EthAmount wei={pool.roundRewardFloorWei} /> from the pool for
-								service fees. If the budget falls short, ordinary rounds pause
-								until a credit covers it. Later claims cannot skip ahead.
-								Ineligible or held claims can be deferred.
+								<EthAmount wei={pool.roundRewardFloorWei} /> from the
+								newspaper’s budget for curator pay. If the budget falls short,
+								ordinary rounds pause until a top-up covers it. Later claims
+								cannot skip ahead. Ineligible or held claims can be deferred.
 							</p>
 						),
 						result: outcome(deployment),
@@ -189,7 +189,7 @@ function Retry({ round }: { round: RelevanceRound }) {
 				review: (
 					<p>
 						Schedule a new round for jury #{String(juryId)}. The contributions
-						and the reserve for service fees stay locked. A fresh snapshot
+						and the reserve for curator pay stay locked. A fresh snapshot
 						determines the next draw.
 					</p>
 				),
@@ -238,14 +238,13 @@ function Settlement({ round }: { round: RelevanceRound }) {
 							<>
 								<p>
 									Round #{String(roundId)} · Settle up to {pending.length}{" "}
-									curators. Curators who did not reveal forfeit their remaining
-									locks to the pool. Proven leak penalties go to the winning
-									reporters.
+									curators. {MISSED_REVEAL_RULE} Proven leak penalties go to the
+									winning reporters.
 								</p>
 								<p>
 									{issued
-										? "Curators who revealed on time earn service fees, which go to the reporter where a leak was proved. Their locks remain until the jury is settled."
-										: "No score and no service fees. Curators who revealed on time get their remaining locks back."}
+										? "Curators who revealed on time earn curator pay, which goes to the reporter where a leak was proved. Their locks remain until the jury is settled."
+										: "No score and no curator pay. Curators who revealed on time get their remaining locks back."}
 								</p>
 							</>
 						),
@@ -284,8 +283,8 @@ function Settlement({ round }: { round: RelevanceRound }) {
 									Grade round #{String(roundId)} against reference round #
 									{String(referenceId)}. Unsettled seats settle first. Distance
 									penalties can consume the entire remaining lock. A second pass
-									pays coherent curators by seat weight. The pool receives
-									rounding residue or all penalties if no one is coherent.
+									pays coherent curators by seat weight. The newspaper keeps the
+									rounding residue, or all penalties if no one is coherent.
 									Process up to {settlementBatch} entries now.
 								</p>
 							),
@@ -297,14 +296,12 @@ function Settlement({ round }: { round: RelevanceRound }) {
 			{settlements.length > 0 && (
 				<details>
 					<summary>Curator outcomes ({settlements.length})</summary>
-					<p>
-						Service fees are paid in ETH, apart from what happens to the stake.
-					</p>
+					<p>Curator pay comes in ETH, apart from what happens to the stake.</p>
 					{settlements.map((s) => (
 						<div key={s.curator}>
 							<Hash value={s.curator} full />
 							<p>
-								Service fee: <EthAmount wei={s.ethFeeWei} />
+								Curator pay: <EthAmount wei={s.ethFeeWei} />
 								{s.ethFeeWei > 0n && (
 									<>
 										{" "}
@@ -360,9 +357,8 @@ function JuryDraw({
 					review: (
 						<p>
 							Round #{String(roundId)} · Each drawn seat locks{" "}
-							<TokenAmount amount={seatSize} />. A curator who does not reveal
-							forfeits what is left of that lock to the pool. If the draw finds
-							too little unlocked stake, the round is cancelled.
+							<TokenAmount amount={seatSize} />. {MISSED_REVEAL_RULE} If the
+							draw finds too little unlocked stake, the round is cancelled.
 						</p>
 					),
 					result: outcome(deployment),
@@ -401,8 +397,8 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 								Complete round #{String(roundId)}. With {QUORUM} of drawn seats
 								valid, the jury issues a score and valid reveals earn{" "}
 								<EthAmount wei={policy.ethFeePerSeatWei} /> per seat, unless a
-								proven leak redirects that fee to the reporter. Otherwise the
-								round is cancelled without fees. Non-participation still costs
+								proven leak redirects that pay to the reporter. Otherwise the
+								round is cancelled without pay. Non-participation still costs
 								the remaining lock.
 							</p>
 						),

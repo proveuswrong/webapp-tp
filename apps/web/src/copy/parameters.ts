@@ -3,16 +3,16 @@ import { CHALLENGE_TAX } from "./labels.ts";
 
 export type PoolParameter = Exclude<keyof NewsPoolDefaults, "illustrativeOnly">;
 
-/** What each parameter of a pool is called, wherever it is read or entered. */
+/** What each parameter of a newspaper is called, wherever it is read or entered. */
 export const PARAMETER_LABEL = {
-	minAuthorBondWei: "Minimum author bond",
+	minAuthorBondWei: "Minimum author's bond",
 	withdrawalCooldownSeconds: "Withdrawal cooldown",
 	protocolGracePeriodSeconds: "Grace period of a bond adjustment",
-	minChallengeStakeWei: "Minimum counter-stake",
+	minChallengeStakeWei: "Minimum challenger's bond",
 	challengeTaxBps: `${CHALLENGE_TAX}, as a share of the bond`,
 	counterStakeAuthorSplitBps:
-		"Author's share of a counter-stake lost on the merits",
-	ddrTimeoutSeconds: "Court timeout",
+		"Author's share of a challenger's bond lost on the merits",
+	ddrTimeoutSeconds: "Court deadline",
 	seatSize: "Stake per seat",
 	roundTargetSize: "Target seats per round",
 	cadenceSeconds: "Round cadence",
@@ -23,7 +23,7 @@ export const PARAMETER_LABEL = {
 	coherenceKWad: "Coherence constant",
 	epsilonSigmaWad: "Dispersion floor",
 	leakSlashMultiplier: "Leak penalty multiplier",
-	ethFeePerSeatWei: "Service fee per seat",
+	ethFeePerSeatWei: "Curator pay per seat",
 	appealAdmissionSeconds: "Appeal admission window",
 	appealFundingSeconds: "Appeal funding window",
 	appealContributionMultiplierWad: "Appeal contribution multiplier",

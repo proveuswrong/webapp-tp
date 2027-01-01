@@ -19,12 +19,12 @@ import {
 	ASSIGNMENTS,
 	COLLECT_TOKEN_REWARD,
 	CURATE,
+	CURATOR_PAY_RECEIVING_ADDRESS,
 	DEPOSIT_STAKE,
-	EXIT_POOL,
-	FEE_RECEIVING_ADDRESS,
 	LOCKED,
 	TICKETS,
 	UNLOCKED,
+	WITHDRAW_ALL_STAKE,
 	WITHDRAW_STAKE,
 } from "../copy/labels.ts";
 import { MISSED_REVEAL_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
@@ -64,9 +64,10 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 				<Woodcut name="magnifier" />
 				<h1>{CURATE}</h1>
 				<p className="dek">
-					Stake utility tokens to be considered for relevance juries. Every seat
-					you are drawn for requires a commitment and a reveal. Service fees are
-					paid in ETH, separately from token rewards.
+					Stake tokens in a newspaper to be drawn for its juries, which score
+					how relevant a claim is. Every seat you are drawn for requires a
+					commitment and a reveal. Curator pay comes in ETH, separately from
+					token rewards.
 				</p>
 			</header>
 			{account ? (
@@ -76,9 +77,9 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 					</PoolPicker>
 					<Section title="Collection and receiving addresses">
 						<p>
-							Service fees and appeal refunds or payouts have separate receiving
-							addresses across pools. Each defaults to your own wallet. Changing
-							one does not change the other.
+							Curator pay and appeal refunds or payouts have separate receiving
+							addresses, each for all newspapers. Each defaults to your own
+							wallet. Changing one does not change the other.
 						</p>
 						<Payment member={{ owner: account }} />
 						<Receiver owner={account} kind="fee" />
@@ -107,8 +108,9 @@ function SeatTerms({ pool }: { pool: Pool }) {
 				Each seat whose vote you commit and reveal on time earns{" "}
 				<EthAmount wei={ethFeePerSeatWei} /> if the jury reaches a score. It
 				locks <TokenAmount amount={seatSize} />. {MISSED_REVEAL_COST} If your
-				vote is far from the final score, you lose part or all of it to the
-				curators who came close, or to the pool if nobody did.
+				vote is far from the score the last jury issues, you lose part or all of
+				it to the curators who came close. If nobody did, the newspaper keeps
+				it.
 			</p>
 			<p>
 				If the jury reaches a score, the lock returns only after all appeals
@@ -119,7 +121,7 @@ function SeatTerms({ pool }: { pool: Pool }) {
 			<p>
 				If someone proves that you shared your vote early, you can lose up to{" "}
 				{leakSlashMultiplier} times the stake of your seats, first from what is
-				unlocked and then from this round's lock, and your fee goes to whoever
+				unlocked and then from this round's lock, and your pay goes to whoever
 				reported it.
 			</p>
 		</>
@@ -246,7 +248,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				{development && config.developmentAdapters.utilityToken && (
 					<Notice
 						tone="caution"
-						title="Synthetic utility-token faucet · test funds only"
+						title="Synthetic token faucet · test funds only"
 					>
 						<Action
 							label="Mint test tokens"
@@ -283,7 +285,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 									Replace the allowance for{" "}
 									<Hash full value={deployment.addresses.stakeLedger} /> with{" "}
 									<TokenAmount amount={entered()} />. This shared ledger may
-									pull that amount for deposits in any pool. Approval alone
+									pull that amount for deposits in any newspaper. Approval alone
 									creates no tickets. Set zero to revoke.
 								</p>
 							),
@@ -304,7 +306,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								</>
 							),
 							result:
-								"Utility tokens deposited. Only rounds scheduled after the current Ethereum block can draw these tickets.",
+								"Tokens deposited. Only rounds scheduled after the current Ethereum block can draw these tickets.",
 						})}
 					/>
 					<Action
@@ -323,7 +325,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 					/>
 					{stake?.status === "Active" && (
 						<Action
-							label={EXIT_POOL}
+							label={WITHDRAW_ALL_STAKE}
 							disabled={exitBlocked}
 							build={({ deployment }) => ({
 								call: prepareExit({ deployment, poolId }),
@@ -336,12 +338,12 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 												<TokenAmount amount={stake.availableTokens} />
 											</>
 										) : null}
-										, and retire these tickets in {pool.name}. You must deposit
-										again to participate. Collect rewards separately.
+										, and give up these tickets in {pool.name}. You must deposit
+										again to be drawn. Collect rewards separately.
 									</p>
 								),
 								result:
-									"You have left the pool and your stake is in your wallet.",
+									"Your whole stake is in your wallet. This newspaper can no longer draw you.",
 							})}
 						/>
 					)}
@@ -352,8 +354,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							call: prepareClaimRewards({ deployment, poolId }),
 							review: (
 								<p>
-									Send all earned utility-token rewards from {pool.name},
-									currently{" "}
+									Send all earned token rewards from {pool.name}, currently{" "}
 									<TokenAmount amount={balances?.data?.reward ?? 0n} />, to your
 									own wallet, not an ETH receiving address.
 								</p>
@@ -362,7 +363,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 						})}
 					/>
 				</div>
-				{exitBlocked && <p>Exit is unavailable until all seat locks clear.</p>}
+				{exitBlocked && (
+					<p>You can withdraw all stake once no seat locks any of it.</p>
+				)}
 			</Section>
 			<Section title={ASSIGNMENTS}>
 				{!curator ? (
@@ -370,7 +373,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				) : (
 					<>
 						{!curator.activeAssignments.length && (
-							<p>No active assignments in this pool.</p>
+							<p>No active assignments in this newspaper.</p>
 						)}
 						{curator.activeAssignments.map((a) => (
 							<p key={String(a.roundId)}>
@@ -440,6 +443,7 @@ function PastAssignment({
 
 function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 	const isFee = kind === "fee";
+	const name = isFee ? CURATOR_PAY_RECEIVING_ADDRESS : APPEAL_RECEIVING_ADDRESS;
 	const state = useContract(owner, (reads) =>
 		isFee
 			? reads.feeReceivingAddress(owner)
@@ -447,9 +451,7 @@ function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 	);
 	return (
 		<Action
-			label={
-				isFee ? "Set fee receiving address" : "Set appeal receiving address"
-			}
+			label={`Set ${name.toLowerCase()}`}
 			build={({ deployment, data }) => {
 				const receiver = address(value(data, formNames.receiver));
 				return {
@@ -459,7 +461,7 @@ function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 					review: (
 						<p>
 							Route all uncollected and future{" "}
-							{isFee ? "service fees" : "appeal refunds and payouts"} to{" "}
+							{isFee ? "curator pay" : "appeal refunds and payouts"} to{" "}
 							<Hash full value={receiver} />. Anyone can trigger payment to this
 							address. You can change it later but cannot recover funds already
 							sent.
@@ -470,7 +472,7 @@ function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 			}}
 		>
 			<Input
-				label={isFee ? FEE_RECEIVING_ADDRESS : APPEAL_RECEIVING_ADDRESS}
+				label={name}
 				identifier
 				name={formNames.receiver}
 				key={String(state?.data)}

@@ -32,7 +32,7 @@ function readingRoute(
 	return { id, pattern: PATTERN[id], title: PAGE_TITLE[id], Component };
 }
 
-const MAIN_FEED: FeedView = "main";
+const FRONT_PAGE: FeedView = "main";
 
 function feedRoute(view: FeedView): RouteDefinition {
 	return readingRoute(FEED_PAGE[view], (props) => (
@@ -42,16 +42,16 @@ function feedRoute(view: FeedView): RouteDefinition {
 
 const READING_ROUTES: readonly RouteDefinition[] = [
 	readingRoute("directory", DirectoryPage),
-	...FEED_VIEWS.filter((view) => view !== MAIN_FEED).map(feedRoute),
+	...FEED_VIEWS.filter((view) => view !== FRONT_PAGE).map(feedRoute),
 	readingRoute("claim", ClaimPage),
 	readingRoute("round", RoundPage),
 	readingRoute("policies", PoliciesPage),
 	readingRoute("health", PoolHealthPage),
 	readingRoute("status", StatusPage),
 ];
-const FEED_ROUTE = feedRoute(MAIN_FEED);
+const FRONT_PAGE_ROUTE = feedRoute(FRONT_PAGE);
 
-const ROUTES = withActionRoutes(READING_ROUTES, FEED_ROUTE);
+const ROUTES = withActionRoutes(READING_ROUTES, FRONT_PAGE_ROUTE);
 const NAV_ROUTES = ROUTES.filter((route) => route.nav);
 
 const NOT_FOUND_TITLE = "Page not found";
@@ -62,9 +62,9 @@ function NotFoundPage() {
 			<Woodcut name="lantern" />
 			<h1>{NOT_FOUND_TITLE}</h1>
 			<p className="dek">
-				There is no page at this address. Claims, disputes and archives are
-				listed under their pool:{" "}
-				<Link to={PATTERN.directory}>see all pools</Link>.
+				There is no page at this address. Claims, challenges and archives are
+				listed under their newspaper:{" "}
+				<Link to={PATTERN.directory}>see all newspapers</Link>.
 			</p>
 		</header>
 	);

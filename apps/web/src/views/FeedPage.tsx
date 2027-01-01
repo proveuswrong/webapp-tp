@@ -7,7 +7,7 @@ import {
 	isMainFeedEligible,
 } from "@truth-post/sdk";
 import { useId } from "react";
-import { CONFIDENCE_SCORE } from "../copy/score.ts";
+import { CONFIDENCE } from "../copy/score.ts";
 import { claimStatus } from "../copy/status.ts";
 import { Link, type RouteProps, useRouter } from "../router/Router.tsx";
 import {
@@ -46,15 +46,15 @@ type FeedSpec = {
 
 const FEED_SPECS: Readonly<Record<FeedView, FeedSpec>> = {
 	main: {
-		dek: "Live claims whose current revision has an adopted relevance score, with no unresolved challenge.",
+		dek: "Live claims whose current revision has a relevance score, with no unresolved challenge.",
 		ordered: true,
-		empty: `No claim is ranked here yet. Unchallenged claims without a score for their current text wait under ${PAGE_TITLE.pending}.`,
+		empty: `No claim is ranked here yet. Unchallenged claims without a score for their current text are under ${PAGE_TITLE.pending}.`,
 	},
 	dispute: {
 		woodcut: "scales",
 		dek: "Claims with an unresolved accuracy challenge, whether before the external court or in a queued challenge's cancellation window. Being challenged is not a finding against a claim.",
 		ordered: false,
-		empty: "No claim in this pool is under dispute.",
+		empty: "No claim in this newspaper is under challenge.",
 	},
 	archive: {
 		woodcut: "bundle",
@@ -64,10 +64,10 @@ const FEED_SPECS: Readonly<Record<FeedView, FeedSpec>> = {
 	},
 	pending: {
 		woodcut: "hourglass",
-		dek: "Live claims whose current revision has no adopted relevance score yet, and claims with a pending amendment or withdrawal. No relevance score is shown here.",
+		dek: "Live claims whose current revision has no adopted relevance score yet, and claims being revised or withdrawn. No relevance score is shown here.",
 		ordered: false,
 		empty:
-			"No claim in this pool is awaiting relevance or has a pending amendment or withdrawal.",
+			"No claim in this newspaper is waiting for a score, being revised or being withdrawn.",
 	},
 };
 
@@ -162,7 +162,7 @@ function FeedEntry({
 					</span>
 					<span>Revision {item.claim.currentRevision}</span>
 					<span>
-						{CONFIDENCE_SCORE} <ConfidenceValue integral={item.rawConfidence} />
+						{CONFIDENCE} <ConfidenceValue integral={item.rawConfidence} />
 						{percentile ? (
 							<>
 								{" "}
@@ -274,12 +274,12 @@ export function FeedPage({
 				: source.getPool(poolId, config.deploymentId),
 		[poolId, config.deploymentId],
 	);
-	if (poolId === null) return <NotFound what="Pool" />;
-	if (pool.state === "loading") return <Loading what="pool" />;
+	if (poolId === null) return <NotFound what="Newspaper" />;
+	if (pool.state === "loading") return <Loading what="newspaper" />;
 	if (pool.state === "error")
-		return <ReadFailure error={pool.error} what="The pool" />;
+		return <ReadFailure error={pool.error} what="The newspaper" />;
 	if (pool.data === null)
-		return <NotFound what="Pool" provenance={pool.provenance} />;
+		return <NotFound what="Newspaper" provenance={pool.provenance} />;
 	const order = orderFromQuery(query);
 	return (
 		<>

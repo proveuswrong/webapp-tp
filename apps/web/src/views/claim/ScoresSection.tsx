@@ -1,7 +1,7 @@
 import { type ClaimDetail, isMainFeedEligible } from "@truth-post/sdk";
-import { AUTHOR_BOND } from "../../copy/labels.ts";
+import { AUTHORS_BOND } from "../../copy/labels.ts";
 import { SCORE_ORIGIN_LABEL } from "../../copy/round.ts";
-import { CONFIDENCE_DISCLAIMER, CONFIDENCE_SCORE } from "../../copy/score.ts";
+import { CONFIDENCE, CONFIDENCE_DISCLAIMER } from "../../copy/score.ts";
 import { formatDuration } from "../../format/time.ts";
 import { Link } from "../../router/Router.tsx";
 import { roundPath } from "../../routes.ts";
@@ -19,7 +19,7 @@ import { OpenAppeal } from "./OpenAppeal.tsx";
 const ACCRUAL_LABEL = {
 	Accruing: "Accruing while the claim is live and unchallenged",
 	Paused:
-		"Paused: the claim is under dispute, being amended or pending withdrawal",
+		"Paused: the claim is under challenge, being revised or being withdrawn",
 	Terminated: "Frozen: the claim is no longer live",
 } as const;
 
@@ -36,7 +36,7 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 		? confidence.displayPercentile
 		: null;
 	return (
-		<Section title="Scores">
+		<Section title="Score and confidence">
 			<div className="columns">
 				<div>
 					<h3>Relevance of revision {claim.currentRevision}</h3>
@@ -73,16 +73,15 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 					)}
 					{appealsHoldRounds ? (
 						<p className="meta">
-							No ordinary relevance round starts while a score can be appealed
-							or is under appeal. Once that has ended, the next can start after
-							another{" "}
+							No ordinary round starts while a score can be appealed or is under
+							appeal. Once that has ended, the next can start after another{" "}
 							{formatDuration(detail.pool.relevanceParams.cadenceSeconds)}.
 						</p>
 					) : claim.nextRelevanceRoundAt !== null ? (
 						<p className="meta">
-							A relevance round can start from{" "}
+							A round can start from{" "}
 							<Time seconds={claim.nextRelevanceRoundAt} />, once someone
-							schedules the pool's due rounds and its budget covers them.
+							schedules the newspaper's due rounds and its budget covers them.
 						</p>
 					) : null}
 					{openAppeals.map((chain) => (
@@ -94,7 +93,7 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 					))}
 				</div>
 				<div>
-					<h3>{CONFIDENCE_SCORE}</h3>
+					<h3>{CONFIDENCE}</h3>
 					<p className="figure-big">
 						<ConfidenceValue integral={confidence.confidenceIntegral} />
 					</p>
@@ -106,15 +105,15 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 								detail: ACCRUAL_LABEL[confidence.accrualState],
 							},
 							{
-								term: "Percentile in this pool",
+								term: "Percentile in this newspaper",
 								detail: percentile ? (
 									<FractionValue value={percentile} />
 								) : (
-									"Shown only while the claim is in the main feed"
+									"Shown only while the claim is on the front page"
 								),
 							},
 							{
-								term: AUTHOR_BOND,
+								term: AUTHORS_BOND,
 								detail: <EthAmount wei={claim.authorBondWei} />,
 							},
 						]}

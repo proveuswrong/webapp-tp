@@ -89,7 +89,7 @@ describe("The evidence policy as jurors read it", () => {
 		);
 	});
 
-	it("cannot accept a source that the pool's claim template refuses", async () => {
+	it("cannot accept a source that the newspaper's claim template refuses", async () => {
 		await assert.rejects(
 			buildPoolPackageBundle({
 				slug: "news",
@@ -106,7 +106,7 @@ describe("The evidence policy as jurors read it", () => {
 		);
 	});
 
-	it("is what a pool pins", async () => {
+	it("is what a newspaper pins", async () => {
 		const { evidencePolicy, poolPackage } = await buildDefaultNewsPoolPackage();
 		const cid = await cidFromBytes(new TextEncoder().encode(text));
 		assert.equal(evidencePolicy.cid, cid);

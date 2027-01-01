@@ -33,7 +33,7 @@ export function filing(
 		price.challengeTaxWei !== quote.challengeTaxWei
 	)
 		throw new Error(
-			"The contract quote differs from the displayed pool rules. Refresh before filing.",
+			"The contract quote differs from the displayed rules of the newspaper. Refresh before filing.",
 		);
 	const authorShare =
 		(price.counterStakeWei * BigInt(policy.counterStakeAuthorSplitBps)) / BPS;

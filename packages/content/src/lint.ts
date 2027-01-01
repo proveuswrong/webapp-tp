@@ -52,7 +52,7 @@ const NON_FALSIFIABLE_PATTERNS: readonly RegExp[] = [
 const CONCRETE_ANCHOR_PATTERN = /\b\d+(?:\.\d+)?%?\b/;
 
 const FIELD_RULE_VIOLATION_CODE = "FIELD_RULE_VIOLATION";
-/** The warning that a claim names no evidence of a class that its pool's policy accepts, where the policy asks for one. */
+/** The warning that a claim names no evidence of a class that its newspaper's policy accepts, where the policy asks for one. */
 export const NO_ACCEPTED_RECORD_CODE = "NO_ACCEPTED_RECORD";
 
 function isNonBlankString(value: unknown): value is string {
@@ -243,7 +243,7 @@ export function lintClaimSubmission(
 				severity: "warning",
 				code: "MISSING_REQUIRED_FIELD",
 				path: `manifest.${requiredField}`,
-				message: `Pool template expects field '${requiredField}'`,
+				message: `The newspaper's claim template expects field '${requiredField}'`,
 			});
 		}
 	}
@@ -262,7 +262,8 @@ export function lintClaimSubmission(
 			severity: "warning",
 			code: "MISSING_TIMEFRAME",
 			path: "manifest.timeframe",
-			message: "Pool template expects an explicit timeframe description",
+			message:
+				"The newspaper's claim template expects an explicit timeframe description",
 		});
 	}
 
@@ -278,7 +279,7 @@ export function lintClaimSubmission(
 			code: "MISSING_PROPOSITIONS",
 			path: "manifest.propositions",
 			message:
-				"Pool template expects at least one explicit falsifiable proposition",
+				"The newspaper's claim template expects at least one explicit statement that could be proven false",
 		});
 	}
 
@@ -296,7 +297,7 @@ export function lintClaimSubmission(
 				code: "MISSING_FALSIFIABILITY_CRITERIA",
 				path: `manifest.propositions[${i}].falsifiabilityCriteria`,
 				message:
-					"Pool template requires stating falsifiability criteria for each proposition",
+					"The newspaper's claim template asks what would prove each statement false",
 			});
 		}
 		if (
@@ -308,7 +309,7 @@ export function lintClaimSubmission(
 				code: "POSSIBLY_NON_FALSIFIABLE",
 				path: `manifest.propositions[${i}].statement`,
 				message:
-					"Proposition uses subjective or speculative phrasing without a concrete verifiable anchor; it may face a NonFalsifiable challenge",
+					"This statement uses subjective or speculative phrasing without a concrete verifiable anchor; it may be challenged as one that nothing could prove false",
 			});
 		}
 	}
@@ -344,7 +345,7 @@ export function lintClaimSubmission(
 				severity: "warning",
 				code: "DISALLOWED_SOURCE_CLASS",
 				path: `initialEvidence[${i}].sourceClass`,
-				message: `Source class '${String(sourceClass)}' is outside the pool's allowed/admissible classes`,
+				message: `Source class '${String(sourceClass)}' is outside the classes this newspaper allows`,
 			});
 		}
 		if (
@@ -393,7 +394,7 @@ export function lintPolicyAgainstChain(
 			severity: "warning",
 			code: "CHAIN_COMMIT_WINDOW_MISMATCH",
 			path: "relevancePolicy.commitWindowSeconds",
-			message: `Policy commitWindowSeconds (${policy.commitWindowSeconds}) differs from on-chain value (${chainParams.commitWindowSeconds}); on-chain value is authoritative`,
+			message: `Policy commitWindowSeconds (${policy.commitWindowSeconds}) differs from onchain value (${chainParams.commitWindowSeconds}); onchain value is authoritative`,
 		});
 	}
 	if (
@@ -403,7 +404,7 @@ export function lintPolicyAgainstChain(
 			severity: "warning",
 			code: "CHAIN_REVEAL_WINDOW_MISMATCH",
 			path: "relevancePolicy.revealWindowSeconds",
-			message: `Policy revealWindowSeconds (${policy.revealWindowSeconds}) differs from on-chain value (${chainParams.revealWindowSeconds}); on-chain value is authoritative`,
+			message: `Policy revealWindowSeconds (${policy.revealWindowSeconds}) differs from onchain value (${chainParams.revealWindowSeconds}); onchain value is authoritative`,
 		});
 	}
 	return findings;

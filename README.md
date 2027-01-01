@@ -59,7 +59,7 @@ pnpm dev
 ```
 
 This starts a local chain, deploys the contracts, starts two content gateways and two indexers,
-seeds a synthetic scenario of 24 claims across three pools, and serves the interface. It prints
+seeds a synthetic scenario of 24 claims across three newspapers, and serves the interface. It prints
 the addresses when everything is ready and stops everything it started on Ctrl-C.
 
 | Service | Default address |
@@ -80,7 +80,7 @@ no chain is started and nothing is deployed or seeded:
 pnpm dev --deployment "$DEPLOYMENT_RECORD" --rpc-url "$RPC_URL"
 ```
 
-Its gateways hold only the pool policies and what you publish. The court's jurors read those documents on public
+Its gateways hold only the newspapers' policies and what you publish. The court's jurors read those documents on public
 IPFS, so name a pinning service in a private JSON file with `kind` (`pinata` or `ipfs-rpc`), `endpoint` and `token`,
 and add `--pinning-service "$FILE"`; a second file, for a service on another host, adds an
 independent copy. Each file goes to one gateway, and whatever that gateway accepts is public; a gateway without a

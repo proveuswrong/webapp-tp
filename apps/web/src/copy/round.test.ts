@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { APPEAL_LEVEL_STATUS, SCORE_ORIGIN_LABEL } from "./round.ts";
 
-test("a forfeited score reads as procedural, never as a jury's finding", () => {
+test("a score adopted as the only fully funded one never reads as a jury's finding", () => {
 	for (const text of [
 		SCORE_ORIGIN_LABEL.Forfeiture,
 		APPEAL_LEVEL_STATUS.FinalForfeiture.explanation,
 	]) {
-		assert.match(text, /adopted procedurally, without another jury scoring/);
+		assert.match(text, /adopted without another jury scoring/);
 		assert.doesNotMatch(text, /consensus|correct|validated/i);
 	}
 });

@@ -7,7 +7,7 @@ import {
 	prepareGiveRuling,
 } from "@truth-post/sdk";
 import type { ReactNode } from "react";
-import { COURT_DISPUTE, SYNC_DISPUTE } from "../copy/labels.ts";
+import { COURT_CASE, UPDATE_CASE_STATUS } from "../copy/labels.ts";
 import { Field, Notice } from "../ui/index.ts";
 import { integer } from "./amounts.ts";
 import { Input } from "./Fields.tsx";
@@ -34,7 +34,7 @@ export function Simulation({
 			: dispute.phase;
 	const review = (
 		<p>
-			Local simulation only. Anyone can change this test dispute. This is not
+			Local simulation only. Anyone can change this test case. This is not
 			decentralized adjudication.
 		</p>
 	);
@@ -44,8 +44,8 @@ export function Simulation({
 			<div className="stack">
 				{review}
 				<p>
-					{COURT_DISPUTE} #{String(externalDisputeId)} · {phase}. Use{" "}
-					{SYNC_DISPUTE} to copy phase changes into the challenge record.
+					{COURT_CASE} #{String(externalDisputeId)} · {phase}. Use{" "}
+					{UPDATE_CASE_STATUS} to copy phase changes into the challenge record.
 				</p>
 				{(phase === "Evidence" || phase === "Commit") && (
 					<Action
@@ -118,7 +118,7 @@ export function Simulation({
 						<Input
 							label="Appeal window (seconds)"
 							name={formNames.window}
-							hint="Zero skips appeals. Otherwise the window closes at its on-chain deadline."
+							hint="Zero skips appeals. Otherwise the window closes at its onchain deadline."
 							inputMode="numeric"
 							defaultValue="0"
 						/>

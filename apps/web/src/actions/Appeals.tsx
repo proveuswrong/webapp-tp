@@ -233,9 +233,9 @@ export function AppealActions({ chain, level }: SlotProps["appeal.actions"]) {
 						review: (
 							<p>
 								Schedule the appeal jury for level {level.level}. Reserve up to{" "}
-								<EthAmount wei={level.maxFeeWei} /> for service fees. The pool
-								pays first; the contest pot covers any shortfall. This does not
-								give you a seat.
+								<EthAmount wei={level.maxFeeWei} /> for curator pay. The
+								newspaper’s budget pays first; the contest pot covers any
+								shortfall. This does not give you a seat.
 							</p>
 						),
 						result:
@@ -268,8 +268,9 @@ export function AppealActions({ chain, level }: SlotProps["appeal.actions"]) {
 						call: prepareSettleLevel({ deployment, levelId }),
 						review: (
 							<p>
-								Fix payouts against the final score, deduct jury costs and
-								credit rounding residue to the pool. Backers collect separately.
+								Fix payouts against the final score, deduct jury costs and add
+								the rounding residue to the newspaper’s budget. Backers collect
+								separately.
 							</p>
 						),
 						result: "The payout of each proposed score has been recorded.",

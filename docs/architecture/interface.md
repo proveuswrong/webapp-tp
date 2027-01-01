@@ -18,12 +18,12 @@ deployment names an RPC endpoint, the chain itself; `useContent` goes through
 the content client over the configured gateways, and each result names the source that answered.
 `apps/web/src/App.tsx` composes them: no page renders until that record has loaded and validated;
 otherwise the reader sees why and how the stack provides it. With no indexer
-answering, a feed or pool health page says so instead of assembling a partial chain view. Documents are
+answering, a list of claims or a page on budget and curators says so instead of assembling a partial chain view. Documents are
 fetched by the identifiers on the chain record; one that cannot be fetched and verified is
 reported in place and never hides that record. The contracts only require a pool's policy
 references to be non-empty, so the reader checks each against itself and against the fetched
 document's version, and shows a contradicting document only as a contradiction, never as the
-pool's policy. The system status and pool health pages
+pool's policy. The system status page and a newspaper's page on budget and curators
 probe every configured indexer and gateway on its own, outside failover, so a reader can see
 which one is not answering.
 
@@ -51,7 +51,7 @@ if it is a plain text, Markdown or CSV file in UTF-8 (`apps/web/src/views/claim/
 after publication is opened only where its identifier matches the hash recorded with it on chain.
 A form for evidence never proposes a source class, because jurors read it beside the evidence. It lists the classes that
 `sourceClasses` or, before publication, `sourceClassesOfClaims` finds in the pool's documents and falls back to free text
-where there are none to list; evidence filed later can also be the filer's own statement.
+where there are none to list; evidence filed later can also be in the filer's own words, with no source.
 Article bodies fetched from gateways are untrusted: `apps/web/src/format/markdown.ts` parses a
 small Markdown subset into a tree that React renders as elements, never as HTML, and keeps only
 http, https and mailto links.
@@ -87,7 +87,8 @@ limit, because a change of stake costs more in a new Ethereum block than the est
 
 `apps/web/src/copy` holds the words that more than one page or the [glossary](../glossary.md) needs: the labels of
 buttons and sections, the names of pool parameters and the states of claims, rounds and appeals. Pages import them, so a
-term is renamed in one place. `apps/web/scripts/render-glossary.ts` fills the glossary's source with the same exports and
+term is renamed in one place. They call a pool a newspaper; the contracts, the code and these documents keep "pool". `presentPath` in `apps/web/src/routes.ts`
+turns an address from before that into the present one. `apps/web/scripts/render-glossary.ts` fills the glossary's source with the same exports and
 refuses a name that is gone.
 
 `apps/web/src/wallet` checks the signing account and network independently of reading. It uses

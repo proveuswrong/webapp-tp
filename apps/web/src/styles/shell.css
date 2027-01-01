@@ -30,8 +30,8 @@
 }
 
 @media (width < 22rem) {
-	.masthead:not(.masthead--front) .nameplate::before,
-	.masthead:not(.masthead--front) .nameplate::after {
+	.masthead:not(.masthead--home) .nameplate::before,
+	.masthead:not(.masthead--home) .nameplate::after {
 		display: none;
 	}
 }
@@ -74,41 +74,41 @@
 	border-block: var(--rule-width) solid var(--ink);
 }
 
-.masthead--front {
+.masthead--home {
 	padding-top: var(--space-7);
 }
 
-.masthead--front .nameplate {
-	--emblem-size: var(--emblem-size-front);
+.masthead--home .nameplate {
+	--emblem-size: var(--emblem-size-home);
 	--emblem-clearance: clamp(var(--space-4), 4vw, var(--space-7));
 	position: relative;
 	flex-direction: column;
 	gap: var(--space-5);
-	font-size: var(--text-nameplate-front);
+	font-size: var(--text-nameplate-home);
 }
 
-.masthead--front .nameplate::before,
-.masthead--front .nameplate::after {
+.masthead--home .nameplate::before,
+.masthead--home .nameplate::after {
 	position: absolute;
 	top: calc(var(--emblem-size) / 2);
 	width: calc(50% - var(--emblem-size) / 2 - var(--emblem-clearance));
 }
 
-.masthead--front .nameplate::before {
+.masthead--home .nameplate::before {
 	left: 0;
 }
 
-.masthead--front .nameplate::after {
+.masthead--home .nameplate::after {
 	right: 0;
 }
 
-.masthead--front .masthead__folio {
+.masthead--home .masthead__folio {
 	margin-top: var(--space-5);
 	font-size: var(--text-base);
 }
 
 @media (width >= 48rem) {
-	.masthead--front .masthead__folio {
+	.masthead--home .masthead__folio {
 		justify-content: space-between;
 	}
 }

@@ -1,5 +1,9 @@
 import type { Pool } from "@truth-post/sdk";
-import { CREATE_A_POOL, DEPRECATED } from "../copy/labels.ts";
+import {
+	NO_LONGER_RECOMMENDED,
+	newspaperNumber,
+	START_A_NEWSPAPER,
+} from "../copy/labels.ts";
 import { Link } from "../router/Router.tsx";
 import { PAGE_TITLE, PATTERN, poolPath } from "../routes.ts";
 import { DataSources } from "../shell/DataSources.tsx";
@@ -15,9 +19,9 @@ function PoolCard({ pool }: { pool: Pool }) {
 		<li className="pool">
 			<article aria-labelledby={headingId}>
 				<p className="kicker">
-					<span>Pool {pool.poolId.toString()}</span>
+					<span>{newspaperNumber(pool.poolId)}</span>
 					{deprecated ? (
-						<StatusBadge tone="caution" label={DEPRECATED} />
+						<StatusBadge tone="caution" label={NO_LONGER_RECOMMENDED} />
 					) : null}
 				</p>
 				<h2 id={headingId} className="pool__name">
@@ -28,7 +32,7 @@ function PoolCard({ pool }: { pool: Pool }) {
 					<p className="meta">
 						Succeeded by{" "}
 						<Link to={poolPath(pool.successorPoolId)}>
-							pool {pool.successorPoolId.toString()}
+							{newspaperNumber(pool.successorPoolId).toLowerCase()}
 						</Link>
 						.
 					</p>
@@ -49,22 +53,26 @@ export function DirectoryPage() {
 			<header className="page-header">
 				<h1>{PAGE_TITLE.directory}</h1>
 				<p className="dek">
-					Each pool is a publication with its own topic, claim template,
-					evidence policy and relevance policy.
+					Each newspaper has its own topic, rules, budget and curators. None has
+					an editor: anyone can publish a claim, curators drawn by lot decide
+					how relevant it is, and an outside court decides challenges.
+				</p>
+				<p className="meta">
+					Founders choose the names, and nobody checks them.
 				</p>
 				<p>
-					<Link to={PATTERN.createPool}>{CREATE_A_POOL}</Link>
+					<Link to={PATTERN.createPool}>{START_A_NEWSPAPER}</Link>
 				</p>
 			</header>
-			{pools.state === "loading" ? <Loading what="pools" /> : null}
+			{pools.state === "loading" ? <Loading what="newspapers" /> : null}
 			{pools.state === "error" ? (
-				<ReadFailure error={pools.error} what="The pool directory" />
+				<ReadFailure error={pools.error} what="The list of newspapers" />
 			) : null}
 			{pools.state === "ok" ? (
 				<div aria-busy={pools.refreshing}>
 					<DataSources answer={pools} />
 					{pools.data.length === 0 ? (
-						<p className="empty">No pool exists in this deployment yet.</p>
+						<p className="empty">No newspaper exists in this deployment yet.</p>
 					) : (
 						<ul className="pools">
 							{[...pools.data]

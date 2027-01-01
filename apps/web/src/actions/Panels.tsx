@@ -1,4 +1,9 @@
-import { CREATE_A_POOL, CURATE, POST_A_CLAIM } from "../copy/labels.ts";
+import {
+	CURATE,
+	NEWSPAPER_ACTIONS,
+	PUBLISH_A_CLAIM,
+	START_A_NEWSPAPER,
+} from "../copy/labels.ts";
 import { PARAM, PATTERN } from "../routes.ts";
 import { type ActionExtension, Link } from "../shell/index.ts";
 import { WalletMenu } from "../wallet/Wallet.tsx";
@@ -18,8 +23,8 @@ export const actionExtension: ActionExtension = {
 		{
 			id: "author",
 			pattern: PATTERN.author,
-			title: POST_A_CLAIM,
-			nav: { label: POST_A_CLAIM },
+			title: PUBLISH_A_CLAIM,
+			nav: { label: PUBLISH_A_CLAIM },
 			Component: AuthorPage,
 		},
 		{
@@ -32,8 +37,8 @@ export const actionExtension: ActionExtension = {
 		{
 			id: "create-pool",
 			pattern: PATTERN.createPool,
-			title: CREATE_A_POOL,
-			nav: { label: CREATE_A_POOL },
+			title: START_A_NEWSPAPER,
+			nav: { label: START_A_NEWSPAPER },
 			Component: CreatePoolPage,
 		},
 	],
@@ -47,7 +52,7 @@ export const actionExtension: ActionExtension = {
 		),
 		"pool.actions": ({ pool }) => (
 			<details>
-				<summary>Pool actions</summary>
+				<summary>{NEWSPAPER_ACTIONS}</summary>
 				<PoolActions pool={pool} />
 				<Schedule pool={pool} />
 			</details>

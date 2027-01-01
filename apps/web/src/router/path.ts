@@ -3,7 +3,7 @@ export type RouteParams = Readonly<Record<string, string>>;
 const PARAM_PREFIX = ":";
 const SEPARATOR = "/";
 
-function segments(path: string): string[] {
+export function segments(path: string): string[] {
 	return path.split(SEPARATOR).filter((segment) => segment.length > 0);
 }
 

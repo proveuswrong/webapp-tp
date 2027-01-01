@@ -49,18 +49,18 @@ const debunked = (overrides: Partial<Claim>): Claim => ({
 	...overrides,
 });
 
-test("a merits debunking names the winning reason, including NonFalsifiable", () => {
+test("a debunked claim names the winning reason, including NonFalsifiable", () => {
 	const status = claimStatus(
 		debunked({
 			adjudicationSource: "DDR",
 			winningChallengeReason: "NonFalsifiable",
 		}),
 	);
-	assert.equal(status.label, "Debunked on the merits");
-	assert.match(status.explanation, /does not state a falsifiable proposition/);
+	assert.equal(status.label, "Debunked: nothing could prove it false");
+	assert.match(status.explanation, /nothing could prove the claim false/);
 });
 
-test("a challenge that failed by timeout or refusal is distinguished from one that failed on the merits", () => {
+test("a challenge that failed by a missed deadline or a refusal is distinguished from one that failed on the merits", () => {
 	const failed = {
 		...liveUnchallenged,
 		adjudicationOutcome: "ChallengeFailed" as const,
@@ -71,7 +71,7 @@ test("a challenge that failed by timeout or refusal is distinguished from one th
 	);
 	assert.equal(
 		claimStatus({ ...failed, adjudicationSource: "Timeout" }).label,
-		"Challenge failed by timeout",
+		"Challenge failed: court missed its deadline",
 	);
 	const refused = claimStatus({ ...failed, adjudicationSource: "Refusal" });
 	assert.equal(refused.label, "Challenge failed without a verdict");
@@ -84,25 +84,25 @@ test("an unchallenged claim says that absence of challenge is not evidence the c
 	assert.match(status.explanation, /not evidence that the claim is true/);
 });
 
-test("after an amendment the earlier revision's resolved challenge stays attached to that revision", () => {
-	const amended = {
+test("after a revision the earlier revision's resolved challenge stays attached to that revision", () => {
+	const revised = {
 		...liveUnchallenged,
 		currentRevision: 2,
 		lastResolvedAdjudicationOutcome: "ChallengeFailed" as const,
 		lastResolvedRevision: 1,
 	};
-	assert.equal(claimStatus(amended).label, "Unchallenged");
+	assert.equal(claimStatus(revised).label, "Unchallenged");
 	assert.match(
-		earlierRevisionRecord(amended) ?? "",
+		earlierRevisionRecord(revised) ?? "",
 		/On revision 1, a challenge failed\. .*not the current revision 2/,
 	);
 	assert.equal(
-		earlierRevisionRecord({ ...amended, lastResolvedRevision: 2 }),
+		earlierRevisionRecord({ ...revised, lastResolvedRevision: 2 }),
 		null,
 	);
 });
 
-test("a challenged claim in a queued challenge's cancellation window does not claim a dispute is before the court", () => {
+test("a challenged claim in a queued challenge's cancellation window does not claim a case is before the court", () => {
 	const challenged = {
 		...liveUnchallenged,
 		operationalState: "Challenged" as const,

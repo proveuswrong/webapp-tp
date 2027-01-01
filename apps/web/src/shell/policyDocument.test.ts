@@ -20,7 +20,7 @@ test("a pool reference whose content hash contradicts its identifier is reported
 		null,
 	);
 	assert.equal(problems.length, 1);
-	assert.match(problems[0] ?? "", /on-chain reference fails validation/);
+	assert.match(problems[0] ?? "", /onchain reference fails validation/);
 	assert.deepEqual(policyProblems(consistent, null), []);
 });
 

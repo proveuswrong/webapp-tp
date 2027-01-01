@@ -10,10 +10,10 @@ import {
 } from "@truth-post/sdk";
 import { useId } from "react";
 import {
+	BUDGET,
 	FINAL_SCORE,
 	FUNDING_TARGET,
 	PROPOSED_SCORE,
-	SERVICE_BUDGET,
 } from "../copy/labels.ts";
 import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import {
@@ -24,6 +24,7 @@ import {
 	ROUND_STATUS,
 	ROUND_STEP_LABEL,
 	type RoundStep,
+	roundTitle,
 	SCORE_ORIGIN_LABEL,
 } from "../copy/round.ts";
 import { Link, type RouteProps } from "../router/Router.tsx";
@@ -181,11 +182,11 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 					detail: `${round.preRevealLeakReports.length}`,
 				},
 				{
-					term: `${SERVICE_BUDGET} reserved`,
+					term: `${BUDGET} reserved`,
 					detail: <EthAmount wei={round.reservedRoundRewardWei} />,
 				},
 				{
-					term: "Service fees assigned",
+					term: "Curator pay assigned",
 					detail: (
 						<>
 							<EthAmount wei={round.rewardSummary.totalEthServiceFeesWei} />
@@ -313,7 +314,7 @@ function AppealLevelCard({
 						detail: `${level.plannedJurySize} seats`,
 					},
 					{
-						term: "Maximum service fees",
+						term: "Maximum curator pay",
 						detail: <EthAmount wei={level.maxFeeWei} />,
 					},
 					...(level.netPotWei !== null
@@ -471,11 +472,7 @@ export function RoundPage({ params }: RouteProps) {
 				<p className="cluster">
 					<StatusBadge tone={status.tone} label={status.label} />
 				</p>
-				<h1>
-					{round.isAppeal
-						? `Appeal jury round ${round.roundId}`
-						: `Relevance round ${round.roundId}`}
-				</h1>
+				<h1>{roundTitle(round)}</h1>
 				{round.revision === data.claim.currentRevision ? (
 					<ScoredHeadline claim={data.claim} />
 				) : null}

@@ -62,10 +62,13 @@ export function contribution(target: bigint, funded: bigint, offered: bigint) {
 	return { accepted, excess: offered - accepted };
 }
 
+export const minimumBondHint = (minimumWei: bigint) =>
+	`At least ${formatEther(minimumWei)} ETH in this newspaper.`;
+
 export function requireMinimumBond(bondWei: bigint, minimumWei: bigint) {
 	if (bondWei < minimumWei)
 		throw new Error(
-			`This pool needs a bond of at least ${formatEther(minimumWei)} ETH.`,
+			`This newspaper needs a bond of at least ${formatEther(minimumWei)} ETH.`,
 		);
 	return bondWei;
 }

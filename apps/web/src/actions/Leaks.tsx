@@ -4,7 +4,7 @@ import { isAddressEqual } from "viem";
 import {
 	PROVE_LEAK_REPORT,
 	REGISTER_LEAK_REPORT,
-	REPORT_A_LEAK,
+	REPORT_A_LEAKED_VOTE,
 	REPORT_SECRET,
 	SAVED_SEAL,
 } from "../copy/labels.ts";
@@ -143,7 +143,7 @@ export function LeakReport({
 	const { roundId } = round;
 	return (
 		<details>
-			<summary>{REPORT_A_LEAK}</summary>
+			<summary>{REPORT_A_LEAKED_VOTE}</summary>
 			<Notice tone="caution" title="New leak reports close when reveals begin">
 				{REGISTER_LEAK_REPORT} before <Time seconds={round.commitClosesAt} />{" "}
 				and before anyone else proves a leak by the same curator. Prove it
@@ -231,7 +231,7 @@ export function LeakReport({
 								)}
 								<p>
 									{mode === REGISTER_LEAK_REPORT
-										? "Only the seal goes on chain now. This device saved the report secret, encrypted. It did not save the leaked vote or its secret. Keep those separately and enter them again to prove the report. Losing any of the three prevents proof."
+										? "Only the seal goes onchain now. This device saved the report secret, encrypted. It did not save the leaked vote or its secret. Keep those separately and enter them again to prove the report. Losing any of the three prevents proof."
 										: "This makes the leaked vote and its secret public. The first accepted proof confiscates tokens immediately, from the unlocked deposit first and then this round’s lock."}
 								</p>
 								<p>
@@ -241,9 +241,9 @@ export function LeakReport({
 											up to <TokenAmount amount={cap} />
 										</>
 									) : (
-										"the confiscated utility tokens"
+										"the confiscated tokens"
 									)}{" "}
-									plus any earned service fee for that curator. No reward is
+									plus any curator pay that curator earned. No reward is
 									guaranteed.
 								</p>
 							</>

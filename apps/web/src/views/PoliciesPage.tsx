@@ -7,8 +7,8 @@ import { BPS, type Pool, WAD } from "@truth-post/sdk";
 import type { ReactNode } from "react";
 import {
 	ACCEPTED_SOURCES,
-	FALSIFIABILITY_CRITERIA,
 	SUPPORTING_SOURCES,
+	WHAT_WOULD_PROVE_IT_FALSE,
 } from "../copy/labels.ts";
 import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration } from "../format/time.ts";
@@ -66,7 +66,7 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					detail: <List items={doc.allowedSourceClasses} />,
 				},
 				{
-					term: "Explicit propositions required",
+					term: "Explicit statements required",
 					detail: yes(
 						doc.challengeabilityRequirements.requireExplicitPropositions,
 					),
@@ -76,7 +76,7 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					detail: yes(doc.challengeabilityRequirements.requireTimeframe),
 				},
 				{
-					term: `${FALSIFIABILITY_CRITERIA} required`,
+					term: `${WHAT_WOULD_PROVE_IT_FALSE} required`,
 					detail: yes(
 						doc.challengeabilityRequirements.requireFalsifiabilityCriteria,
 					),
@@ -86,10 +86,10 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					detail: <List items={doc.challengeabilityRequirements.guidelines} />,
 				},
 				{
-					term: "Amendments allowed",
+					term: "Revisions allowed",
 					detail: yes(doc.amendmentPolicy.allowAmendments),
 				},
-				{ term: "Amendment notes", detail: doc.amendmentPolicy.notes },
+				{ term: "Notes on revisions", detail: doc.amendmentPolicy.notes },
 			]}
 		/>
 	);
@@ -191,18 +191,18 @@ function PolicyDocument<K extends PolicyKind>({
 					<Notice tone="caution" title={`${title} is unavailable`}>
 						<p>
 							No gateway returned a document matching the pinned identifier. The
-							identifier above is the one recorded on chain.
+							identifier above is the one recorded onchain.
 						</p>
 					</Notice>
 				) : null}
 				{doc.state === "inconsistent" ? (
 					<Notice
 						tone="caution"
-						title={`${title} contradicts the pool's reference`}
+						title={`${title} contradicts the newspaper's reference`}
 					>
 						<p>
-							It is not shown as this pool's policy. The identifiers above are
-							the ones recorded on chain.
+							It is not shown as this newspaper's policy. The identifiers above
+							are the ones recorded onchain.
 						</p>
 						<ul>
 							{doc.problems.map((problem) => (
@@ -231,9 +231,9 @@ function Parameters({ pool }: { pool: Pool }) {
 		<Section title="Parameters">
 			<Notice tone="info" title="Not validated economics">
 				<p>
-					A pool's creator chooses these parameters, and they are fixed when the
-					pool is created. Neither they nor the reference profile's defaults
-					have been validated by economic analysis or live operation.
+					A newspaper's founder chooses these parameters, and they are fixed
+					from the start. Neither they nor the reference profile's defaults have
+					been validated by economic analysis or live operation.
 				</p>
 			</Notice>
 			<div className="columns">
@@ -274,7 +274,7 @@ function Parameters({ pool }: { pool: Pool }) {
 					/>
 				</div>
 				<div>
-					<h3>Relevance rounds</h3>
+					<h3>Rounds</h3>
 					<DefinitionList
 						compact
 						items={[
@@ -315,7 +315,7 @@ function Parameters({ pool }: { pool: Pool }) {
 								detail: <EthAmount wei={r.ethFeePerSeatWei} />,
 							},
 							{
-								term: "Service fees of a full round",
+								term: "Curator pay of a full round",
 								detail: <EthAmount wei={pool.roundRewardFloorWei} />,
 							},
 							{
@@ -383,9 +383,9 @@ export function PoliciesPage({ params }: RouteProps) {
 	);
 	if (record.state === "loading") return <Loading what="policies" />;
 	if (record.state === "error")
-		return <ReadFailure error={record.error} what="The pool" />;
+		return <ReadFailure error={record.error} what="The newspaper" />;
 	if (record.data === null)
-		return <NotFound what="Pool" provenance={record.provenance} />;
+		return <NotFound what="Newspaper" provenance={record.provenance} />;
 	const { pool } = record.data;
 	return (
 		<>

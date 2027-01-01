@@ -42,7 +42,7 @@ const CONNECT_WALLET = "Connect wallet";
 const SWITCH_ACCOUNT = "Switch account";
 const PROPOSE_SCORE = "Propose score";
 const CANCEL_QUEUED = "Cancel queued challenge";
-const TOP_UP_FEE = "Top up arbitration fee";
+const TOP_UP_FEE = "Top up court fee";
 const SCORE = {
 	committed: "0.600",
 	forged: "0.100",
@@ -151,7 +151,7 @@ async function rule(roundId: bigint, score: string, caller: Address) {
 }
 
 function roundPath(poolId: bigint, claimId: bigint, roundId: bigint) {
-	return `/pools/${poolId}/claims/${claimId}/rounds/${roundId}`;
+	return `/newspapers/${poolId}/claims/${claimId}/rounds/${roundId}`;
 }
 
 function twoOrMore(curators: readonly Address[]) {
@@ -352,7 +352,7 @@ test("a drafted curator commits a score and reveals it after the commit window",
 	await expect(
 		page.getByRole("button", { name: SWITCH_ACCOUNT, exact: true }),
 	).toHaveAttribute("title", curator);
-	await page.getByLabel("Relevance score").fill(SCORE.committed);
+	await page.getByLabel("Your vote", { exact: true }).fill(SCORE.committed);
 	await transact(page, "Commit vote");
 	await expect(ownVote).toContainText("your vote is sealed");
 	await expect(
@@ -477,7 +477,7 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 	const before = await read.rewardBalance(round.poolId, reporter);
 	await visitAs(page, round.path, reporter);
 	const enterOpening = async () => {
-		await page.getByText("Report a leak").click();
+		await page.getByText("Report a leaked vote").click();
 		await page.getByLabel("Accused curator").fill(accused);
 		await page.getByLabel("Leaked vote", { exact: true }).fill(SCORE.leaked);
 		await page.getByLabel("Secret of the leaked vote").fill(salt);
@@ -532,7 +532,7 @@ async function reprice(claimId: bigint, risenFeeWei: bigint) {
 	});
 }
 
-test("a bystander covers a risen arbitration fee, then cancels the queue head once a further rise leaves it short", async ({
+test("a bystander covers a risen court fee, then cancels the queue head once a further rise leaves it short", async ({
 	page,
 }) => {
 	const { deployment, read, send, travelTo } = protocol();
@@ -561,7 +561,7 @@ test("a bystander covers a risen arbitration fee, then cancels the queue head on
 	await reprice(claimId, aboveEscrow);
 	await stack.chain.waitForIndexers();
 
-	await visitAs(page, `/pools/${poolId}/claims/${claimId}`, bystander);
+	await visitAs(page, `/newspapers/${poolId}/claims/${claimId}`, bystander);
 	const cancel = page.getByRole("form", { name: CANCEL_QUEUED });
 	const topUp = page.getByRole("form", { name: TOP_UP_FEE });
 	const activate = page.getByRole("form", {
@@ -625,14 +625,14 @@ test("a challenge waits until jurors can open its documents, then appears with i
 	const before = await transactionsSent();
 	await visitAs(
 		page,
-		`/pools/${poolId}/claims/${seed.claimIds.routine}`,
+		`/newspapers/${poolId}/claims/${seed.claimIds.routine}`,
 		challenger,
 	);
 	const form = page.getByRole("form", { name: "File challenge" });
 	const dialog = page.getByRole("dialog");
 	const file = async () => {
 		for (const [label, answer] of Object.entries({
-			"Challenged proposition": "The service has not run since Friday.",
+			"Challenged statement": "The service has not run since Friday.",
 			"Evidence title": "Station log",
 			"Evidence text": "No train was recorded.",
 			"Quoted passage": "No train was recorded.",
@@ -640,15 +640,18 @@ test("a challenge waits until jurors can open its documents, then appears with i
 			await form.getByLabel(label, { exact: true }).fill(answer);
 		await form
 			.getByLabel("Source class", { exact: true })
-			.selectOption("My own statement, not a source");
+			.selectOption("In my own words, not a source");
 		await form.getByRole("button", { name: "File challenge" }).click();
 		await dialog.getByRole("button", { name: "Confirm transaction" }).click();
 	};
 
 	await file();
-	await expect(dialog).toContainText("Jurors could not open these documents", {
-		timeout: JUROR_CHECK_TIMEOUT_MS,
-	});
+	await expect(dialog).toContainText(
+		"Court jurors could not open these documents",
+		{
+			timeout: JUROR_CHECK_TIMEOUT_MS,
+		},
+	);
 	for (const document of ["evidence policy", "claim", "your evidence"])
 		await expect(dialog).toContainText(document);
 	await expect(dialog).toContainText("No transaction was sent");
@@ -682,7 +685,7 @@ test("a challenge waits until jurors can open its documents, then appears with i
 		.getByRole("listitem")
 		.filter({ hasText: "Station log" });
 	await expect(filed).toContainText("found in the text below");
-	await expect(filed).toContainText("own statement");
+	await expect(filed).toContainText("own words");
 });
 
 test("a curator stakes the tokens they enter, and cannot when the token has another precision", async ({

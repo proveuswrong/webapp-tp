@@ -41,7 +41,7 @@ export function createChainSourceHandle(
 	const read: ReadSource = {
 		getHealth: indexerOnly("health"),
 		listDeployments: indexerOnly("listing deployments"),
-		getPools: indexerOnly("listing pools"),
+		getPools: indexerOnly("listing newspapers"),
 		async getPool(poolId, requested) {
 			if (isOther(requested)) return null;
 			const blockNumber = await head();
@@ -53,7 +53,7 @@ export function createChainSourceHandle(
 				? null
 				: { pool, budget, health: null };
 		},
-		getPoolHealth: indexerOnly("pool health"),
+		getPoolHealth: indexerOnly("a newspaper's summary"),
 		getFeed: indexerOnly("a feed"),
 		async getClaim(poolId, claimId, requested) {
 			return isOther(requested)

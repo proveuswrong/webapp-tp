@@ -79,6 +79,6 @@ export async function requireJurorAccess(
 	);
 	if (missing.size > 0)
 		throw new Error(
-			`Jurors could not open these documents on public IPFS: ${[...missing].join(", ")}. No transaction was sent. Try again in a few minutes.`,
+			`Court jurors could not open these documents on public IPFS: ${[...missing].join(", ")}. No transaction was sent. Try again in a few minutes.`,
 		);
 }

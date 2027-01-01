@@ -8,9 +8,14 @@ import { CLAIM_TEXT, EVIDENCE, REVISION_HISTORY } from "../../copy/labels.ts";
 import {
 	describeCancelReason,
 	ROUND_STATUS,
+	roundTitle,
 	SCORE_ORIGIN_LABEL,
 } from "../../copy/round.ts";
-import { evidenceAnchor, evidenceLabel } from "../../copy/status.ts";
+import {
+	COURT_MISSED_DEADLINE,
+	evidenceAnchor,
+	evidenceLabel,
+} from "../../copy/status.ts";
 import { namesOneDocument } from "../../format/evidence.ts";
 import { Link } from "../../router/Router.tsx";
 import { PATTERN, poolSubPath, roundPath } from "../../routes.ts";
@@ -37,7 +42,8 @@ function revisionOutcome(
 	if (resolved.length === 0) return null;
 	return resolved
 		.map((challenge) => {
-			const how = challenge.source === "Timeout" ? " by timeout" : "";
+			const how =
+				challenge.source === "Timeout" ? ` ${COURT_MISSED_DEADLINE}` : "";
 			const what =
 				challenge.outcome === "Debunked" ? "debunked the claim" : "failed";
 			return `Challenge ${challenge.challengeId.toString()} ${what}${how}`;
@@ -87,7 +93,7 @@ function RevisionCard({
 						),
 					},
 					{
-						term: "Finalized relevance rounds",
+						term: "Finalized rounds",
 						detail: revision.finalizedRoundCount,
 					},
 					{
@@ -138,12 +144,12 @@ export function RoundsSection({ detail }: { detail: ClaimDetail }) {
 		Number(b.roundId - a.roundId),
 	);
 	return (
-		<Section title="Relevance rounds">
+		<Section title="Rounds">
 			{rounds.length === 0 ? (
 				<p>
 					{isArchiveEligible(claim)
-						? "No relevance round was held for this claim."
-						: "No relevance round has started for this claim yet."}
+						? "No round was held for this claim."
+						: "No round has started for this claim yet."}
 				</p>
 			) : (
 				<ul className="card-list">
@@ -155,9 +161,7 @@ export function RoundsSection({ detail }: { detail: ClaimDetail }) {
 									<Link
 										to={roundPath(claim.poolId, claim.claimId, round.roundId)}
 									>
-										{round.isAppeal
-											? `Appeal jury round ${round.roundId}`
-											: `Round ${round.roundId}`}
+										{roundTitle(round)}
 									</Link>{" "}
 									for revision {round.revision}{" "}
 									<StatusBadge tone={status.tone} label={status.label} />
@@ -254,8 +258,8 @@ export function PinnedPoliciesSection({ detail }: { detail: ClaimDetail }) {
 	return (
 		<Section title="Pinned policies">
 			<p>
-				A pool's policies are fixed when it is created. This claim was published
-				under, and is judged against, these versions.
+				A newspaper's policies are fixed from the start. This claim was
+				published under, and is judged against, these versions.
 			</p>
 			<DefinitionList
 				compact
@@ -276,7 +280,7 @@ export function PinnedPoliciesSection({ detail }: { detail: ClaimDetail }) {
 			/>
 			<p>
 				<Link to={poolSubPath(PATTERN.policies, pool.poolId)}>
-					Read the pool's policies
+					Read the newspaper's policies
 				</Link>
 			</p>
 		</Section>

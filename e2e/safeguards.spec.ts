@@ -46,7 +46,7 @@ test("an emergency stop is announced, and moves deadlines ahead by its length", 
 	};
 
 	await page.goto(
-		`/pools/${seed.poolIds[poolFor(story)]}/claims/${seed.claimIds[story]}`,
+		`/newspapers/${seed.poolIds[poolFor(story)]}/claims/${seed.claimIds[story]}`,
 	);
 	await expect(
 		notice("Early version under the operator’s control"),

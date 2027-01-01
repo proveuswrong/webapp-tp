@@ -52,11 +52,11 @@ export function policyProblems(
 		? []
 		: checked.issues.map(
 				(issue) =>
-					`The pool's on-chain reference fails validation: ${issue.path ? `${issue.path}: ` : ""}${issue.message}.`,
+					`The newspaper's onchain reference fails validation: ${issue.path ? `${issue.path}: ` : ""}${issue.message}.`,
 			);
 	if (documentVersion !== null && documentVersion !== ref.version) {
 		problems.push(
-			`The document states version ${documentVersion}, but the pool pins version ${ref.version}.`,
+			`The document states version ${documentVersion}, but the newspaper pins version ${ref.version}.`,
 		);
 	}
 	return problems;

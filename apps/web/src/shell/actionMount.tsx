@@ -1,13 +1,13 @@
 import { type ComponentType, Fragment, type ReactNode, useId } from "react";
 import { actionExtension } from "../actions/index.ts";
-import { PROPOSED_SCORE } from "../copy/labels.ts";
+import { NEWSPAPER_ACTIONS, PROPOSED_SCORE } from "../copy/labels.ts";
 import type { RouteDefinition } from "../router/Router.tsx";
 import { SectionHeader } from "../ui/index.ts";
 import type { SlotName, SlotProps } from "./extension.ts";
 
 /**
  * The route table the router matches: reading routes, then action routes, then `catchAll`, the
- * pool feed pattern that would otherwise read an action path such as `/pools/new` as a pool.
+ * front page pattern that would otherwise read an action path such as `/newspapers/new` as a newspaper.
  */
 export function withActionRoutes(
 	reading: readonly RouteDefinition[],
@@ -27,7 +27,7 @@ const isLabelled = (name: SlotName): name is LabelledSlot =>
 	name !== UNLABELLED_SLOT;
 const SLOT_LABEL: Record<LabelledSlot, string> = {
 	"header.wallet": "Wallet",
-	"pool.actions": "Pool actions",
+	"pool.actions": NEWSPAPER_ACTIONS,
 	"pool.curator": "Curator actions",
 	"claim.actions": "Claim actions",
 	"challenge.actions": "Challenge actions",

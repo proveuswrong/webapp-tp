@@ -81,7 +81,7 @@ export function ClaimScore({
 	return <RelevanceScore score={score} final={final} />;
 }
 
-/** The score a relevance round issued; a terminal round's missing score is final. */
+/** The score a round issued; a terminal round's missing score is final. */
 export function RoundScore({
 	round,
 	label,

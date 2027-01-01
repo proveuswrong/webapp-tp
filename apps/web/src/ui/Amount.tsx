@@ -46,7 +46,7 @@ export function EthAmount({ wei }: { wei: bigint }) {
 	);
 }
 
-/** An amount of the utility token, which curators stake. */
+/** An amount of the token, which curators stake. */
 export function TokenAmount({ amount }: { amount: bigint }) {
 	return (
 		<UnitAmount

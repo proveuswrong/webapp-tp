@@ -1,7 +1,7 @@
 export const NO_RELEVANCE_ASSESSMENT = "No relevance assessment yet";
 export const NO_RELEVANCE_ASSESSMENT_FINAL =
 	"No relevance assessment was made, and none will be";
-export const CONFIDENCE_SCORE = "Confidence Score";
+export const CONFIDENCE = "Confidence";
 export const ETHER_SYMBOL = "ETH";
 export const WEI_SYMBOL = "wei";
 export const UTILITY_TOKEN_DECIMALS = 18;

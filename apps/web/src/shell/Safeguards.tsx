@@ -84,7 +84,7 @@ function SafeguardNotices({ status }: { status: SafeguardsStatus }) {
 			{status.stopped && (
 				<Notice tone="negative" title="Everything is stopped" live>
 					<p>
-						The operator has stopped every contract. Nothing can be posted,
+						The operator has stopped every contract. Nothing can be published,
 						challenged, voted on or paid out until the stop ends, which happens
 						by itself within days unless the operator renews it. Deadlines here
 						wait as well, but a court’s own stages continue.
@@ -94,7 +94,7 @@ function SafeguardNotices({ status }: { status: SafeguardsStatus }) {
 			{status.paused && !status.stopped && (
 				<Notice tone="caution" title="New deposits are paused" live>
 					<p>
-						New claims, larger bonds, stakes, sponsorship and new rounds are
+						New claims, larger bonds, stakes, budget top-ups and new rounds are
 						refused for now. Challenges, running juries, withdrawals and payouts
 						continue.
 					</p>

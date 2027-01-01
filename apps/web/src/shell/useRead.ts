@@ -12,7 +12,7 @@ export type ReadAnswer<T> = {
 export type ReadState<T> =
 	{ state: "loading" } | { state: "error"; error: unknown } | ReadAnswer<T>;
 
-/** For reads only an indexer can answer, such as ranked feeds and pool health. */
+/** For reads only an indexer can answer, such as front pages and a newspaper's budget and curators. */
 export const INDEXER_ONLY: ReadRequirement = { indexerOnly: true };
 
 /** The values a read depends on; the read is repeated whenever one of them changes. */

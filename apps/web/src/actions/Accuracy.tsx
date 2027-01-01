@@ -7,22 +7,27 @@ import {
 	prepareInitiateWithdrawal,
 	prepareWithdrawCredit,
 } from "@truth-post/sdk";
-import { formatEther, isAddressEqual } from "viem";
+import { isAddressEqual } from "viem";
 import {
-	ACCURACY_CREDIT,
 	ADJUST_BOND,
 	APPLY_BOND_ADJUSTMENT,
+	BONDS_AND_CHALLENGE_REFUNDS,
+	COLLECT_BONDS_AND_CHALLENGE_REFUNDS,
 	COMPLETE_WITHDRAWAL,
 	REQUEST_WITHDRAWAL,
-	START_AMENDMENT,
-	WITHDRAW_ACCURACY_CREDIT,
+	REVISE_CLAIM,
 } from "../copy/labels.ts";
 import { WITHDRAWAL_PAUSE_RULE } from "../copy/status.ts";
 import type { SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Notice, Section, Time } from "../ui/index.ts";
 import { useWallet } from "../wallet/Wallet.tsx";
 import { BondRisk, Publication, RevisionRisk } from "./Author.tsx";
-import { bondChange, ether, requireMinimumBond } from "./amounts.ts";
+import {
+	bondChange,
+	ether,
+	minimumBondHint,
+	requireMinimumBond,
+} from "./amounts.ts";
 import { EvidenceAction, FileChallenge } from "./Challenges.tsx";
 import { Input } from "./Fields.tsx";
 import { address, fieldNames, value } from "./input.ts";
@@ -38,17 +43,21 @@ export function AccuracyCredit() {
 	);
 	if (!account) return null;
 	if (state?.error)
-		return <p role="alert">Could not read accuracy credit. {state.error}</p>;
+		return (
+			<p role="alert">
+				Could not read your bonds and challenge refunds. {state.error}
+			</p>
+		);
 	if (!state?.data) return null;
 	const amount = state.data;
 	return (
-		<Section title={ACCURACY_CREDIT} level={3}>
+		<Section title={BONDS_AND_CHALLENGE_REFUNDS} level={3}>
 			<p>
-				<EthAmount wei={amount} /> available across claims. This balance is
-				separate from service fees.
+				<EthAmount wei={amount} /> available across claims. Curator pay, token
+				rewards and appeal money are collected separately.
 			</p>
 			<Action
-				label={WITHDRAW_ACCURACY_CREDIT}
+				label={COLLECT_BONDS_AND_CHALLENGE_REFUNDS}
 				build={async ({ deployment, data, reads }) => {
 					const receiver = address(value(data, formNames.receiver));
 					const total = await reads.creditOf(account);
@@ -58,16 +67,16 @@ export function AccuracyCredit() {
 							<p>
 								Transfer the entire current balance, now{" "}
 								<EthAmount wei={total} />, to <Hash value={receiver} full />.
-								Check this address. New credits before inclusion will be sent
+								Check this address. Anything added before inclusion will be sent
 								too.
 							</p>
 						),
-						result: "The full accuracy credit was withdrawn.",
+						result: "The full amount was collected.",
 					};
 				}}
 			>
 				<Input
-					label="Address to send the accuracy credit to"
+					label="Address to send the bonds and challenge refunds to"
 					identifier
 					key={account}
 					name={formNames.receiver}
@@ -79,7 +88,7 @@ export function AccuracyCredit() {
 }
 
 const adjustmentTerms =
-	"A challenge, amendment or withdrawal during the grace period cancels the change and credits any increase back to the author. After the grace period these actions apply it first.";
+	"A challenge, revision or withdrawal during the grace period cancels the change and returns any increase to the author's bonds and challenge refunds. After the grace period these actions apply it first.";
 const withdrawalTerms = `${WITHDRAWAL_PAUSE_RULE} After cooldown, anyone can complete withdrawal.`;
 
 function PendingAdjustment({ claim }: { claim: Claim }) {
@@ -109,8 +118,8 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 		<div className="stack">
 			{!account && (
 				<p>
-					Connect a wallet to act. Only the author can amend, change the bond or
-					request withdrawal.
+					Connect a wallet to act. Only the author can revise the claim, change
+					the bond or request withdrawal.
 				</p>
 			)}
 			<PendingAdjustment claim={claim} />
@@ -118,7 +127,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 				<Publication pool={pool} claim={claim} />
 			)}
 			{options.includes("adjust") && (
-				<Section title="Adjust author bond" level={3}>
+				<Section title="Adjust author's bond" level={3}>
 					<p>
 						Current bond: <EthAmount wei={authorBondWei} />. It stays at risk
 						during the {String(pool.protocolGracePeriodSeconds)} second grace
@@ -150,8 +159,8 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 											<EthAmount wei={authorBondWei} /> to{" "}
 											<EthAmount wei={newBondWei} />. Lock{" "}
 											<EthAmount wei={send} /> now.{" "}
-											<EthAmount wei={releaseLater} /> becomes accuracy credit
-											only when the change takes effect.
+											<EthAmount wei={releaseLater} /> joins your bonds and
+											challenge refunds only when the change takes effect.
 										</p>
 										<p>
 											Anyone can apply the change after{" "}
@@ -170,7 +179,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 							label="New bond (ETH)"
 							name={formNames.newBond}
 							inputMode="decimal"
-							hint={`At least ${formatEther(pool.minAuthorBondWei)} ETH in this pool.`}
+							hint={minimumBondHint(pool.minAuthorBondWei)}
 						/>
 					</Action>
 				</Section>
@@ -185,8 +194,8 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 							<>
 								<PendingAdjustment claim={claim} />
 								<p>
-									Change the confidence accrual rate now. Any decrease becomes
-									the author’s accuracy credit, not the caller’s.
+									Change the confidence accrual rate now. Any decrease joins the
+									author’s bonds and challenge refunds, not the caller’s.
 								</p>
 							</>
 						),
@@ -197,15 +206,15 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 			{options.includes("amend") && (
 				<Action
 					claim={claim}
-					label={START_AMENDMENT}
+					label={REVISE_CLAIM}
 					build={({ deployment }) => ({
 						call: prepareInitiateAmendment({ deployment, ...args }),
 						review: (
 							<>
 								<p>
-									Claim #{String(claimId)} opens for amendment. Confidence
-									pauses and the claim leaves the main feed. An amendment cannot
-									be cancelled.
+									Claim #{String(claimId)} opens for revision. Confidence pauses
+									and the claim leaves the front page. A revision cannot be
+									cancelled once started.
 								</p>
 								<RevisionRisk />
 								<BondRisk amount={authorBondWei} />
@@ -213,7 +222,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 							</>
 						),
 						result:
-							"The amendment is open. Finalize a complete replacement to resume confidence.",
+							"The claim is open for revision. Publish a complete replacement to resume confidence.",
 					})}
 				/>
 			)}
@@ -253,13 +262,13 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 						call: prepareCompleteWithdrawal({ deployment, ...args }),
 						review: (
 							<p>
-								Retire claim #{String(claimId)} permanently. The author receives{" "}
-								<EthAmount wei={authorBondWei} /> as accuracy credit. The public
-								history remains.
+								Withdraw claim #{String(claimId)} for good. The author's bond of{" "}
+								<EthAmount wei={authorBondWei} /> joins the author's bonds and
+								challenge refunds. The public history remains.
 							</p>
 						),
 						result:
-							"The claim is withdrawn. The author can now withdraw the credit.",
+							"The claim is withdrawn. The author can now collect the bond.",
 					})}
 				/>
 			)}

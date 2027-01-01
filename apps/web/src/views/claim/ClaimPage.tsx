@@ -1,7 +1,11 @@
 import { articleDocument, type ClaimManifest } from "@truth-post/content";
 import { type ClaimDetail, isArchiveEligible } from "@truth-post/sdk";
 import { useId } from "react";
-import { ARTICLE, PROPOSITIONS } from "../../copy/labels.ts";
+import {
+	ARTICLE,
+	STATEMENTS,
+	WHAT_WOULD_PROVE_IT_FALSE,
+} from "../../copy/labels.ts";
 import { claimStatus, earlierRevisionRecord } from "../../copy/status.ts";
 import { Link, type RouteProps } from "../../router/Router.tsx";
 import { PARAM, parseId, poolPath } from "../../routes.ts";
@@ -43,8 +47,8 @@ function ContentUnavailable({
 	return (
 		<Notice tone="caution" title={`${what} is unavailable`}>
 			<p>
-				It could not be fetched and verified against its on-chain identifier.
-				The chain record on this page is complete and unaffected.
+				It could not be fetched and verified against its onchain identifier. The
+				chain record on this page is complete and unaffected.
 			</p>
 			{state.attempts.length > 0 ? (
 				<ul>
@@ -62,17 +66,18 @@ function ContentUnavailable({
 	);
 }
 
-function Propositions({ manifest }: { manifest: ClaimManifest }) {
+function Statements({ manifest }: { manifest: ClaimManifest }) {
 	return (
-		<Section title={PROPOSITIONS}>
+		<Section title={STATEMENTS}>
 			<p className="meta">Timeframe: {manifest.timeframe.description}</p>
-			<ol className="propositions">
+			<ol className="statements">
 				{manifest.propositions.map((proposition) => (
 					<li key={proposition.id}>
 						<p>{proposition.statement}</p>
 						{proposition.falsifiabilityCriteria ? (
 							<p className="meta">
-								Would be false if: {proposition.falsifiabilityCriteria}
+								{WHAT_WOULD_PROVE_IT_FALSE}:{" "}
+								{proposition.falsifiabilityCriteria}
 							</p>
 						) : null}
 					</li>
@@ -171,7 +176,7 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 			<div className="claim__sheet">
 				<div>
 					{manifest.state === "ok" ? (
-						<Propositions manifest={manifest.value} />
+						<Statements manifest={manifest.value} />
 					) : null}
 					<ArticleSection cid={claim.articleBodyCid} />
 				</div>

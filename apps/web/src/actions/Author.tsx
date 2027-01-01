@@ -9,25 +9,31 @@ import {
 	prepareFinalizeAmendment,
 	publishedClaimId,
 } from "@truth-post/sdk";
-import { formatEther } from "viem";
 import {
 	ACCEPTED_SOURCES,
 	ARTICLE,
-	AUTHOR_BOND,
+	AUTHORS_BOND,
 	CLAIM_TEXT,
-	FALSIFIABILITY_CRITERIA,
-	FINALIZE_AMENDMENT,
 	INITIAL_EVIDENCE,
-	POST_A_CLAIM,
-	POST_CLAIM,
+	NO_LONGER_RECOMMENDED,
+	PUBLISH_A_CLAIM,
+	PUBLISH_CLAIM,
+	PUBLISH_REVISION,
 	SUPPORTING_SOURCES,
+	WHAT_WOULD_PROVE_IT_FALSE,
 } from "../copy/labels.ts";
 import { CLAIM_STATUS_LABEL, noVerdictTerms } from "../copy/status.ts";
-import { claimPath, PATTERN, poolPath, poolSubPath } from "../routes.ts";
+import {
+	claimPath,
+	PAGE_TITLE,
+	PATTERN,
+	poolPath,
+	poolSubPath,
+} from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { usePolicyDocument } from "../shell/usePolicyDocument.ts";
 import { EthAmount, Notice, Section, Woodcut } from "../ui/index.ts";
-import { ether, requireMinimumBond } from "./amounts.ts";
+import { ether, minimumBondHint, requireMinimumBond } from "./amounts.ts";
 import { KeepDraft } from "./Draft.tsx";
 import { stagePublication } from "./documents.ts";
 import {
@@ -59,10 +65,10 @@ export function AuthorPage({ query }: { query: URLSearchParams }) {
 		<div className="desk">
 			<header className="page-header">
 				<Woodcut name="quill" />
-				<h1>{POST_A_CLAIM}</h1>
+				<h1>{PUBLISH_A_CLAIM}</h1>
 				<p className="dek">
 					Put a bond behind a public, testable claim. No editor approves it.
-					Anyone can challenge any proposition under this pool’s rules.
+					Anyone can challenge any statement under this newspaper’s rules.
 				</p>
 			</header>
 			<PoolPicker query={query}>
@@ -73,7 +79,7 @@ export function AuthorPage({ query }: { query: URLSearchParams }) {
 }
 
 export const debunkingTerms =
-	"Debunking one proposition closes the whole claim. The challenger receives the bond pinned at challenge opening and the author loses reputation in this pool.";
+	"If the court upholds a challenge to one statement, the whole claim closes. The challenger receives the author's bond as it was when the challenge was filed, and the author loses reputation in this newspaper.";
 
 export function BondRisk({ amount }: { amount?: bigint }) {
 	return (
@@ -94,8 +100,8 @@ export function BondRisk({ amount }: { amount?: bigint }) {
 export function RevisionRisk() {
 	return (
 		<p>
-			Until you finalize the amendment, the last published revision can still be
-			challenged. Finalizing resets confidence to zero and starts a revision
+			Until you publish the revision, the last published one can still be
+			challenged. Publishing resets confidence to zero and starts a revision
 			with no relevance score until its own assessment. The old revision, its
 			adjudication history and any pending relevance appeal remain intact.
 		</p>
@@ -133,7 +139,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 	);
 	if (problems.length)
 		return (
-			<Notice tone="negative" title="Pool rules inconsistent">
+			<Notice tone="negative" title="Newspaper rules inconsistent">
 				{problems.join(" ")} This form cannot check a claim against unverified
 				rules.{" "}
 				<Link to={poolSubPath(PATTERN.policies, pool.poolId)}>
@@ -143,22 +149,22 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 		);
 	if (template.state === "unavailable" || evidence.state === "unavailable")
 		return (
-			<Notice tone="negative" title="Pool rules unavailable">
+			<Notice tone="negative" title="Newspaper rules unavailable">
 				The pinned template and evidence policy are needed to check this claim.
 				Retry after the gateways recover.
 			</Notice>
 		);
 	if (template.state !== "ok" || evidence.state !== "ok")
-		return <p role="status">Reading the pool’s pinned rules…</p>;
+		return <p role="status">Reading the newspaper’s pinned rules…</p>;
 	const rules = template.value;
 	const policy = evidence.value;
 	const classes = sourceClassesOfClaims(rules, policy);
 	return (
 		<div className="stack">
 			{pool.status === "Deprecated" && (
-				<Notice tone="caution" title="Deprecated pool">
-					The creator has marked this pool as deprecated. Check the successor
-					before posting.
+				<Notice tone="caution" title={NO_LONGER_RECOMMENDED}>
+					The founder no longer recommends this newspaper. Check for a successor
+					before publishing.
 				</Notice>
 			)}
 			<p>
@@ -170,7 +176,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 			</p>
 			{claim && (
 				<>
-					<Notice title={CLAIM_STATUS_LABEL.amendmentPending} tone="caution">
+					<Notice title={CLAIM_STATUS_LABEL.beingRevised} tone="caution">
 						Submit a complete replacement, including evidence.{" "}
 						{rules.amendmentPolicy.notes}
 					</Notice>
@@ -187,7 +193,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 				{(kept) => (
 					<Action
 						claim={claim}
-						label={claim ? FINALIZE_AMENDMENT : POST_CLAIM}
+						label={claim ? PUBLISH_REVISION : PUBLISH_CLAIM}
 						primary
 						build={async ({ deployment, data }) => {
 							const discardDraft = kept.discardLater();
@@ -275,7 +281,7 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 											)}
 											Look for it under{" "}
 											<Link to={poolSubPath(PATTERN.pending, pool.poolId)}>
-												awaiting relevance
+												{PAGE_TITLE.pending}
 											</Link>{" "}
 											in <Link to={poolPath(pool.poolId)}>{pool.name}</Link>.
 										</p>
@@ -316,26 +322,26 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 							<Input
 								label="Timeframe"
 								name={formNames.timeframe}
-								hint="When should the propositions below be evaluated?"
+								hint="When should the statements below be evaluated?"
 							/>
 						</Section>
 						<Repeater
-							title="Testable propositions"
+							title="Testable statements"
 							intro={rules.challengeabilityRequirements.guidelines.join(" ")}
-							add="Add another proposition"
+							add="Add another statement"
 							initialRows={kept.rows(formNames.statement)}
 						>
 							{(i) => (
-								<div key={`proposition-${i}`}>
+								<div key={`statement-${i}`}>
 									<Text
-										label={`Proposition ${i + 1}`}
+										label={`Statement ${i + 1}`}
 										name={formNames.statement}
 									/>
 									<Input
-										label={`${FALSIFIABILITY_CRITERIA} ${i + 1}`}
+										label={`${WHAT_WOULD_PROVE_IT_FALSE} ${i + 1}`}
 										name={formNames.criteria}
 										required={false}
-										hint="What evidence would disprove this?"
+										hint="Name the evidence that would."
 									/>
 								</div>
 							)}
@@ -362,13 +368,13 @@ export function Publication({ pool, claim }: { pool: Pool; claim?: Claim }) {
 								/>
 							)}
 						</Repeater>
-						<Section title={AUTHOR_BOND}>
+						<Section title={AUTHORS_BOND}>
 							{!claim && (
 								<Input
-									label={`${AUTHOR_BOND} (ETH)`}
+									label={`${AUTHORS_BOND} (ETH)`}
 									inputMode="decimal"
 									name={formNames.bond}
-									hint={`At least ${formatEther(pool.minAuthorBondWei)} ETH in this pool. A small bond builds confidence slowly.`}
+									hint={`${minimumBondHint(pool.minAuthorBondWei)} A small bond builds confidence slowly.`}
 								/>
 							)}
 							<BondRisk {...(claim ? { amount: claim.authorBondWei } : {})} />

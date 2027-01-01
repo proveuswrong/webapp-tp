@@ -8,11 +8,11 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { COURT, SERVICE_BUDGET, TICKETS } from "../copy/labels.ts";
+import { BUDGET, COURT, TICKETS } from "../copy/labels.ts";
 import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration, formatIsoTimestamp } from "../format/time.ts";
 import type { RouteProps } from "../router/Router.tsx";
-import { PARAM, parseId } from "../routes.ts";
+import { PAGE_TITLE, PARAM, parseId } from "../routes.ts";
 import { Slot } from "../shell/actionMount.tsx";
 import { DataSources } from "../shell/DataSources.tsx";
 import { useShell } from "../shell/ShellContext.tsx";
@@ -260,23 +260,28 @@ export function PoolHealthPage({ params }: RouteProps) {
 		[poolId, config.deploymentId],
 		INDEXER_ONLY,
 	);
-	if (record.state === "loading") return <Loading what="pool" />;
+	if (record.state === "loading") return <Loading what="newspaper" />;
 	if (record.state === "error")
-		return <ReadFailure error={record.error} what="The pool" />;
+		return <ReadFailure error={record.error} what="The newspaper" />;
 	if (record.data === null)
-		return <NotFound what="Pool" provenance={record.provenance} />;
+		return <NotFound what="Newspaper" provenance={record.provenance} />;
 	const { pool } = record.data;
 	return (
 		<>
-			<PoolHeader pool={pool} title={`${pool.name}: health`} />
+			<PoolHeader
+				pool={pool}
+				title={`${pool.name}: ${PAGE_TITLE.health.toLowerCase()}`}
+			/>
 			<Slot name="pool.curator" props={{ pool }} />
-			<Section title={`${SERVICE_BUDGET} and curators`}>
-				{health.state === "loading" ? <Loading what="pool health" /> : null}
+			<Section title={PAGE_TITLE.health}>
+				{health.state === "loading" ? (
+					<Loading what={PAGE_TITLE.health.toLowerCase()} />
+				) : null}
 				{health.state === "error" ? (
-					<ReadFailure error={health.error} what="Pool health" />
+					<ReadFailure error={health.error} what={PAGE_TITLE.health} />
 				) : null}
 				{health.state === "ok" && health.data === null ? (
-					<NotFound what="Pool health" provenance={health.provenance} />
+					<NotFound what={PAGE_TITLE.health} provenance={health.provenance} />
 				) : null}
 				{health.state === "ok" && health.data !== null ? (
 					<>
@@ -287,15 +292,15 @@ export function PoolHealthPage({ params }: RouteProps) {
 									tone="caution"
 									label="Paused for insufficient funds"
 								/>{" "}
-								New ordinary relevance rounds wait until the unencumbered
-								service budget covers a round's fees. Contested appeals are not
-								paused and can still proceed.
+								New ordinary rounds wait until the unencumbered budget covers a
+								round's curator pay. Contested appeals are not paused and can
+								still proceed.
 							</p>
 						) : null}
 						<DefinitionList
 							items={[
 								{
-									term: SERVICE_BUDGET,
+									term: BUDGET,
 									detail: <EthAmount wei={health.data.budget.balanceWei} />,
 								},
 								{
@@ -387,13 +392,13 @@ export function StatusPage() {
 								: "External source",
 						},
 						{
-							term: "Utility token",
+							term: "Token",
 							detail: adapters.utilityToken
 								? "Development token"
 								: "Deployed token",
 						},
 						{
-							term: "Pool registry",
+							term: "Register of newspapers",
 							detail: <Hash value={config.addresses.poolRegistry} full />,
 						},
 					]}

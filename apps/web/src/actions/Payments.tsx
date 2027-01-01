@@ -10,9 +10,9 @@ import {
 import { useState } from "react";
 import type { Address, Hash as TransactionHash } from "viem";
 import {
+	COLLECT_CURATOR_PAY,
 	COLLECT_PAYOUT,
 	COLLECT_REFUND,
-	COLLECT_SERVICE_FEES,
 } from "../copy/labels.ts";
 import { useShell } from "../shell/index.ts";
 import { Button, EthAmount, Hash, Section } from "../ui/index.ts";
@@ -45,7 +45,7 @@ function CollectPayment({
 					<p>
 						Send{" "}
 						{contributionId === undefined
-							? "all outstanding service fees across pools"
+							? "all outstanding curator pay across newspapers"
 							: `the proceeds of contribution #${contributionId}`}{" "}
 						for <Hash value={owner} full />, currently{" "}
 						<EthAmount wei={amount} />, to the receiving address{" "}
@@ -68,8 +68,8 @@ function CollectPayment({
 					return event.eventName === "CollectionRejected" ? (
 						<p role="alert">
 							The receiving address rejected{" "}
-							<EthAmount wei={event.args.amount} />. The fee can still be
-							collected. Set another receiving address before retrying.
+							<EthAmount wei={event.args.amount} />. It can still be collected.
+							Set another receiving address before retrying.
 						</p>
 					) : (
 						<p>
@@ -111,7 +111,7 @@ export function Payment({ member }: { member: Target }) {
 			return {
 				...fee,
 				claimable: fee.amountWei > 0n,
-				label: COLLECT_SERVICE_FEES,
+				label: COLLECT_CURATOR_PAY,
 			};
 		}
 		const payment = await readAppealPayment(source, id);
@@ -139,7 +139,7 @@ export function Payment({ member }: { member: Target }) {
 			</p>
 			<p>
 				{!previous && typeof id === "string"
-					? "Outstanding service fees"
+					? "Outstanding curator pay"
 					: "Collectable now"}
 				: <EthAmount wei={claimable ? amountWei : 0n} />
 			</p>
@@ -203,7 +203,7 @@ function Receipt({ hash }: { hash: TransactionHash }) {
 						<li key={`${hash}:${number}`}>
 							<strong>
 								{"owner" in member
-									? "Service fees"
+									? "Curator pay"
 									: `Contribution #${member.contributionId}`}
 							</strong>
 							<Outcome member={member} />
@@ -231,8 +231,8 @@ export function PaymentLookup() {
 	return (
 		<Section title="Check a collection">
 			<p>
-				Check a direct service fee or appeal collection on this chain, even if
-				someone else sent it. No wallet is needed to check the receipt.
+				Check a direct collection of curator pay or appeal money on this chain,
+				even if someone else sent it. No wallet is needed to check the receipt.
 			</p>
 			<form
 				className="stack"

@@ -320,18 +320,18 @@
 	overflow-wrap: anywhere;
 }
 
-.propositions {
+.statements {
 	margin: 0 0 var(--space-5);
 	padding-left: var(--space-5);
 	max-width: var(--measure);
 	font-size: var(--text-lg);
 }
 
-.propositions li {
+.statements li {
 	margin-bottom: var(--space-2);
 }
 
-.propositions p {
+.statements p {
 	margin-bottom: var(--space-1);
 }
 

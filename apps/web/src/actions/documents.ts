@@ -137,7 +137,7 @@ export async function stagePublication(
 			prior.revision !== previous.revision)
 	)
 		throw new Error(
-			"Revision history does not match this claim. Refresh before amending.",
+			"Revision history does not match this claim. Refresh before revising.",
 		);
 	const article = await articleDocument.publish({
 		schema: DOCUMENT_SCHEMAS.articleBody,

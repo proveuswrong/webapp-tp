@@ -38,10 +38,10 @@ function DeploymentNotice() {
 	const { config } = useShell();
 	if (!config.deprecated) return null;
 	return (
-		<Notice tone="caution" title="Deprecated deployment">
+		<Notice tone="caution" title="Deployment no longer recommended">
 			<p>
-				This deployment is deprecated. Its records stay readable, but new
-				activity should use its successor.
+				Its records stay readable, but new activity should use a newer
+				deployment.
 			</p>
 		</Notice>
 	);
@@ -74,7 +74,7 @@ export function Layout({
 	const { config } = useShell();
 	const { location } = useRouter();
 	const mainRef = useRouteAnnouncement(title);
-	const onFrontPage = location.pathname === PATTERN.directory;
+	const onHomePage = location.pathname === PATTERN.directory;
 	return (
 		<Safeguards>
 			{(safeguardNotices) => (
@@ -84,14 +84,14 @@ export function Layout({
 					</a>
 					<div className="page">
 						<header
-							className={classes("masthead", onFrontPage && "masthead--front")}
+							className={classes("masthead", onHomePage && "masthead--home")}
 						>
 							<Link className="nameplate" to={PATTERN.directory}>
 								<span className="emblem" aria-hidden="true" />
 								<span className="nameplate__title">{SITE_NAME}</span>
 							</Link>
 							<p className="masthead__folio">
-								{onFrontPage ? <span>{formatDay(new Date())}</span> : null}
+								{onHomePage ? <span>{formatDay(new Date())}</span> : null}
 								<span>
 									Bonded claims, open to challenge. Confidence measures
 									exposure, not truth.
@@ -101,7 +101,7 @@ export function Layout({
 								<nav className="primary-nav" aria-label="Primary">
 									<ul>
 										<li>
-											<Link to={PATTERN.directory} current={onFrontPage}>
+											<Link to={PATTERN.directory} current={onHomePage}>
 												{PAGE_TITLE.directory}
 											</Link>
 										</li>
@@ -154,8 +154,8 @@ export function Layout({
 									<code className="hash hash--full">{config.deploymentId}</code>
 								</p>
 								<p>
-									The reference profile's pool parameters are illustrative, not
-									validated economics.
+									The reference profile's newspaper parameters are illustrative,
+									not validated economics.
 								</p>
 							</div>
 							<ThemeSwitch />

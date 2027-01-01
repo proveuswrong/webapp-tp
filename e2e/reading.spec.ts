@@ -13,7 +13,7 @@ type Story = keyof SeedManifest["claimIds"];
 type Pool = keyof SeedManifest["poolIds"];
 
 const poolPath = (seed: SeedManifest, pool: Pool = NEWS_POOL) =>
-	`/pools/${seed.poolIds[pool]}`;
+	`/newspapers/${seed.poolIds[pool]}`;
 const claimPath = (seed: SeedManifest, story: Story) =>
 	`${poolPath(seed, poolFor(story))}/claims/${seed.claimIds[story]}`;
 
@@ -36,12 +36,12 @@ async function linkedClaims(list: Locator): Promise<string[]> {
 const claimBadge = (page: Page) =>
 	page.getByRole("main").getByRole("article").first().locator("header .badge");
 
-test("the main feed ranks by adopted relevance and prints an exact zero as a score", async ({
+test("the front page ranks by adopted relevance and prints an exact zero as a score", async ({
 	page,
 	seed,
 }) => {
 	await page.goto(`${poolPath(seed)}?order=relevance_only`);
-	const main = feed(page, "Main Feed");
+	const main = feed(page, "Front page");
 	await expect(main).toBeVisible();
 	await expect(
 		page.getByRole("radio", { name: "Relevance only" }),
@@ -65,17 +65,17 @@ test("the main feed ranks by adopted relevance and prints an exact zero as a sco
 	await expect(main).not.toContainText(NO_ASSESSMENT);
 });
 
-test("a claim awaiting relevance is absent from the ranked feed but reachable directly", async ({
+test("a waiting claim is absent from the front page but reachable directly", async ({
 	page,
 	seed,
 }) => {
 	await page.goto(poolPath(seed));
-	await expect(feed(page, "Main Feed")).toBeVisible();
+	await expect(feed(page, "Front page")).toBeVisible();
 	await expect(
-		entry(feed(page, "Main Feed"), seed, "noAssessment"),
+		entry(feed(page, "Front page"), seed, "noAssessment"),
 	).toHaveCount(0);
-	await page.getByRole("link", { name: "Awaiting relevance" }).click();
-	const pending = feed(page, "Awaiting relevance");
+	await page.getByRole("link", { name: "Waiting" }).click();
+	const pending = feed(page, "Waiting");
 	const waiting = entry(pending, seed, "noAssessment");
 	await expect(waiting).toHaveCount(1);
 	await expect(waiting).not.toContainText(/Relevance \d/);
@@ -85,19 +85,19 @@ test("a claim awaiting relevance is absent from the ranked feed but reachable di
 	await expect(page.getByRole("main")).not.toContainText("Relevance 0.00");
 });
 
-test("under dispute lists the disputed claim without ranking it", async ({
+test("under challenge lists the challenged claim without ranking it", async ({
 	page,
 	seed,
 }) => {
-	await page.goto(`${poolPath(seed)}/under-dispute`);
-	const disputed = feed(page, "Under Dispute");
+	await page.goto(`${poolPath(seed)}/under-challenge`);
+	const disputed = feed(page, "Under challenge");
 	await expect(entry(disputed, seed, "underDispute")).toContainText(
-		"Under dispute",
+		"Under challenge",
 	);
 	await expect(page.getByRole("group", { name: "Order" })).toHaveCount(0);
-	await expect(entry(feed(page, "Under Dispute"), seed, "routine")).toHaveCount(
-		0,
-	);
+	await expect(
+		entry(feed(page, "Under challenge"), seed, "routine"),
+	).toHaveCount(0);
 });
 
 test("the archive keeps debunked and withdrawn claims as records, unranked", async ({
@@ -121,7 +121,7 @@ test("a historical record without an assessment says none will come and prints n
 	const main = page.getByRole("main");
 	await expect(main.getByRole("region", { name: "Challenges" })).toBeVisible();
 	await expect(main).not.toContainText(UNIX_EPOCH_YEAR);
-	const scores = main.getByRole("region", { name: "Scores" });
+	const scores = main.getByRole("region", { name: "Score and confidence" });
 	await expect(scores).toContainText("none will be");
 	await expect(scores).not.toContainText(NO_ASSESSMENT);
 });
@@ -131,11 +131,11 @@ test("a new revision does not inherit the previous revision's score", async ({
 	seed,
 }) => {
 	await page.goto(poolPath(seed));
-	await expect(entry(feed(page, "Main Feed"), seed, "amended")).toHaveCount(0);
+	await expect(entry(feed(page, "Front page"), seed, "amended")).toHaveCount(0);
 	await page.goto(claimPath(seed, "amended"));
 	const main = page.getByRole("main");
 	await expect(main).toContainText("Revision 2");
-	const relevance = main.getByRole("region", { name: "Scores" });
+	const relevance = main.getByRole("region", { name: "Score and confidence" });
 	await expect(relevance).toContainText(NO_ASSESSMENT);
 	await expect(relevance).toContainText("never carried over");
 });
@@ -147,7 +147,7 @@ test("a score under appeal shows what an appeal costs and by when without a wall
 	await page.goto(claimPath(seed, "admission"));
 	const scores = page
 		.getByRole("main")
-		.getByRole("region", { name: "Scores", exact: true });
+		.getByRole("region", { name: "Score and confidence", exact: true });
 	const appeal = scores.getByRole("region", {
 		name: "The score of revision 1 is under appeal",
 	});
@@ -158,9 +158,9 @@ test("a score under appeal shows what an appeal costs and by when without a wall
 		/New scores can be proposed until\s*\S+.*\d{4}/,
 	);
 	await expect(scores).toContainText(
-		"No ordinary relevance round starts while a score can be appealed",
+		"No ordinary round starts while a score can be appealed",
 	);
-	await expect(scores).not.toContainText("A relevance round can start from");
+	await expect(scores).not.toContainText("A round can start from");
 	await appeal.getByRole("link", { name: /See the appeal/ }).click();
 	await expect(page).toHaveURL(/\/rounds\/\d+#level-1$/);
 });
@@ -178,14 +178,18 @@ test("each adjudication record reads as its own status", async ({
 		[
 			"challengeFailed",
 			"Challenge failed",
-			/does not validate every proposition/,
+			/does not validate every statement/,
 		],
 		[
 			"debunked",
-			"Debunked on the merits",
+			"Debunked: inaccurate statement",
 			/The external court upheld a challenge/,
 		],
-		["timeout", "Challenge failed by timeout", /not a finding on the merits/],
+		[
+			"timeout",
+			"Challenge failed: court missed its deadline",
+			/not a finding on the merits/,
+		],
 		["withdrawn", "Withdrawn", /historical record/],
 	];
 	for (const [story, label, explanation] of expected) {
@@ -210,7 +214,7 @@ test("reading by keyboard keeps landmarks and fits phone and desktop screens", a
 			page.getByRole("navigation", { name: "Primary" }),
 		).toBeVisible();
 		await expect(
-			page.getByRole("navigation", { name: "Feed views" }),
+			page.getByRole("navigation", { name: "Pages of this newspaper" }),
 		).toBeVisible();
 		await expect(page.getByRole("contentinfo")).toBeVisible();
 		await expect(
@@ -225,7 +229,7 @@ test("reading by keyboard keeps landmarks and fits phone and desktop screens", a
 		await page.getByRole("radio", { name: "Relevance only" }).focus();
 		await page.keyboard.press("Space");
 		await expect(page).toHaveURL(/order=relevance_only/);
-		const first = feed(page, "Main Feed")
+		const first = feed(page, "Front page")
 			.getByRole("heading")
 			.getByRole("link")
 			.first();

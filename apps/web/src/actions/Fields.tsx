@@ -3,10 +3,11 @@ import type { Pool } from "@truth-post/sdk";
 import { type InputHTMLAttributes, type ReactNode, useState } from "react";
 import {
 	ACCEPTED_SOURCES,
-	CREATE_A_POOL,
-	OWN_STATEMENT_LABEL,
+	NO_LONGER_RECOMMENDED,
+	OWN_WORDS_LABEL,
 	QUOTED_PASSAGE,
 	SOURCE_CLASS,
+	START_A_NEWSPAPER,
 	SUPPORTING_SOURCES,
 } from "../copy/labels.ts";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
@@ -110,15 +111,15 @@ export function PoolPicker({
 			: pools.data.find((p) => String(p.poolId) === id);
 	if (!pools.data.length)
 		return (
-			<Notice tone="info" title="No pools yet">
-				{CREATE_A_POOL} before continuing.
+			<Notice tone="info" title="No newspapers yet">
+				{START_A_NEWSPAPER} before continuing.
 			</Notice>
 		);
 	return (
 		<>
 			<Field
-				label="Pool"
-				hint="Changing pools starts a new form under different rules."
+				label="Newspaper"
+				hint="Changing the newspaper starts a new form under different rules."
 			>
 				{(control) => (
 					<select
@@ -128,13 +129,15 @@ export function PoolPicker({
 					>
 						{!selected && (
 							<option value="" disabled>
-								Choose an existing pool
+								Choose an existing newspaper
 							</option>
 						)}
 						{pools.data.map((pool) => (
 							<option value={String(pool.poolId)} key={String(pool.poolId)}>
 								{pool.name} · #{String(pool.poolId)}
-								{pool.status === "Deprecated" ? " · Deprecated" : ""}
+								{pool.status === "Deprecated"
+									? ` · ${NO_LONGER_RECOMMENDED}`
+									: ""}
 							</option>
 						))}
 					</select>
@@ -143,7 +146,7 @@ export function PoolPicker({
 			{selected ? (
 				<div key={String(selected.poolId)}>{children(selected)}</div>
 			) : (
-				<p role="alert">This pool was not found.</p>
+				<p role="alert">This newspaper was not found.</p>
 			)}
 		</>
 	);
@@ -195,16 +198,16 @@ const firstEvidenceRow = 0;
 
 type SourceClasses = ReturnType<typeof sourceClasses> | "loading" | undefined;
 
-const OWN_STATEMENT = "own-statement";
+const OWN_WORDS = "own-words";
 
 function SourceClassField({
 	label,
 	classes,
-	offerOwnStatement,
+	offerOwnWords,
 }: {
 	label: string;
 	classes: SourceClasses;
-	offerOwnStatement: boolean;
+	offerOwnWords: boolean;
 }) {
 	const reading = classes === "loading";
 	const { accepted = [], supporting = [] } = reading ? {} : (classes ?? {});
@@ -218,7 +221,7 @@ function SourceClassField({
 	return (
 		<Field
 			label={label}
-			hint="What the source itself is. Jurors see this next to your evidence, and a wrong choice misleads them."
+			hint="What the source itself is. Court jurors see this next to your evidence, and a wrong choice misleads them."
 		>
 			{(control) => (
 				<select
@@ -228,10 +231,12 @@ function SourceClassField({
 					defaultValue=""
 				>
 					<option value="" disabled>
-						{reading ? "Reading the pool’s policy…" : "Choose what this is"}
+						{reading
+							? "Reading the newspaper’s policy…"
+							: "Choose what this is"}
 					</option>
-					{offerOwnStatement && !reading && !listed.includes(OWN_STATEMENT) && (
-						<option value={OWN_STATEMENT}>{OWN_STATEMENT_LABEL}</option>
+					{offerOwnWords && !reading && !listed.includes(OWN_WORDS) && (
+						<option value={OWN_WORDS}>{OWN_WORDS_LABEL}</option>
 					)}
 					{groups.map(
 						([group, names]) =>
@@ -254,11 +259,11 @@ function SourceClassField({
 /** The source class is free text where `classes` holds none, and cannot be given while they load. */
 export function EvidenceFields({
 	classes,
-	offerOwnStatement = false,
+	offerOwnWords = false,
 	index = firstEvidenceRow,
 }: {
 	classes: SourceClasses;
-	offerOwnStatement?: boolean;
+	offerOwnWords?: boolean;
 	index?: number;
 }) {
 	const suffix = index === firstEvidenceRow ? "" : ` ${index + 1}`;
@@ -268,7 +273,7 @@ export function EvidenceFields({
 			<SourceClassField
 				label={`${SOURCE_CLASS}${suffix}`}
 				classes={classes}
-				offerOwnStatement={offerOwnStatement}
+				offerOwnWords={offerOwnWords}
 			/>
 			<Text
 				label={`Evidence text${suffix}`}
@@ -286,7 +291,7 @@ export function EvidenceFields({
 				label={`${QUOTED_PASSAGE}${suffix}`}
 				name={evidenceFields.quote}
 				required={false}
-				hint="Copy word for word the passage of this source that concerns the claim. The pool's evidence policy says when you need one."
+				hint="Copy word for word the passage of this source that concerns the claim. The newspaper's evidence policy says when you need one."
 			/>
 			<Input
 				label={`Source publication time${suffix}`}

@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures.ts";
 const STALE_LAG_BLOCKS = Number(MAX_INDEXER_LAG_BLOCKS + 1n);
 
 function poolFeedPath(poolId: string): string {
-	return `/pools/${poolId}`;
+	return `/newspapers/${poolId}`;
 }
 
 function claimDetailPath(poolId: string, claimId: string): string {
@@ -37,7 +37,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		await expect(page.locator("li.feed-item").first()).toBeVisible();
 	});
 
-	test("both indexers down: claim page loads from chain and says so, feed page reports outage without partial feed", async ({
+	test("both indexers down: claim page loads from chain and says so, the front page reports the outage without a partial list", async ({
 		page,
 		seed,
 		faults,
@@ -54,7 +54,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		).toBeVisible();
 		await expect(
 			page.getByText(
-				"Ranked feeds and pool health are computed by indexers and cannot be assembled from the chain alone.",
+				"Lists of claims and the figures on budget and curators are computed by indexers and cannot be assembled from the chain alone.",
 			),
 		).toBeVisible();
 		await expect(page.locator("li.feed-item")).toHaveCount(0);
@@ -72,7 +72,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		);
 		await expect(page.getByText(`Claim ${claimId}`).first()).toBeVisible();
 		await expect(
-			page.getByRole("heading", { name: "Propositions", exact: true }),
+			page.getByRole("heading", { name: "Statements", exact: true }),
 		).toBeVisible();
 		await expect(
 			page.getByRole("heading", { name: "Article", exact: true }),
@@ -112,7 +112,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		await page.goto(claimDetailPath(poolId, claimId));
 
 		await expect(
-			page.getByRole("heading", { name: "Propositions" }),
+			page.getByRole("heading", { name: "Statements" }),
 		).toBeVisible();
 		await expect(page.getByRole("heading", { name: "Article" })).toBeVisible();
 		await expect(
@@ -142,7 +142,7 @@ test.describe("Browser fault and resilience journeys", () => {
 		await expect(
 			page
 				.getByText(
-					"It could not be fetched and verified against its on-chain identifier. The chain record on this page is complete and unaffected.",
+					"It could not be fetched and verified against its onchain identifier. The chain record on this page is complete and unaffected.",
 				)
 				.first(),
 		).toBeVisible();
@@ -173,7 +173,7 @@ test.describe("Browser fault and resilience journeys", () => {
 				.first(),
 		).toBeVisible();
 		await expect(
-			page.getByRole("heading", { name: "Propositions", exact: true }),
+			page.getByRole("heading", { name: "Statements", exact: true }),
 		).toHaveCount(0);
 		await expect(
 			page.getByRole("heading", { name: "Article", exact: true }),
@@ -190,19 +190,22 @@ test.describe("Browser fault and resilience journeys", () => {
 		const commitRoundId = seed.roundIds.commit;
 
 		const readingRoutes = [
-			{ path: "/", heading: "Pools" },
-			{ path: poolFeedPath(poolId), heading: "Main Feed" },
+			{ path: "/", heading: "Newspapers" },
+			{ path: poolFeedPath(poolId), heading: "Front page" },
 			{
-				path: `${poolFeedPath(poolId)}/under-dispute`,
-				heading: "Under Dispute",
+				path: `${poolFeedPath(poolId)}/under-challenge`,
+				heading: "Under challenge",
 			},
 			{ path: `${poolFeedPath(poolId)}/archive`, heading: "Archive" },
 			{
-				path: `${poolFeedPath(poolId)}/awaiting-relevance`,
-				heading: "Awaiting relevance",
+				path: `${poolFeedPath(poolId)}/waiting`,
+				heading: "Waiting",
 			},
 			{ path: `${poolFeedPath(poolId)}/policies`, heading: "Policies" },
-			{ path: `${poolFeedPath(poolId)}/health`, heading: /health/i },
+			{
+				path: `${poolFeedPath(poolId)}/budget-and-curators`,
+				heading: "Budget and curators",
+			},
 			{ path: "/status", heading: "Deployment and read services" },
 		] as const;
 
@@ -220,7 +223,7 @@ test.describe("Browser fault and resilience journeys", () => {
 
 		await page.goto(roundDetailPath(poolId, commitClaimId, commitRoundId));
 		await expect(
-			page.getByRole("heading", { name: /Relevance round/i }).first(),
+			page.getByRole("heading", { name: /^Round \d+/ }).first(),
 		).toBeVisible();
 		await expect(
 			page.getByText(

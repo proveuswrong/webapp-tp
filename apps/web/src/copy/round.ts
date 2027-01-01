@@ -4,6 +4,7 @@ import {
 	type DisputePhase,
 	RELEVANCE_QUORUM_DENOMINATOR,
 	RELEVANCE_QUORUM_NUMERATOR,
+	type RelevanceRound,
 	type RelevanceRoundStatus,
 	type ScoreOrigin,
 } from "@truth-post/sdk";
@@ -12,8 +13,8 @@ import type { StatusPhrase } from "./status.ts";
 
 export const QUORUM = `at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR}`;
 
-const FORFEITURE_RULE =
-	"exactly one proposed score was fully funded on appeal, so it was adopted procedurally, without another jury scoring the claim";
+const ONLY_FULLY_FUNDED_RULE =
+	"exactly one proposed score was fully funded on appeal, so it was adopted without another jury scoring the claim";
 const SCORE_STANDS = "the score under appeal stands";
 const UNFUNDED_IS_NOT_EVIDENCE =
 	"An unfunded appeal is not evidence that the score is correct.";
@@ -22,8 +23,14 @@ const CONTEST_RULE =
 
 export const SCORE_ORIGIN_LABEL: Readonly<Record<ScoreOrigin, string>> = {
 	Jury: "Issued by a jury of curators",
-	Forfeiture: `Adopted by procedural forfeiture: ${FORFEITURE_RULE}`,
+	Forfeiture: `Adopted as the only fully funded score: ${ONLY_FULLY_FUNDED_RULE}`,
 };
+
+export const roundTitle = ({
+	roundId,
+	isAppeal,
+}: Pick<RelevanceRound, "roundId" | "isAppeal">) =>
+	isAppeal ? `Appeal jury round ${roundId}` : `Round ${roundId}`;
 
 export type RoundStep = Exclude<RelevanceRoundStatus, "Cancelled">;
 
@@ -101,9 +108,9 @@ export const APPEAL_LEVEL_STATUS: Readonly<
 		explanation: `Scores were proposed but none was fully funded; ${SCORE_STANDS} and contributions are refundable to their backers. ${UNFUNDED_IS_NOT_EVIDENCE}`,
 	},
 	FinalForfeiture: {
-		label: "Final by forfeiture",
+		label: "Final: only fully funded score",
 		tone: "neutral",
-		explanation: `At this level ${FORFEITURE_RULE}.`,
+		explanation: `At this level ${ONLY_FULLY_FUNDED_RULE}. That says nothing about its merit.`,
 	},
 	ContestedAwaitingJury: {
 		label: "Contested",
@@ -144,10 +151,10 @@ export const CHALLENGE_STATUS_LABEL: Readonly<Record<ChallengeStatus, string>> =
 
 export const DISPUTE_PHASES: readonly { phase: DisputePhase; label: string }[] =
 	[
-		{ phase: "Open", label: "Dispute opened" },
+		{ phase: "Open", label: "Case opened" },
 		{ phase: "Evidence", label: "Evidence" },
-		{ phase: "Commit", label: "Juror commit" },
-		{ phase: "Reveal", label: "Juror reveal" },
+		{ phase: "Commit", label: "Court jurors commit" },
+		{ phase: "Reveal", label: "Court jurors reveal" },
 		{ phase: "Appeal", label: "Court appeal window" },
 		{ phase: "Executable", label: "Ruling executable" },
 		{ phase: "Finalized", label: "Ruling final" },
@@ -155,7 +162,7 @@ export const DISPUTE_PHASES: readonly { phase: DisputePhase; label: string }[] =
 
 const WORD_BOUNDARY = /(?<=[a-z0-9])(?=[A-Z])/;
 
-/** Turns an identifier used on chain, such as `QuorumFailed`, into "Quorum failed". */
+/** Turns an identifier used onchain, such as `QuorumFailed`, into "Quorum failed". */
 export function sentenceFromName(name: string): string {
 	const words = name.split(WORD_BOUNDARY).map((word) => word.toLowerCase());
 	const sentence = words.join(" ");
@@ -181,7 +188,11 @@ export function describeCancelReason(reason: string): string {
 	return `${sentenceFromName(reason)}.${explanation ? ` ${explanation}` : ""}`;
 }
 
-export const MISSED_REVEAL_COST =
-	"If you don't reveal your vote in time, you lose what is left of the stake it locks to the pool.";
+const KEPT_TOKENS_RULE =
+	"The newspaper keeps those tokens and never pays them out.";
+
+/** The cost of a missed reveal, as the curator in question reads it; `MISSED_REVEAL_RULE` tells anyone else. */
+export const MISSED_REVEAL_COST = `If you don't reveal your vote in time, you lose what is left of the stake it locks. ${KEPT_TOKENS_RULE}`;
+export const MISSED_REVEAL_RULE = `A curator who does not reveal a vote in time loses what is left of the stake it locks. ${KEPT_TOKENS_RULE}`;
 
 export const NO_MESSAGES_SENT = "This site sends no messages.";

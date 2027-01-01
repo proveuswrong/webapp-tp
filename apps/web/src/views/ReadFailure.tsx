@@ -35,8 +35,8 @@ function SourcesFailure({
 		<Notice tone="negative" title={title} live>
 			{error.indexerOnly ? (
 				<p>
-					Ranked feeds and pool health are computed by indexers and cannot be
-					assembled from the chain alone.
+					Lists of claims and the figures on budget and curators are computed by
+					indexers and cannot be assembled from the chain alone.
 				</p>
 			) : null}
 			<ul>

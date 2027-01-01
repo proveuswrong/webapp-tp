@@ -2,22 +2,24 @@
 
 # Glossary
 
-The Truth Post uses one word for each thing and each act. This page lists them, what each means, the words it replaces and the label that shows it on the page. The labels, the reasons for a challenge and the states of rounds and appeals are filled in from the website's code. Where the contracts or the code use another word, they keep it and this page names it. Documents that are fixed once published, such as a pool's policies, keep their own words too.
+Truth Post uses one word for each thing and each act. This page lists them, what each means, the words it replaces and the label that shows it on the page. The labels, the reasons for a challenge and the states of rounds and appeals are filled in from the website's code. Where the contracts or the code use another word, they keep it and this page names it. Documents that are fixed once published, such as a newspaper's policies, keep their own words too.
 
 To change a term, change its row in `docs/glossary.source.md` and the labels it links to, then run `pnpm glossary:render`.
 
-## Pools and people
+## Newspapers and people
+
+Truth Post is a factory of newspapers: one set of rules that prints many of them. A newspaper has no editor, and nobody checks the names that founders give.
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| pool | A publication with its own topic, rules, money and curators. Anyone can create one, and its rules never change. | channel, section | [`PAGE_TITLE.directory`](../apps/web/src/routes.ts) "Pools", [`CREATE_A_POOL`](../apps/web/src/copy/labels.ts) "Create a pool" |
-| pool creator | The account that created a pool. It can mark the pool deprecated or suggest a successor, but cannot moderate claims. | owner, moderator | |
-| deprecated | Said of a pool whose creator advises readers to look elsewhere. Everything in it keeps working, and it can name a successor. | closed, inactive | [`DEPRECATED`](../apps/web/src/copy/labels.ts) "Deprecated" |
-| author | The account that posts a claim and puts a bond behind it. | publisher, owner | |
+| newspaper | A publication with its own topic, rules, budget and curators. Anyone can start one, and its rules never change. | pool (the contracts' word), paper, channel, section | [`PAGE_TITLE.directory`](../apps/web/src/routes.ts) "Newspapers", [`START_A_NEWSPAPER`](../apps/web/src/copy/labels.ts) "Start a newspaper" |
+| founder | The account that started a newspaper. It can mark the newspaper as no longer recommended or suggest a successor, but cannot moderate claims. | creator (the contracts' word), editor, owner, moderator | |
+| no longer recommended | Said of a newspaper whose founder advises readers to look elsewhere. Everything in it keeps working, and it can name a successor. | deprecated (the contracts' word), closed, inactive | [`NO_LONGER_RECOMMENDED`](../apps/web/src/copy/labels.ts) "No longer recommended" |
+| author | The account that publishes a claim and puts a bond behind it. | publisher, owner | |
 | challenger | The account that files a challenge. | disputer | |
-| curator | An account that stakes utility tokens in a pool, so that its juries can include it. Curators score how relevant a claim is. | juror, voter | [`CURATE`](../apps/web/src/copy/labels.ts) "Curate" |
+| curator | An account that stakes tokens in a newspaper, so that its juries can include it. Curators score how relevant a claim is. | juror, voter | [`CURATE`](../apps/web/src/copy/labels.ts) "Curate" |
 | jury | The curators drawn for one round. | committee (the contracts' word), panel | |
-| juror | Someone who decides disputes at the court. Jurors are not curators. | curator | |
+| court juror | Someone who decides cases at the court. Court jurors are not curators. | juror on its own, curator | |
 | backer | An account that contributes to a proposed score in an appeal. | funder, sponsor | |
 | reporter | The account that reports a curator for a leak. | accuser | |
 | operator | Whoever can change the contracts, pause deposits and stop everything until that power ends. | admin, owner and guardian (the contracts' words) | |
@@ -26,73 +28,75 @@ To change a term, change its row in `docs/glossary.source.md` and the labels it 
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| claim | What an author posts: the claim text, the article and its first evidence, with a bond behind them. | post, submission, item (the contracts' word) | [`POST_A_CLAIM`](../apps/web/src/copy/labels.ts) "Post a claim", [`POST_CLAIM`](../apps/web/src/copy/labels.ts) "Post claim" |
-| claim text | The headline, summary, language, timeframe and propositions of a claim. | manifest (the code's word) | [`CLAIM_TEXT`](../apps/web/src/copy/labels.ts) "Claim text" |
+| claim | What an author publishes: the claim text, the article and its first evidence, with a bond behind them. The word is never a verb for money. | post, submission, item (the contracts' word) | [`PUBLISH_A_CLAIM`](../apps/web/src/copy/labels.ts) "Publish a claim", [`PUBLISH_CLAIM`](../apps/web/src/copy/labels.ts) "Publish claim" |
+| claim text | The headline, summary, language, timeframe and statements of a claim. | manifest (the code's word) | [`CLAIM_TEXT`](../apps/web/src/copy/labels.ts) "Claim text" |
 | article | The full text published with a claim. | body, story, report | [`ARTICLE`](../apps/web/src/copy/labels.ts) "Article" |
-| proposition | One testable sentence of a claim. Debunking one debunks the whole claim. | statement, assertion | [`PROPOSITIONS`](../apps/web/src/copy/labels.ts) "Propositions" |
-| falsifiability criteria | What would disprove a proposition, in its author's words. | | [`FALSIFIABILITY_CRITERIA`](../apps/web/src/copy/labels.ts) "Falsifiability criteria" |
-| post | The author's act of publishing a new claim. | submit, create | [`POST_CLAIM`](../apps/web/src/copy/labels.ts) "Post claim" |
-| revision | One published state of a claim, numbered from 1. Scores, challenges and evidence belong to one revision. | version (policies have versions), edition | [`REVISION_HISTORY`](../apps/web/src/copy/labels.ts) "Revision history" |
-| amendment | The author's replacement of the current revision by a new one. Starting it pauses confidence, and finalizing it publishes the new revision. | edit, update | [`START_AMENDMENT`](../apps/web/src/copy/labels.ts) "Start amendment", [`FINALIZE_AMENDMENT`](../apps/web/src/copy/labels.ts) "Finalize amendment" |
-| bond | The ether an author locks behind a claim. A court ruling against the claim gives it to the challenger. | stake (curators have stakes), deposit | [`AUTHOR_BOND`](../apps/web/src/copy/labels.ts) "Author bond" |
-| bond adjustment | A change of the bond. Once its grace period has passed, anyone can apply it. | | [`ADJUST_BOND`](../apps/web/src/copy/labels.ts) "Adjust bond", [`APPLY_BOND_ADJUSTMENT`](../apps/web/src/copy/labels.ts) "Apply bond adjustment" |
+| statement | One testable sentence of a claim. Debunking one debunks the whole claim. | proposition (the code's word), assertion | [`STATEMENTS`](../apps/web/src/copy/labels.ts) "Statements" |
+| what would prove it false | What would disprove a statement, in its author's words. | falsifiability criteria (the code's words) | [`WHAT_WOULD_PROVE_IT_FALSE`](../apps/web/src/copy/labels.ts) "What would prove it false" |
+| publish | The author's act of putting a new claim or a revision before readers. | post, submit, create | [`PUBLISH_CLAIM`](../apps/web/src/copy/labels.ts) "Publish claim", [`PUBLISH_REVISION`](../apps/web/src/copy/labels.ts) "Publish revision" |
+| revise | The author's act of replacing the current revision with a new one. Starting it pauses confidence, and publishing the new revision ends it. | amend (the contracts' word), edit, update | [`REVISE_CLAIM`](../apps/web/src/copy/labels.ts) "Revise claim", [`PUBLISH_REVISION`](../apps/web/src/copy/labels.ts) "Publish revision" |
+| revision | One published state of a claim, numbered from 1. Scores, challenges and evidence belong to one revision. | version (policies have versions), amendment, edition | [`REVISION_HISTORY`](../apps/web/src/copy/labels.ts) "Revision history" |
+| author's bond | The ether an author locks behind a claim. A court ruling against the claim gives it to the challenger. | stake (curators have stakes), deposit | [`AUTHORS_BOND`](../apps/web/src/copy/labels.ts) "Author's bond" |
+| bond adjustment | A change of the author's bond. Once its grace period has passed, anyone can apply it. | | [`ADJUST_BOND`](../apps/web/src/copy/labels.ts) "Adjust bond", [`APPLY_BOND_ADJUSTMENT`](../apps/web/src/copy/labels.ts) "Apply bond adjustment" |
 | grace period | The wait between asking for a bond adjustment and applying it. | | [`PARAMETER_LABEL.protocolGracePeriodSeconds`](../apps/web/src/copy/parameters.ts) "Grace period of a bond adjustment" |
-| withdrawal | The author's way to retire a claim and get the bond back. After a cooldown in which the claim can still be challenged, anyone can complete it. | deletion, cancellation | [`REQUEST_WITHDRAWAL`](../apps/web/src/copy/labels.ts) "Request withdrawal", [`COMPLETE_WITHDRAWAL`](../apps/web/src/copy/labels.ts) "Complete withdrawal" |
-| debunked | Said of a claim against which the court upheld a challenge. The claim closes. | false, refuted | [`CLAIM_STATUS_LABEL.debunked`](../apps/web/src/copy/status.ts) "Debunked on the merits" |
-| confidence | The bond multiplied by the blocks the claim spent live. It measures exposure to challenge, not accuracy. | trust, credibility | [`CONFIDENCE_SCORE`](../apps/web/src/copy/score.ts) "Confidence Score" |
+| withdrawal | The author's way to end a claim and get the bond back. After a cooldown in which the claim can still be challenged, anyone can complete it. | deletion, cancellation | [`REQUEST_WITHDRAWAL`](../apps/web/src/copy/labels.ts) "Request withdrawal", [`COMPLETE_WITHDRAWAL`](../apps/web/src/copy/labels.ts) "Complete withdrawal" |
+| debunked | Said of a claim against which the court upheld a challenge, with the reason of that challenge where it is recorded. The claim closes. | false, refuted | [`CLAIM_STATUS_LABEL.debunked`](../apps/web/src/copy/status.ts) "Debunked" |
+| confidence | The author's bond multiplied by the blocks the claim spent live. It measures exposure to challenge, not accuracy. | confidence score, trust, credibility | [`CONFIDENCE`](../apps/web/src/copy/score.ts) "Confidence" |
 
 A claim's status is one of:
 
 | Status | Meaning |
 |---|---|
 | Unchallenged | The court has decided no challenge to the current revision. |
-| Under dispute | A challenge is before the court or in the queue. |
+| Under challenge | A challenge is before the court or in the queue. |
 | Challenge failed | The court rejected the last challenge to this revision. |
-| Challenge failed by timeout | The court missed its deadline, so the last challenge failed without a verdict. |
+| Challenge failed: court missed its deadline | The court missed its deadline, so the last challenge failed without a verdict. |
 | Challenge failed without a verdict | The court refused to decide or its vote was tied. |
-| Debunked on the merits | The court upheld a challenge, and the claim is closed. |
-| Amendment pending | The author started an amendment and has not finalized it. |
+| Debunked | The court upheld a challenge, and the claim is closed. The reason of the challenge follows where it is recorded. |
+| Being revised | The author started a revision and has not published it. |
 | Withdrawal pending | The cooldown of a withdrawal is running or over, and nobody has completed it yet. |
 | Withdrawn | The author has the bond back, and the claim is a historical record. |
 | Closed | The claim ended for another reason and is a historical record. |
-| Draft | Not posted on chain yet. |
+| Draft | Not published onchain yet. |
 
-## Challenges and disputes
+## Challenges and the court
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
 | challenge | A paid objection to one revision of a claim, for one of the reasons below. | report, flag | [`FILE_CHALLENGE`](../apps/web/src/copy/labels.ts) "File challenge" |
 | file | The act of making a challenge. | open, submit | [`FILE_CHALLENGE`](../apps/web/src/copy/labels.ts) "File challenge" |
-| counter-stake | The ether a challenger risks. It returns unless the court rejects the challenge. | challenge stake, bond | [`COUNTER_STAKE`](../apps/web/src/copy/labels.ts) "Counter-stake" |
-| challenge tax | The part of a challenge's price that goes to the pool's service budget. | | [`CHALLENGE_TAX`](../apps/web/src/copy/labels.ts) "Challenge tax" |
-| arbitration fee | The court's price for a dispute. | court fee | [`ARBITRATION_FEE`](../apps/web/src/copy/labels.ts) "Arbitration fee", [`TOP_UP_ARBITRATION_FEE`](../apps/web/src/copy/labels.ts) "Top up arbitration fee" |
-| queue | The challenges of one claim that wait while another is before the court. | round queue (see below) | [`CHALLENGE_STATUS_LABEL.Queued`](../apps/web/src/copy/round.ts) "Queued", [`END_THE_WHOLE_QUEUE`](../apps/web/src/copy/labels.ts) "End the whole queue" |
+| challenger's bond | The ether a challenger risks. It returns unless the court rejects the challenge. | counter-stake, challenge stake (the contracts' words) | [`CHALLENGERS_BOND`](../apps/web/src/copy/labels.ts) "Challenger's bond" |
+| challenge tax | The part of a challenge's price that goes to the newspaper's budget. | | [`CHALLENGE_TAX`](../apps/web/src/copy/labels.ts) "Challenge tax" |
+| court fee | The court's price for a case. | arbitration fee (the contracts' word) | [`COURT_FEE`](../apps/web/src/copy/labels.ts) "Court fee", [`TOP_UP_COURT_FEE`](../apps/web/src/copy/labels.ts) "Top up court fee" |
+| queue | The challenges of one claim that wait while another is before the court. | round order (see below) | [`CHALLENGE_STATUS_LABEL.Queued`](../apps/web/src/copy/round.ts) "Queued", [`END_THE_WHOLE_QUEUE`](../apps/web/src/copy/labels.ts) "End the whole queue" |
 | cancellation window | The time the first challenge in the queue has to be cancelled by its challenger once no other is before the court. | | [`CANCELLATION_WINDOW`](../apps/web/src/copy/labels.ts) "Cancellation window", [`CANCEL_QUEUED_CHALLENGE`](../apps/web/src/copy/labels.ts) "Cancel queued challenge" |
 | activate | To bring a queued challenge before the court. | open, start | [`ACTIVATE_QUEUED_CHALLENGE`](../apps/web/src/copy/labels.ts) "Activate queued challenge", [`CHALLENGE_STATUS_LABEL.Active`](../apps/web/src/copy/round.ts) "Before the court" |
-| court | The outside service whose jurors decide disputes. In full, the external court. | arbitrator (the contracts' word), dispute provider | [`COURT`](../apps/web/src/copy/labels.ts) "Court", [`COURT_ADDRESS`](../apps/web/src/copy/labels.ts) "Court address" |
-| dispute | The court's case about one challenge. | trial | [`SYNC_DISPUTE`](../apps/web/src/copy/labels.ts) "Sync dispute" |
-| ruling | The court's decision of a dispute. Juries of curators issue scores, not rulings. | score, judgment | |
-| without a verdict | How a challenge fails when the court refuses to decide, ties or misses its deadline. Nobody is punished. | | [`CLAIM_STATUS_LABEL.challengeFailedWithoutVerdict`](../apps/web/src/copy/status.ts) "Challenge failed without a verdict", [`CLAIM_STATUS_LABEL.challengeFailedByTimeout`](../apps/web/src/copy/status.ts) "Challenge failed by timeout" |
-| timeout | The court's missing its deadline. Author or challenger can then end the dispute. | | [`PARAMETER_LABEL.ddrTimeoutSeconds`](../apps/web/src/copy/parameters.ts) "Court timeout", [`RESOLVE_TIMEOUT`](../apps/web/src/copy/labels.ts) "Resolve timeout" |
+| court | The outside service whose jurors decide cases. In full, the external court. | arbitrator (the contracts' word), dispute provider | [`COURT`](../apps/web/src/copy/labels.ts) "Court", [`COURT_ADDRESS`](../apps/web/src/copy/labels.ts) "Court address" |
+| case | The court's handling of one challenge. | dispute (the contracts' word), trial | [`COURT_CASE`](../apps/web/src/copy/labels.ts) "Court case", [`UPDATE_CASE_STATUS`](../apps/web/src/copy/labels.ts) "Update case status" |
+| ruling | The court's decision of a case. Juries of curators issue scores, not rulings. | score, judgment | |
+| court appeal | The way to contest a ruling, under the court's own rules. | appeal on its own (that is of a score) | |
+| without a verdict | How a challenge fails when the court refuses to decide, ties or misses its deadline. Nobody is punished. | | [`CLAIM_STATUS_LABEL.challengeFailedWithoutVerdict`](../apps/web/src/copy/status.ts) "Challenge failed without a verdict", [`CLAIM_STATUS_LABEL.challengeFailedByDeadline`](../apps/web/src/copy/status.ts) "Challenge failed: court missed its deadline" |
+| court deadline | The time the court has to rule. Once it has passed without a ruling, author or challenger can end the challenge. | timeout (the contracts' word) | [`PARAMETER_LABEL.ddrTimeoutSeconds`](../apps/web/src/copy/parameters.ts) "Court deadline", [`END_OVERDUE_CHALLENGE`](../apps/web/src/copy/labels.ts) "End overdue challenge" |
 
 The reasons for a challenge:
 
 | Reason | What the challenger says |
 |---|---|
-| Inaccurate proposition | the challenged proposition is inaccurate under the pool's evidence policy |
-| Not falsifiable | the claim does not state a falsifiable proposition |
-| Outside the pool's topic | the claim does not belong in this pool's declared topic |
-| Violates the claim template | the claim fails the semantic requirements of the pool's claim template |
+| Inaccurate statement | the challenged statement is inaccurate under the newspaper's evidence policy |
+| Nothing could prove it false | nothing could prove the claim false |
+| Outside the newspaper's topic | the claim does not belong in this newspaper's declared topic |
+| Violates the claim template | the claim fails the semantic requirements of the newspaper's claim template |
 
 ## Evidence
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| evidence | A source, or a party's own statement, filed for or against a claim. | proof (of a leak) | [`EVIDENCE`](../apps/web/src/copy/labels.ts) "Evidence", [`INITIAL_EVIDENCE`](../apps/web/src/copy/labels.ts) "Initial evidence" |
-| submit | The act of adding evidence after publication. | file, attach | [`SUBMIT_AUTHOR_EVIDENCE`](../apps/web/src/copy/labels.ts) "Submit author evidence", [`SUBMIT_DISPUTE_EVIDENCE`](../apps/web/src/copy/labels.ts) "Submit dispute evidence" |
+| evidence | A source, or a party's own words, filed for or against a claim. | proof (of a leak) | [`EVIDENCE`](../apps/web/src/copy/labels.ts) "Evidence", [`INITIAL_EVIDENCE`](../apps/web/src/copy/labels.ts) "Initial evidence" |
+| own words | Evidence that is what its party says and points to no source. | own statement (a claim has statements) | [`OWN_WORDS_LABEL`](../apps/web/src/copy/labels.ts) "In my own words, not a source" |
+| submit | The act of adding evidence after publication. | file, attach | [`SUBMIT_AUTHOR_EVIDENCE`](../apps/web/src/copy/labels.ts) "Submit author evidence", [`SUBMIT_CHALLENGE_EVIDENCE`](../apps/web/src/copy/labels.ts) "Submit evidence on this challenge" |
 | counter-evidence | The evidence a challenge is filed with. | | [`COUNTER_EVIDENCE`](../apps/web/src/copy/labels.ts) "Counter-evidence" |
 | source class | What a piece of evidence is, such as an official record. | kind of source, type | [`SOURCE_CLASS`](../apps/web/src/copy/labels.ts) "Source class" |
-| accepted source | A source class the pool's evidence policy lets prove a claim. | admissible source (the code's word) | [`ACCEPTED_SOURCES`](../apps/web/src/copy/labels.ts) "Accepted sources" |
+| accepted source | A source class the newspaper's evidence policy lets prove a claim. | admissible source (the code's word) | [`ACCEPTED_SOURCES`](../apps/web/src/copy/labels.ts) "Accepted sources" |
 | supporting source | A source class that may support either side but is not enough alone. | | [`SUPPORTING_SOURCES`](../apps/web/src/copy/labels.ts) "Supporting sources, not enough alone" |
 | quoted passage | The words of a source that concern the claim, copied exactly. | excerpt | [`QUOTED_PASSAGE`](../apps/web/src/copy/labels.ts) "Quoted passage" |
 
@@ -100,13 +104,13 @@ The reasons for a challenge:
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| utility token | The token curators stake, called tokens in amounts. | | |
-| stake | The utility tokens a curator deposits in a pool. | bond | [`DEPOSIT_STAKE`](../apps/web/src/copy/labels.ts) "Deposit stake", [`WITHDRAW_STAKE`](../apps/web/src/copy/labels.ts) "Withdraw stake", [`EXIT_POOL`](../apps/web/src/copy/labels.ts) "Exit pool" |
+| token | What curators stake. | utility token (the contracts' word) | |
+| stake | The tokens a curator deposits in a newspaper. | bond | [`DEPOSIT_STAKE`](../apps/web/src/copy/labels.ts) "Deposit stake", [`WITHDRAW_STAKE`](../apps/web/src/copy/labels.ts) "Withdraw stake", [`WITHDRAW_ALL_STAKE`](../apps/web/src/copy/labels.ts) "Withdraw all stake" |
 | ticket | One chance in the draw for each seat's worth of stake. | eligible seat | [`TICKETS`](../apps/web/src/copy/labels.ts) "Tickets" |
 | seat | One place on a jury. A curator can hold several. | | [`PARAMETER_LABEL.seatSize`](../apps/web/src/copy/parameters.ts) "Stake per seat" |
 | locked, unlocked | Stake held for the seats of a round, and stake that is free. | available | [`LOCKED`](../apps/web/src/copy/labels.ts) "Locked", [`UNLOCKED`](../apps/web/src/copy/labels.ts) "Unlocked" |
-| round | One jury's scoring of one revision, from its schedule to its score. An appeal jury that fails is retried in a new round. | attempt | [`PAGE_TITLE.round`](../apps/web/src/routes.ts) "Relevance round" |
-| round queue | The claims of a pool in the order their next round is due. | queue on its own | [`REQUEUE_CLAIM`](../apps/web/src/copy/labels.ts) "Requeue claim" |
+| round | One jury's scoring of one revision, from its schedule to its score. An appeal jury that fails is retried in a new round. | attempt | [`PAGE_TITLE.round`](../apps/web/src/routes.ts) "Round" |
+| round order | The claims of a newspaper in the order their next round is due. | round queue, queue | [`RETURN_TO_ROUND_ORDER`](../apps/web/src/copy/labels.ts) "Put claim back in round order" |
 | schedule | The act of creating a round. | open | [`SCHEDULE_DUE_ROUND`](../apps/web/src/copy/labels.ts) "Schedule due round", [`SCHEDULE_APPEAL_JURY`](../apps/web/src/copy/labels.ts) "Schedule appeal jury" |
 | draw | To pick a jury's seats at random. | draft (the contracts' word) | [`DRAW_JURY`](../apps/web/src/copy/labels.ts) "Draw jury" |
 | assignment | A curator's seats in one round. | | [`ASSIGNMENTS`](../apps/web/src/copy/labels.ts) "Assignments" |
@@ -114,6 +118,7 @@ The reasons for a challenge:
 | issue | To complete a round so that its jury's score counts. | rule | [`ISSUE_SCORE`](../apps/web/src/copy/labels.ts) "Issue score" |
 | settle | To hand out what a finished round or appeal level leaves. Seats settle first, and the jury once all appeals have ended. | grade | [`SETTLE_SEATS`](../apps/web/src/copy/labels.ts) "Settle seats", [`SETTLE_JURY`](../apps/web/src/copy/labels.ts) "Settle jury", [`SETTLE_APPEAL_LEVEL`](../apps/web/src/copy/labels.ts) "Settle appeal level" |
 | coherent | Said of a curator whose vote came close enough to the final score. Coherent curators share the stake that incoherent votes lose. | correct | |
+| kept tokens | The stake a newspaper keeps and never pays out, such as that of a curator who did not reveal. | burned, lost to the pool | |
 
 A round's status is one of:
 
@@ -142,7 +147,7 @@ A round's status is one of:
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| leak | A curator's sharing of a vote and its secret before reveals begin. | | [`REPORT_A_LEAK`](../apps/web/src/copy/labels.ts) "Report a leak" |
+| leak | A curator's sharing of a vote and its secret before reveals begin. | | [`REPORT_A_LEAKED_VOTE`](../apps/web/src/copy/labels.ts) "Report a leaked vote" |
 | register | The act of recording a leak report while votes can still be committed, without showing what leaked. | submit, seal | [`REGISTER_LEAK_REPORT`](../apps/web/src/copy/labels.ts) "Register a leak report" |
 | prove | The act of showing the leaked vote and its secret. The earliest registered report that is proved wins. | open | [`PROVE_LEAK_REPORT`](../apps/web/src/copy/labels.ts) "Prove a leak report" |
 | proof window | The time after reveals end in which registered reports can still be proved. | proof cutoff (its end) | [`PARAMETER_LABEL.proofWindowSeconds`](../apps/web/src/copy/parameters.ts) "Proof window" |
@@ -154,13 +159,13 @@ A round's status is one of:
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
 | relevance score | How relevant a revision is, from 0 to 1: the median of its jury's votes, or the score an appeal settles on. | rating, ruling | [`NO_RELEVANCE_ASSESSMENT`](../apps/web/src/copy/score.ts) "No relevance assessment yet" where there is none |
-| appeal | The way to contest a jury's score by proposing and funding another. | challenge (of accuracy) | |
+| appeal | The way to contest a jury's score by proposing and funding another. | challenge (of accuracy), court appeal | |
 | appeal chain | All appeals that follow from one round. Its end fixes the final score. | | [`FINAL_SCORE`](../apps/web/src/copy/labels.ts) "Final score" |
 | level | One step of an appeal chain, about one jury's score. | | [`RECORD_APPEAL_OUTCOME`](../apps/web/src/copy/labels.ts) "Record appeal outcome" |
 | proposed score | A score that backers fund against the one under appeal. | position (the contracts' word), proposal | [`PROPOSE_SCORE`](../apps/web/src/copy/labels.ts) "Propose score", [`PROPOSED_SCORE`](../apps/web/src/copy/labels.ts) "Proposed score" |
 | contribution | Ether a backer adds to a proposed score. | donation, bet | [`CONTRIBUTE`](../apps/web/src/copy/labels.ts) "Contribute" |
 | contested | Said of an appeal with two or more fully funded scores. A larger jury then scores the claim again. | | [`APPEAL_LEVEL_STATUS.ContestedAwaitingJury.label`](../apps/web/src/copy/round.ts) "Contested" |
-| forfeiture | The adoption of the only fully funded score without another jury. | | [`APPEAL_LEVEL_STATUS.FinalForfeiture.label`](../apps/web/src/copy/round.ts) "Final by forfeiture" |
+| only fully funded score | The one proposed score that reached its target, when no other did. It is adopted without another jury. | forfeiture (the contracts' word) | [`APPEAL_LEVEL_STATUS.FinalForfeiture.label`](../apps/web/src/copy/round.ts) "Final: only fully funded score" |
 
 The status of an appeal level is one of:
 
@@ -170,7 +175,7 @@ The status of an appeal level is one of:
 | Funding window open | Backers may fund the proposed scores until the funding window closes. |
 | Final at admission closure | No score was proposed before admission closed, so the score under appeal stands. An unfunded appeal is not evidence that the score is correct. |
 | Final: no proposed score fully funded | Scores were proposed but none was fully funded; the score under appeal stands and contributions are refundable to their backers. An unfunded appeal is not evidence that the score is correct. |
-| Final by forfeiture | At this level exactly one proposed score was fully funded on appeal, so it was adopted procedurally, without another jury scoring the claim. |
+| Final: only fully funded score | At this level exactly one proposed score was fully funded on appeal, so it was adopted without another jury scoring the claim. That says nothing about its merit. |
 | Contested | Two or more proposed scores were fully funded, so a larger jury scores the claim again; that jury has not been scheduled yet. |
 | Appeal jury scheduled | Two or more proposed scores were fully funded, so a larger jury scores the claim again; that jury is scheduled and may be waiting for its draw, for a retry or for votes. |
 | Scored by appeal jury | The appeal jury issued a score, which opened the next appeal level. |
@@ -181,21 +186,22 @@ The status of an appeal level is one of:
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| service fee | The ether paid for each seat whose vote counted. It goes to the curator, or to the reporter of a leak proved against them. | jury fee, reward | [`PARAMETER_LABEL.ethFeePerSeatWei`](../apps/web/src/copy/parameters.ts) "Service fee per seat" |
-| service budget | A pool's ether for service fees and random numbers. | treasury | [`SERVICE_BUDGET`](../apps/web/src/copy/labels.ts) "Service budget", [`TOP_UP_BUDGET`](../apps/web/src/copy/labels.ts) "Top up budget" |
-| token reward | The utility tokens a curator gains from others' penalties. | service fee | [`COLLECT_TOKEN_REWARD`](../apps/web/src/copy/labels.ts) "Collect token reward" |
-| accuracy credit | Ether owed from bonds and challenges, which its owner withdraws. | balance | [`ACCURACY_CREDIT`](../apps/web/src/copy/labels.ts) "Accuracy credit", [`WITHDRAW_ACCURACY_CREDIT`](../apps/web/src/copy/labels.ts) "Withdraw accuracy credit" |
-| collect | To have money that is owed paid out. | claim (as an act) | [`COLLECT_SERVICE_FEES`](../apps/web/src/copy/labels.ts) "Collect service fees", [`COLLECT_REFUND`](../apps/web/src/copy/labels.ts) "Collect refund", [`COLLECT_PAYOUT`](../apps/web/src/copy/labels.ts) "Collect payout" |
-| receiving address | Where collected money goes. Only the account it is owed to can change it. | receiver, standing address | [`FEE_RECEIVING_ADDRESS`](../apps/web/src/copy/labels.ts) "Fee receiving address", [`APPEAL_RECEIVING_ADDRESS`](../apps/web/src/copy/labels.ts) "Appeal receiving address" |
+| curator pay | The ether paid for each seat whose vote counted. It goes to the curator, or to the reporter of a leak proved against them. | service fee (the contracts' word), jury fee, reward | [`PARAMETER_LABEL.ethFeePerSeatWei`](../apps/web/src/copy/parameters.ts) "Curator pay per seat" |
+| budget | A newspaper's ether for curator pay and random numbers. | service budget (the contracts' word), treasury | [`BUDGET`](../apps/web/src/copy/labels.ts) "Budget", [`TOP_UP_BUDGET`](../apps/web/src/copy/labels.ts) "Top up budget" |
+| token reward | The tokens a curator gains from others' penalties. | curator pay | [`COLLECT_TOKEN_REWARD`](../apps/web/src/copy/labels.ts) "Collect token reward" |
+| bonds and challenge refunds | Ether owed from bonds and challenges, which its owner collects. | accuracy credit (the contracts' word), balance | [`BONDS_AND_CHALLENGE_REFUNDS`](../apps/web/src/copy/labels.ts) "Bonds and challenge refunds", [`COLLECT_BONDS_AND_CHALLENGE_REFUNDS`](../apps/web/src/copy/labels.ts) "Collect bonds and challenge refunds" |
+| collect | To have money that is owed paid out. Withdrawing is for a claim or your own stake. | claim, withdraw | [`COLLECT_CURATOR_PAY`](../apps/web/src/copy/labels.ts) "Collect curator pay", [`COLLECT_REFUND`](../apps/web/src/copy/labels.ts) "Collect refund", [`COLLECT_PAYOUT`](../apps/web/src/copy/labels.ts) "Collect payout" |
+| receiving address | Where collected money goes. Only the account it is owed to can change it. | receiver, standing address | [`CURATOR_PAY_RECEIVING_ADDRESS`](../apps/web/src/copy/labels.ts) "Curator pay receiving address", [`APPEAL_RECEIVING_ADDRESS`](../apps/web/src/copy/labels.ts) "Appeal receiving address" |
 | allowance | The tokens a wallet lets the staking contract take. Approving moves none. | deposit | [`APPROVE_AMOUNT`](../apps/web/src/copy/labels.ts) "Approve amount", [`APPROVED_FOR_STAKING`](../apps/web/src/copy/labels.ts) "Approved for staking" |
 
 ## Pages
 
 | Term | Meaning | Not | Shown as |
 |---|---|---|---|
-| main feed | The ranked list of a pool's live claims with a score for their current revision. A claim that is challenged, amended or being withdrawn is not live. Its order is Relevance weighted by confidence or Relevance only. | front page | [`PAGE_TITLE.feed`](../apps/web/src/routes.ts) "Main Feed" |
-| awaiting relevance | The list of live claims without a score for their current revision, and of claims being amended or withdrawn. | pending | [`PAGE_TITLE.pending`](../apps/web/src/routes.ts) "Awaiting relevance" |
-| under dispute | The list of claims with a challenge before the court or in the queue. | challenged | [`PAGE_TITLE.dispute`](../apps/web/src/routes.ts) "Under Dispute" |
+| front page | The ranked list of a newspaper's live claims with a score for their current revision. A claim that is challenged, revised or being withdrawn is not live. Its order is Relevance weighted by confidence or Relevance only. | main feed | [`PAGE_TITLE.feed`](../apps/web/src/routes.ts) "Front page" |
+| waiting | The list of live claims without a score for their current revision, and of claims being revised or withdrawn. | awaiting relevance, pending | [`PAGE_TITLE.pending`](../apps/web/src/routes.ts) "Waiting" |
+| under challenge | The list of claims with a challenge before the court or in the queue. | under dispute | [`PAGE_TITLE.dispute`](../apps/web/src/routes.ts) "Under challenge" |
 | archive | The list of claims that were closed or withdrawn. | history | [`PAGE_TITLE.archive`](../apps/web/src/routes.ts) "Archive" |
-| policies | A pool's claim template, evidence policy and relevance policy. | terms | [`PAGE_TITLE.policies`](../apps/web/src/routes.ts) "Policies" |
-| on chain | Recorded on the blockchain. Before a noun, "on-chain". | onchain | |
+| policies | A newspaper's claim template, evidence policy and relevance policy. | terms | [`PAGE_TITLE.policies`](../apps/web/src/routes.ts) "Policies" |
+| budget and curators | The page with a newspaper's budget, its curators and whether its next rounds are paid for. | health | [`PAGE_TITLE.health`](../apps/web/src/routes.ts) "Budget and curators" |
+| onchain | Recorded on the blockchain. | on chain, on-chain | |

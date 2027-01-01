@@ -12,7 +12,7 @@ import {
 	RESTORE_BACKUP,
 	REVEAL_VOTE,
 } from "../copy/labels.ts";
-import { NO_MESSAGES_SENT } from "../copy/round.ts";
+import { MISSED_REVEAL_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
 import { PATTERN, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
 import { Button, Hash, Notice, Time } from "../ui/index.ts";
@@ -42,10 +42,10 @@ const scoreText = (vote: Opening) =>
 function Warning({ round }: { round: RelevanceRound }) {
 	return (
 		<Notice tone="caution" title="Keep your vote and its secret private">
-			Losing them means you cannot reveal: you forfeit the remaining lock for
-			this round to the pool and lose the fee. Sharing them before reveals begin
-			exposes you to a leak report, additional confiscation and fee diversion.
-			Reveal from <Time seconds={round.commitClosesAt} /> until just before{" "}
+			Losing them means you cannot reveal, and then you earn no pay.{" "}
+			{MISSED_REVEAL_COST} Sharing them before reveals begin exposes you to a
+			leak report, which can take more of your stake and your pay. Reveal from{" "}
+			<Time seconds={round.commitClosesAt} /> until just before{" "}
 			<Time seconds={round.revealClosesAt} />.
 		</Notice>
 	);
@@ -109,7 +109,7 @@ export function Voting({
 								<p>
 									Round #{String(roundId)} · Commit a vote of {scoreText(vote)}{" "}
 									for every seat you hold. It stays sealed: only its hash goes
-									on chain. You cannot change it.
+									onchain. You cannot change it.
 								</p>
 								<Hash value={ref.commitment} full />
 								<p>
@@ -141,7 +141,7 @@ export function Voting({
 				}}
 			>
 				<Input
-					label="Relevance score"
+					label="Your vote"
 					name={formNames.score}
 					autoComplete="off"
 					inputMode="decimal"
@@ -150,7 +150,7 @@ export function Voting({
 							0 through {formatUnits(BigInt(REPORT_GRID), reportDigits)}, in
 							steps of {formatUnits(1n, reportDigits)}. The{" "}
 							<Link to={poolSubPath(PATTERN.policies, round.poolId)}>
-								pool's policies
+								newspaper's policies
 							</Link>{" "}
 							say what each range means.
 						</>
@@ -265,8 +265,8 @@ function Recovery({
 									review: (
 										<p>
 											Publish your vote of {scoreText(vote)} and its secret
-											permanently for round #{String(roundId)}. Missing the
-											deadline instead forfeits your remaining lock.
+											permanently for round #{String(roundId)}.{" "}
+											{MISSED_REVEAL_COST}
 										</p>
 									),
 									result:

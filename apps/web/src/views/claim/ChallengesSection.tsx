@@ -8,12 +8,13 @@ import {
 } from "@truth-post/sdk";
 import { useId } from "react";
 import {
-	ARBITRATION_FEE,
 	CANCELLATION_WINDOW,
 	CHALLENGE_TAX,
-	COUNTER_STAKE,
+	CHALLENGED_STATEMENT,
+	CHALLENGERS_BOND,
 	COURT_ADDRESS,
-	COURT_DISPUTE,
+	COURT_CASE,
+	COURT_FEE,
 	EVIDENCE,
 } from "../../copy/labels.ts";
 import { CHALLENGE_STATUS_LABEL, DISPUTE_PHASES } from "../../copy/round.ts";
@@ -21,9 +22,11 @@ import { ABSENCE_IS_NOT_ACCURACY } from "../../copy/score.ts";
 import {
 	CHALLENGE_REASON_LABEL,
 	CLAIM_STATUS_LABEL,
+	COURT_MISSED_DEADLINE,
 	COURT_REFUSAL,
 	evidenceAnchor,
 	evidenceLabel,
+	NO_MERITS_FINDING,
 } from "../../copy/status.ts";
 import { Slot } from "../../shell/actionMount.tsx";
 import { useShell } from "../../shell/ShellContext.tsx";
@@ -50,7 +53,7 @@ const OUTCOME_TEXT = {
 const SOURCE_TEXT = {
 	None: "",
 	DDR: " by court ruling",
-	Timeout: " by timeout (procedural, not a merits finding)",
+	Timeout: ` ${COURT_MISSED_DEADLINE}. ${NO_MERITS_FINDING}`,
 	Refusal: " without a verdict",
 } as const;
 
@@ -88,7 +91,7 @@ function DisputeTracker({ dispute }: { dispute: Dispute }) {
 	return (
 		<div className="card">
 			<h4>
-				{COURT_DISPUTE} {dispute.externalDisputeId.toString()}
+				{COURT_CASE} {dispute.externalDisputeId.toString()}
 			</h4>
 			{developmentAdapters.arbitrator ? (
 				<p className="meta">
@@ -97,7 +100,7 @@ function DisputeTracker({ dispute }: { dispute: Dispute }) {
 				</p>
 			) : null}
 			<Timeline
-				label={`Dispute ${dispute.disputeId.toString()} phases`}
+				label={`Stages of case ${dispute.externalDisputeId.toString()}`}
 				steps={disputeSteps(dispute)}
 			/>
 			<DefinitionList
@@ -169,7 +172,7 @@ function ChallengeCard({
 						detail: CHALLENGE_REASON_LABEL[challenge.reasonType],
 					},
 					{
-						term: "Challenged proposition",
+						term: CHALLENGED_STATEMENT,
 						detail: challenge.challengedProposition,
 					},
 					{
@@ -177,7 +180,7 @@ function ChallengeCard({
 						detail: `Revision ${challenge.challengedRevision}`,
 					},
 					{
-						term: COUNTER_STAKE,
+						term: CHALLENGERS_BOND,
 						detail: <EthAmount wei={challenge.counterStakeWei} />,
 					},
 					{
@@ -185,11 +188,11 @@ function ChallengeCard({
 						detail: <EthAmount wei={challenge.challengeTaxWei} />,
 					},
 					{
-						term: ARBITRATION_FEE,
+						term: COURT_FEE,
 						detail: <EthAmount wei={challenge.arbitrationFeeWei} />,
 					},
 					{
-						term: "Bond at challenge",
+						term: "Author's bond at challenge",
 						detail: <EthAmount wei={challenge.bondAtChallengeOpenWei} />,
 					},
 					{
@@ -221,7 +224,7 @@ function ChallengeCard({
 										<>
 											The challenger may cancel and recover the escrow until{" "}
 											<Time seconds={cancellableUntil} />. After that, anyone
-											can activate it, which opens the court dispute.
+											can activate it, which opens the case at the court.
 										</>
 									),
 								},

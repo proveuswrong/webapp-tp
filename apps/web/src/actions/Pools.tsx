@@ -14,8 +14,8 @@ import {
 	COURT_ADDRESS,
 	COURT_DATA,
 	COURT_IDENTIFIER,
-	CREATE_A_POOL,
-	CREATE_POOL,
+	START_A_NEWSPAPER,
+	START_NEWSPAPER,
 	TOP_UP_BUDGET,
 } from "../copy/labels.ts";
 import { PATTERN, poolPath } from "../routes.ts";
@@ -57,7 +57,7 @@ function group<K extends keyof Omit<typeof defaults, "illustrativeOnly">>(
 	};
 }
 const groups = [
-	group("Publication and disputes", { ...publication, ...challenge }),
+	group("Publication and challenges", { ...publication, ...challenge }),
 	group("Juries and appeals", relevance),
 	group("Author reputation", reputation),
 ];
@@ -77,15 +77,16 @@ export function CreatePoolPage() {
 		<div className="desk">
 			<header className="page-header">
 				<Woodcut name="press" />
-				<h1>{CREATE_A_POOL}</h1>
+				<h1>{START_A_NEWSPAPER}</h1>
 				<p className="dek">
-					Anyone can create a pool. Its documents, rules and parameters cannot
-					change after registration. You can mark it deprecated or suggest a
-					successor later, but you cannot moderate claims.
+					Anyone can start a newspaper. Its documents, rules and parameters
+					cannot change after registration, and it has no editor: nobody can
+					remove a claim, not even you. As its founder you can later stop
+					recommending it or suggest a successor.
 				</p>
 			</header>
 			<Action
-				label={CREATE_POOL}
+				label={START_NEWSPAPER}
 				primary
 				build={async ({ deployment, data }) => {
 					const staged = await stagePool(data);
@@ -105,7 +106,7 @@ export function CreatePoolPage() {
 									budget.
 								</p>
 								{warnings.length > 0 && (
-									<Notice tone="caution" title="On-chain rules take precedence">
+									<Notice tone="caution" title="Onchain rules take precedence">
 										{warnings.map((f) => f.message).join(" · ")}
 									</Notice>
 								)}
@@ -144,12 +145,12 @@ export function CreatePoolPage() {
 									{pool.name} is registered.{" "}
 									{id === undefined ? (
 										<Link to={PATTERN.directory}>
-											Find it in the pool directory
+											Find it among the newspapers
 										</Link>
 									) : (
-										<Link to={poolPath(id)}>View pool #{String(id)}</Link>
+										<Link to={poolPath(id)}>View newspaper #{String(id)}</Link>
 									)}{" "}
-									to top up its service budget with a separate transaction.
+									to top up its budget with a separate transaction.
 								</p>
 							);
 						},
@@ -157,9 +158,13 @@ export function CreatePoolPage() {
 				}}
 			>
 				<Section title="Identity">
-					<Input label="Pool name" name={poolFields.name} />
 					<Input
-						label="Pool slug"
+						label="Newspaper name"
+						hint="Nobody checks names, and two newspapers can share one. Do not pose as an existing publication."
+						name={poolFields.name}
+					/>
+					<Input
+						label="Short name"
 						name={poolFields.slug}
 						hint="Lowercase letters, digits and single hyphens, for example city-news."
 					/>
@@ -235,32 +240,32 @@ export function CreatePoolPage() {
 					/>
 				</Section>
 				<p>
-					After registration, you can top up the pool’s budget from its page.
-					Ordinary rounds need a sufficient service budget. A contested appeal
-					can use its own pot to cover a shortfall.
+					After registration, you can top up the newspaper’s budget from its
+					page. Ordinary rounds need a sufficient budget. A contested appeal can
+					use its own pot to cover a shortfall.
 				</p>
 			</Action>
 		</div>
 	);
 }
 
-function CreatorActions({ pool }: { pool: Pool }) {
+function FounderActions({ pool }: { pool: Pool }) {
 	const { poolId } = pool;
 	return (
 		<Section title="Discovery settings" level={3}>
 			<div className="stack">
 				{pool.status === "Active" && (
 					<Action
-						label="Mark pool deprecated"
+						label="Stop recommending this newspaper"
 						build={({ deployment }) => ({
 							call: prepareDeprecatePool({ deployment, poolId }),
 							review: (
 								<p>
-									Mark {pool.name} as deprecated permanently. Its activity,
-									rules and funds remain untouched.
+									Stop recommending {pool.name} for good. Its activity, rules
+									and funds remain untouched.
 								</p>
 							),
-							result: "The pool is marked deprecated.",
+							result: "The newspaper is marked as no longer recommended.",
 						})}
 					/>
 				)}
@@ -278,7 +283,7 @@ function CreatorActions({ pool }: { pool: Pool }) {
 								<p>
 									{successorPoolId === removeHint
 										? "Remove the discovery hint."
-										: `Suggest pool #${successorPoolId} to readers of ${pool.name}.`}{" "}
+										: `Suggest newspaper #${successorPoolId} to readers of ${pool.name}.`}{" "}
 									No claims, stakes or funds move.
 								</p>
 							),
@@ -287,7 +292,7 @@ function CreatorActions({ pool }: { pool: Pool }) {
 					}}
 				>
 					<Input
-						label="Successor pool ID"
+						label="Number of the successor"
 						name={successorField}
 						hint={`Enter ${removeHint} to remove the hint.`}
 						inputMode="numeric"
@@ -314,12 +319,12 @@ export function PoolActions({ pool }: SlotProps["pool.actions"]) {
 						}),
 						review: (
 							<p>
-								Give <EthAmount wei={amount} /> to {pool.name} for curator
-								service fees. There is no refund, yield or ownership right.
+								Give <EthAmount wei={amount} /> to {pool.name} for curator pay.
+								There is no refund, yield or ownership right.
 							</p>
 						),
 						result:
-							"The service budget is credited. Scheduling still requires a due claim and sufficient funds.",
+							"The budget is topped up. Scheduling still requires a due claim and sufficient funds.",
 					};
 				}}
 			>
@@ -329,17 +334,18 @@ export function PoolActions({ pool }: SlotProps["pool.actions"]) {
 					inputMode="decimal"
 					hint={
 						<>
-							Anyone can fund the pool. A full ordinary round needs{" "}
-							<EthAmount wei={pool.roundRewardFloorWei} />.
+							Anyone can add to the newspaper’s budget. A full ordinary round
+							needs <EthAmount wei={pool.roundRewardFloorWei} />.
 						</>
 					}
 				/>
 			</Action>
 			{account && isAddressEqual(account, pool.createdBy) ? (
-				<CreatorActions pool={pool} />
+				<FounderActions pool={pool} />
 			) : (
 				<p>
-					Only the pool creator can mark it deprecated or suggest a successor.
+					Only the founder can stop recommending this newspaper or suggest a
+					successor.
 				</p>
 			)}
 		</div>

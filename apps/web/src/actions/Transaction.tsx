@@ -261,7 +261,7 @@ function Transactions({ children }: { children: ReactNode }) {
 						await verifyTarget();
 					}
 					if (review.jurorsRead && publicContent) {
-						setProgress("Checking that jurors can open every document…");
+						setProgress("Checking that court jurors can open every document…");
 						await requireJurorAccess(publicContent, review.jurorsRead);
 						await verifyTarget();
 					}

@@ -18,7 +18,7 @@ export async function readEvidenceDocument(
 	}
 }
 
-/** Whether the identifier and the hash recorded on chain name the same document. */
+/** Whether the identifier and the hash recorded onchain name the same document. */
 export function namesOneDocument({
 	uriOrCid,
 	contentHash,
