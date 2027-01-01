@@ -1,7 +1,7 @@
 import type { CuratorAssignment, Pool } from "@truth-post/sdk";
 import { useContext, useEffect, useState } from "react";
 import { isAddressEqual } from "viem";
-import { MISSED_OPENING_COST } from "../copy/round.ts";
+import { MISSED_REVEAL_COST } from "../copy/round.ts";
 import { calendarFile } from "../format/calendar.ts";
 import { calendarSeconds, chainTime } from "../format/time.ts";
 import { roundPath, SITE_NAME } from "../routes.ts";
@@ -16,7 +16,7 @@ type Window = Pick<
 	"roundId" | "claimId" | "commitClosesAt" | "revealClosesAt"
 >;
 
-function OpeningReminder({
+function RevealReminder({
 	poolId,
 	window: { roundId, claimId, commitClosesAt, revealClosesAt },
 }: {
@@ -31,17 +31,17 @@ function OpeningReminder({
 	if (!start || !end) return null;
 	return (
 		<a
-			download={`open-vote-round-${roundId}.ics`}
+			download={`reveal-vote-round-${roundId}.ics`}
 			href={calendarFile({
 				id: `${config.deploymentId}/round/${roundId}`,
-				title: `${SITE_NAME}: open your vote in round ${roundId}`,
+				title: `${SITE_NAME}: reveal your vote in round ${roundId}`,
 				url: new URL(roundPath(poolId, claimId, roundId), location.origin),
 				writtenIso: new Date().toISOString(),
 				startIso: start.iso,
 				endIso: end.iso,
 			})}
 		>
-			Add a calendar reminder to open it
+			Add a calendar reminder to reveal it
 		</a>
 	);
 }
@@ -113,20 +113,20 @@ function Vote({ pool, assignment, step }: DueVote) {
 				Round {String(roundId)} on claim {String(claimId)}
 			</Link>{" "}
 			in {pool.name}:{" "}
-			{step === "seal" ? (
+			{step === "commit" ? (
 				<>
-					seal your vote before <Time seconds={commitClosesAt} />, then open it
-					before <Time seconds={revealClosesAt} />.
+					commit your vote before <Time seconds={commitClosesAt} />, then reveal
+					it before <Time seconds={revealClosesAt} />.
 				</>
-			) : step === "open" ? (
+			) : step === "reveal" ? (
 				<>
-					open your sealed vote now, before <Time seconds={revealClosesAt} />.
+					reveal your sealed vote now, before <Time seconds={revealClosesAt} />.
 				</>
 			) : (
 				<>
-					your vote is sealed. Open it from <Time seconds={commitClosesAt} />{" "}
+					your vote is sealed. Reveal it from <Time seconds={commitClosesAt} />{" "}
 					until just before <Time seconds={revealClosesAt} />.{" "}
-					<OpeningReminder poolId={pool.poolId} window={assignment} />
+					<RevealReminder poolId={pool.poolId} window={assignment} />
 				</>
 			)}
 		</li>
@@ -148,7 +148,7 @@ function DueVotes({ due }: { due: readonly DueVote[] }) {
 					<Vote key={String(vote.assignment.roundId)} {...vote} />
 				))}
 			</ul>
-			<p>{MISSED_OPENING_COST}</p>
+			<p>{MISSED_REVEAL_COST}</p>
 		</Notice>
 	);
 }

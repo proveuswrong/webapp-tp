@@ -157,7 +157,7 @@ test("a funded contest cannot skip admission and cannot ignore an underfunded th
 	);
 });
 
-test("a curator has a vote to seal, then to open, and nothing once a deadline passed it by", () => {
+test("a curator has a vote to commit, then to reveal, and nothing once a deadline passed it by", () => {
 	const seat = {
 		commitClosesAt: 10n,
 		revealClosesAt: 20n,
@@ -165,10 +165,10 @@ test("a curator has a vote to seal, then to open, and nothing once a deadline pa
 		hasRevealed: false,
 	};
 	const sealed = { ...seat, hasCommitted: true };
-	assert.equal(voteStep(seat, 9n), "seal");
+	assert.equal(voteStep(seat, 9n), "commit");
 	assert.equal(voteStep(seat, 10n), "none");
 	assert.equal(voteStep(sealed, 9n), "wait");
-	assert.equal(voteStep(sealed, 10n), "open");
+	assert.equal(voteStep(sealed, 10n), "reveal");
 	assert.equal(voteStep(sealed, 20n), "none");
 	assert.equal(voteStep({ ...sealed, hasRevealed: true }, 15n), "none");
 });

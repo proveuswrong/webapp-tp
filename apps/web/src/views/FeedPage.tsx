@@ -64,10 +64,10 @@ const FEED_SPECS: Readonly<Record<FeedView, FeedSpec>> = {
 	},
 	pending: {
 		woodcut: "hourglass",
-		dek: "Live claims whose current revision has no adopted relevance score yet, and claims with a pending edit or withdrawal. No relevance score is shown here.",
+		dek: "Live claims whose current revision has no adopted relevance score yet, and claims with a pending amendment or withdrawal. No relevance score is shown here.",
 		ordered: false,
 		empty:
-			"No claim in this pool is awaiting relevance or a pending edit or withdrawal.",
+			"No claim in this pool is awaiting relevance or has a pending amendment or withdrawal.",
 	},
 };
 

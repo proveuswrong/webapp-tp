@@ -6,6 +6,12 @@ import {
 } from "@truth-post/sdk";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type Address, formatUnits, type Hex, isAddressEqual } from "viem";
+import {
+	COMMIT_VOTE,
+	EXPORT_BACKUP,
+	RESTORE_BACKUP,
+	REVEAL_VOTE,
+} from "../copy/labels.ts";
 import { NO_MESSAGES_SENT } from "../copy/round.ts";
 import { PATTERN, poolSubPath } from "../routes.ts";
 import { Link, useShell } from "../shell/index.ts";
@@ -35,12 +41,12 @@ const scoreText = (vote: Opening) =>
 
 function Warning({ round }: { round: RelevanceRound }) {
 	return (
-		<Notice tone="caution" title="Keep the score and salt private">
+		<Notice tone="caution" title="Keep your vote and its secret private">
 			Losing them means you cannot reveal: you forfeit the remaining lock for
-			this round to the pool and lose the fee. Sharing before the reveal
-			deadline exposes you to a leak report, additional confiscation and fee
-			diversion. Reveal from <Time seconds={round.commitClosesAt} /> until just
-			before <Time seconds={round.revealClosesAt} />.
+			this round to the pool and lose the fee. Sharing them before reveals begin
+			exposes you to a leak report, additional confiscation and fee diversion.
+			Reveal from <Time seconds={round.commitClosesAt} /> until just before{" "}
+			<Time seconds={round.revealClosesAt} />.
 		</Notice>
 	);
 }
@@ -58,7 +64,7 @@ export function Voting({
 	if (
 		round.revealedScores.some((entry) => isAddressEqual(entry.curator, account))
 	)
-		return <p>Score revealed. There is no further vote for this round.</p>;
+		return <p>Vote revealed. It is your only vote in this round.</p>;
 	if (commitment)
 		return (
 			<Recovery
@@ -72,15 +78,15 @@ export function Voting({
 	if (phase === "reveal")
 		return (
 			<p>
-				No commitment recorded for this account. You cannot reveal without a
-				prior commitment. Refresh if your transaction was just confirmed.
+				This account has not committed a vote, so there is nothing to reveal.
+				Refresh if your transaction was just confirmed.
 			</p>
 		);
 	return (
 		<div className="stack">
 			<Warning round={round} />
 			<Action
-				label="Commit score"
+				label={COMMIT_VOTE}
 				primary
 				build={({ deployment, data }) => {
 					const input = value(data, formNames.score);
@@ -101,15 +107,15 @@ export function Voting({
 						review: (
 							<>
 								<p>
-									Round #{String(roundId)} · Seal your score of{" "}
-									{scoreText(vote)} for every seat. Only the hash goes on chain.
-									You cannot change your score.
+									Round #{String(roundId)} · Commit a vote of {scoreText(vote)}{" "}
+									for every seat you hold. It stays sealed: only its hash goes
+									on chain. You cannot change it.
 								</p>
 								<Hash value={ref.commitment} full />
 								<p>
-									This browser stores the encrypted opening before signing.
-									Export a backup after confirmation. Clearing site data or
-									using private browsing can destroy it.
+									This browser stores the vote and its secret, encrypted, before
+									signing. Export a backup after confirmation. Clearing site
+									data or using private browsing can destroy it.
 								</p>
 								<Warning round={round} />
 							</>
@@ -125,8 +131,8 @@ export function Voting({
 								</p>
 								<p>
 									{NO_MESSAGES_SENT} Once an indexer has read your vote, a
-									notice at the top of every page shows when to open it and can
-									add that to your calendar.
+									notice at the top of every page shows when to reveal it and
+									can add that to your calendar.
 								</p>
 								<Backup openingRef={ref} vote={vote} />
 							</>
@@ -207,7 +213,7 @@ function Recovery({
 		try {
 			const file = fields.get(formNames.backup);
 			if (!(file instanceof File) || !file.size)
-				throw new Error("Choose an encrypted opening backup.");
+				throw new Error("Choose an encrypted backup of your vote.");
 			const recovered = await importOpening(
 				ref,
 				await file.text(),
@@ -227,7 +233,8 @@ function Recovery({
 			setRestoring(false);
 		}
 	}
-	if (loading) return <p role="status">Checking the opening on this device…</p>;
+	if (loading)
+		return <p role="status">Looking for your vote on this device…</p>;
 	return (
 		<div className="stack">
 			<Warning round={round} />
@@ -235,12 +242,12 @@ function Recovery({
 			{vote ? (
 				<>
 					<p>
-						The saved opening matches your commitment for round #
+						The vote saved on this device matches your commitment for round #
 						{String(roundId)}.
 					</p>
 					{canReveal && (
 						<Action
-							label="Reveal score"
+							label={REVEAL_VOTE}
 							primary
 							build={({ deployment }) => {
 								verifyOpening(
@@ -257,16 +264,13 @@ function Recovery({
 									}),
 									review: (
 										<p>
-											Publish score {scoreText(vote)} and its salt permanently
-											for round #{String(roundId)}. The node will see them
-											during simulation. Under the provisional leak rule,
-											another party can try to register first if it sees the
-											opening before inclusion. Missing the deadline instead
-											forfeits your remaining lock.
+											Publish your vote of {scoreText(vote)} and its secret
+											permanently for round #{String(roundId)}. Missing the
+											deadline instead forfeits your remaining lock.
 										</p>
 									),
 									result:
-										"Score revealed. Fee eligibility depends on quorum and any qualifying leak report. Coherence settlement waits for appeal finality.",
+										"Vote revealed. What you earn and what you get back are settled after the round ends. Its page shows each step.",
 								};
 							}}
 						/>
@@ -276,8 +280,8 @@ function Recovery({
 			) : (
 				<form onSubmit={restore}>
 					<p>
-						No usable opening on this device. Restore your encrypted backup for
-						this account and round.
+						This device does not hold your vote. Restore your encrypted backup
+						for this account and round.
 					</p>
 					<Input label="Encrypted backup" name={formNames.backup} type="file" />
 					<Input
@@ -287,7 +291,7 @@ function Recovery({
 						autoComplete="off"
 					/>
 					<Button type="submit" disabled={restoring}>
-						Restore opening
+						{RESTORE_BACKUP}
 					</Button>
 				</form>
 			)}
@@ -323,8 +327,8 @@ export function Backup(
 			anchor.href = href;
 			anchor.download =
 				"sealRef" in props
-					? `seal-${props.sealRef.roundId}-${props.sealRef.seal}.json`
-					: `opening-${props.openingRef.roundId}-${props.openingRef.account}.json`;
+					? `leak-report-${props.sealRef.roundId}-${props.sealRef.seal}.json`
+					: `vote-${props.openingRef.roundId}-${props.openingRef.account}.json`;
 			anchor.click();
 			window.setTimeout(() => URL.revokeObjectURL(href));
 			form.reset();
@@ -345,7 +349,7 @@ export function Backup(
 			/>
 			{error && <p role="alert">{error}</p>}
 			<Button type="submit" disabled={saving}>
-				Export encrypted backup
+				{EXPORT_BACKUP}
 			</Button>
 		</form>
 	);

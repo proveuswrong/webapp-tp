@@ -132,7 +132,7 @@ test("a disputed claim's page shows the court dispute and the phase it is in", a
 		phases.getByRole("listitem").filter({ hasText: "In progress" }),
 	).toHaveText([/^Evidence/]);
 	await expect(challenges).toContainText(
-		"Simulated by the development mock arbitrator",
+		"Simulated by the development mock court",
 	);
 	const heldEvidence = challenges
 		.getByRole("listitem")
@@ -223,7 +223,7 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 		page.getByRole("region", { name: "Illustrative reference defaults" }),
 	).toContainText("not validated values");
 	await expect(page.getByRole("form", { name: "Create pool" })).toContainText(
-		"optionally seed the pool",
+		"you can top up the pool’s budget",
 	);
 
 	await page.goto(`/author?poolId=${newsPool(seed)}`);
@@ -232,7 +232,7 @@ test("rules and pool forms say the economics are unvalidated, suggest seeding th
 	const answers = {
 		Headline: "Harborline ferry service may be the best",
 		Summary: "An opinion that a careful template would question.",
-		"Article body": "The ferry is probably the best in the region.",
+		Article: "The ferry is probably the best in the region.",
 		Timeframe: "2026",
 		"Proposition 1": "The ferry is probably the best.",
 		"Evidence title": "Note",

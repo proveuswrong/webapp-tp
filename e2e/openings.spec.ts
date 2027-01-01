@@ -48,7 +48,7 @@ test("a seal is ready for signing only with its reporter nonce readable and reco
 	);
 	expect(prepared.restored).toEqual(prepared.saved);
 	expect(prepared.conflict).toMatch(/exactly one/);
-	expect(prepared.missing).toMatch(/No nonce found/);
+	expect(prepared.missing).toMatch(/No report secret found/);
 	expect(prepared.local).toEqual([
 		{ ...prepared.ref, accused: report.accused.toLowerCase() },
 	]);

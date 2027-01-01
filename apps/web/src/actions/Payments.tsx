@@ -9,6 +9,11 @@ import {
 } from "@truth-post/sdk";
 import { useState } from "react";
 import type { Address, Hash as TransactionHash } from "viem";
+import {
+	COLLECT_PAYOUT,
+	COLLECT_REFUND,
+	COLLECT_SERVICE_FEES,
+} from "../copy/labels.ts";
 import { useShell } from "../shell/index.ts";
 import { Button, EthAmount, Hash, Section } from "../ui/index.ts";
 import { Input } from "./Fields.tsx";
@@ -40,13 +45,13 @@ function CollectPayment({
 					<p>
 						Send{" "}
 						{contributionId === undefined
-							? "all outstanding jury fees across pools"
+							? "all outstanding service fees across pools"
 							: `the proceeds of contribution #${contributionId}`}{" "}
 						for <Hash value={owner} full />, currently{" "}
-						<EthAmount wei={amount} />, to the standing receiver{" "}
+						<EthAmount wei={amount} />, to the receiving address{" "}
 						<Hash value={receiver} full />. Anyone can trigger collection; the
-						caller cannot redirect it. The balance and receiver at inclusion
-						apply.
+						caller cannot redirect it. The balance and receiving address at
+						inclusion apply.
 					</p>
 				),
 				result: (receipt) => {
@@ -62,8 +67,9 @@ function CollectPayment({
 						);
 					return event.eventName === "CollectionRejected" ? (
 						<p role="alert">
-							The receiver rejected <EthAmount wei={event.args.amount} />. The
-							fee remains available. Update the receiver before retrying.
+							The receiving address rejected{" "}
+							<EthAmount wei={event.args.amount} />. The fee can still be
+							collected. Set another receiving address before retrying.
 						</p>
 					) : (
 						<p>
@@ -85,7 +91,7 @@ function Outcome({ member }: { member: CollectionMember }) {
 	return (
 		<p>
 			<strong>{member.status === "paid" ? "Paid" : "Rejected"}</strong>{" "}
-			<EthAmount wei={member.amountWei} /> · Receiver at the time:{" "}
+			<EthAmount wei={member.amountWei} /> · Receiving address at the time:{" "}
 			<Hash full value={member.receiver} />
 		</p>
 	);
@@ -102,14 +108,18 @@ export function Payment({ member }: { member: Target }) {
 		const source = { config, client };
 		if (typeof id === "string") {
 			const fee = await readFeePayment(source, id);
-			return { ...fee, claimable: fee.amountWei > 0n, label: "Collect fee" };
+			return {
+				...fee,
+				claimable: fee.amountWei > 0n,
+				label: COLLECT_SERVICE_FEES,
+			};
 		}
 		const payment = await readAppealPayment(source, id);
 		if (!payment) return null;
 		return {
 			...payment,
 			claimable: !payment.collected && payment.status !== "Locked",
-			label: payment.status === "Refund" ? "Claim refund" : "Claim payout",
+			label: payment.status === "Refund" ? COLLECT_REFUND : COLLECT_PAYOUT,
 		};
 	});
 	if (!state) return <p role="status">Checking current balance…</p>;
@@ -122,22 +132,22 @@ export function Payment({ member }: { member: Target }) {
 		<>
 			{!previous && typeof id === "bigint" && <p>Contribution #{String(id)}</p>}
 			<p>
-				Recorded recipient: <Hash full value={owner} />
+				Owed to: <Hash full value={owner} />
 			</p>
 			<p>
-				Current receiver: <Hash full value={currentReceiver} />
+				Receiving address: <Hash full value={currentReceiver} />
 			</p>
 			<p>
 				{!previous && typeof id === "string"
 					? "Outstanding service fees"
-					: "Claimable now"}
+					: "Collectable now"}
 				: <EthAmount wei={claimable ? amountWei : 0n} />
 			</p>
 			{claimable && (
 				<>
 					{previous === "rejected" && (
 						<p>
-							The recipient can change the standing address before retrying.
+							Whoever is owed can change the receiving address before retrying.
 						</p>
 					)}
 					<CollectPayment
@@ -193,7 +203,7 @@ function Receipt({ hash }: { hash: TransactionHash }) {
 						<li key={`${hash}:${number}`}>
 							<strong>
 								{"owner" in member
-									? "Jury fees"
+									? "Service fees"
 									: `Contribution #${member.contributionId}`}
 							</strong>
 							<Outcome member={member} />
@@ -221,7 +231,7 @@ export function PaymentLookup() {
 	return (
 		<Section title="Check a collection">
 			<p>
-				Check a direct jury fee or appeal collection on this chain, even if
+				Check a direct service fee or appeal collection on this chain, even if
 				someone else sent it. No wallet is needed to check the receipt.
 			</p>
 			<form

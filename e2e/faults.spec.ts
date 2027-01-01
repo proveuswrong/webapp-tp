@@ -138,9 +138,7 @@ test.describe("Browser fault and resilience journeys", () => {
 			page.getByRole("heading", { name: `Claim ${claimId}` }),
 		).toBeVisible();
 		await expect(page.getByText("The claim text is unavailable")).toBeVisible();
-		await expect(
-			page.getByText("The article body is unavailable"),
-		).toBeVisible();
+		await expect(page.getByText("The article is unavailable")).toBeVisible();
 		await expect(
 			page
 				.getByText(
@@ -166,9 +164,7 @@ test.describe("Browser fault and resilience journeys", () => {
 			page.getByRole("heading", { name: `Claim ${claimId}` }),
 		).toBeVisible();
 		await expect(page.getByText("The claim text is unavailable")).toBeVisible();
-		await expect(
-			page.getByText("The article body is unavailable"),
-		).toBeVisible();
+		await expect(page.getByText("The article is unavailable")).toBeVisible();
 		await expect(
 			page
 				.getByText(
@@ -227,7 +223,9 @@ test.describe("Browser fault and resilience journeys", () => {
 			page.getByRole("heading", { name: /Relevance round/i }).first(),
 		).toBeVisible();
 		await expect(
-			page.getByText("Connect a drafted wallet to commit or reveal."),
+			page.getByText(
+				"Connect the wallet of a curator on this jury to commit or reveal.",
+			),
 		).toBeVisible();
 	});
 });

@@ -40,7 +40,7 @@ const OPEN_ALL_DUE = 32n;
 const NEXT_BLOCK_SECONDS = 1;
 const CONNECT_WALLET = "Connect wallet";
 const SWITCH_ACCOUNT = "Switch account";
-const PROPOSE_POSITION = "Propose position";
+const PROPOSE_SCORE = "Propose score";
 const CANCEL_QUEUED = "Cancel queued challenge";
 const TOP_UP_FEE = "Top up arbitration fee";
 const SCORE = {
@@ -274,20 +274,20 @@ test("appeal backers fund a contest, and the upheld position's backer collects t
 
 	const position = (score: string) =>
 		page
-			.getByRole("list", { name: /^Score positions at level / })
+			.getByRole("list", { name: /^Proposed scores at level / })
 			.getByRole("listitem")
-			.filter({ hasText: `Position proposing ${score}` });
+			.filter({ hasText: `Proposed score ${score}` });
 
 	await visitAs(page, originPath, kofi);
-	const proposal = page.getByRole("form", { name: PROPOSE_POSITION });
+	const proposal = page.getByRole("form", { name: PROPOSE_SCORE });
 	await proposal.getByLabel("Proposed score").fill(SCORE.upheld);
 	const firstContribution = proposal.getByLabel("Contribution (ETH)");
 	await firstContribution.fill(formatEther(level.minFirstContributionWei - 1n));
-	await expect(transact(page, PROPOSE_POSITION)).rejects.toThrow(
+	await expect(transact(page, PROPOSE_SCORE)).rejects.toThrow(
 		`at least ${formatEther(level.minFirstContributionWei)} ETH`,
 	);
 	await firstContribution.fill(target);
-	await transact(page, PROPOSE_POSITION);
+	await transact(page, PROPOSE_SCORE);
 	await switchTo(page, lina);
 	const contested = position(SCORE.contested);
 	await contested.getByLabel("Contribution (ETH)").fill(target);
@@ -330,7 +330,7 @@ test("appeal backers fund a contest, and the upheld position's backer collects t
 	const owed = await read.contributionEntitlement(contribution);
 	expect(owed.kind).toBe("Payout");
 	await switchTo(page, kofi);
-	await transact(page, "Claim payout", position(SCORE.upheld));
+	await transact(page, "Collect payout", position(SCORE.upheld));
 	expect((await read.contributionEntitlement(contribution)).collected).toBe(
 		true,
 	);
@@ -347,23 +347,23 @@ test("a drafted curator commits a score and reveals it after the commit window",
 		has: page.locator(`a[href="${round.path}"]`),
 	});
 	await visitAs(page, "/", curator);
-	await expect(ownVote).toContainText("seal your vote before");
+	await expect(ownVote).toContainText("commit your vote before");
 	await page.goto(`${stack.baseURL}${round.path}`);
 	await expect(
 		page.getByRole("button", { name: SWITCH_ACCOUNT, exact: true }),
 	).toHaveAttribute("title", curator);
 	await page.getByLabel("Relevance score").fill(SCORE.committed);
-	await transact(page, "Commit score");
+	await transact(page, "Commit vote");
 	await expect(ownVote).toContainText("your vote is sealed");
 	await expect(
 		ownVote.getByRole("link", { name: /calendar reminder/ }),
 	).toHaveAttribute("href", /^data:text\/calendar/);
 	await protocol().travelTo((await round.timetable()).commitDeadline);
 	await refresh(page);
-	await expect(ownVote).toContainText("open your sealed vote now");
-	await transact(page, "Reveal score");
+	await expect(ownVote).toContainText("reveal your sealed vote now");
+	await transact(page, "Reveal vote");
 	await expect(
-		page.getByText("Score revealed. There is no further vote for this round."),
+		page.getByText("Vote revealed. It is your only vote in this round."),
 	).toBeVisible();
 	expect(await protocol().read.seat(round.roundId, curator)).toMatchObject({
 		revealed: true,
@@ -405,15 +405,15 @@ test("a forged opening is refused, and no reveal is offered after the reveal dea
 				passphrase,
 			},
 		);
-		await page.getByLabel("Encrypted backup").setInputFiles({
+		await page.getByLabel("Encrypted backup", { exact: true }).setInputFiles({
 			name: "opening.json",
 			mimeType: "application/json",
 			buffer: Buffer.from(backup),
 		});
 		await page.getByLabel("Backup passphrase").fill(passphrase);
-		await page.getByRole("button", { name: "Restore opening" }).click();
+		await page.getByRole("button", { name: "Restore backup" }).click();
 	};
-	const reveal = page.getByRole("button", { name: "Reveal score" });
+	const reveal = page.getByRole("button", { name: "Reveal vote" });
 
 	await restore(SCORE.forged);
 	await expect(page.getByRole("alert")).toContainText("do not match");
@@ -446,10 +446,10 @@ test("a round without quorum is cancelled and returns only the revealers' locks"
 	);
 	await travelTo((await round.timetable()).proofCutoff);
 	await visitAs(page, round.path, round.author);
-	await transact(page, "Issue ruling");
+	await transact(page, "Issue score");
 	await expect(
 		page.getByText(
-			"Reason: Quorum failed. Votes were opened in time for too few seats.",
+			"Reason: Quorum failed. Votes were revealed in time for too few seats.",
 		),
 	).toBeVisible();
 	await transact(page, "Settle seats");
@@ -479,11 +479,11 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 	const enterOpening = async () => {
 		await page.getByText("Report a leak").click();
 		await page.getByLabel("Accused curator").fill(accused);
-		await page.getByLabel("Leaked score").fill(SCORE.leaked);
-		await page.getByLabel("Leaked salt").fill(salt);
+		await page.getByLabel("Leaked vote", { exact: true }).fill(SCORE.leaked);
+		await page.getByLabel("Secret of the leaked vote").fill(salt);
 	};
 	await enterOpening();
-	await transact(page, "Register a sealed report");
+	await transact(page, "Register a leak report");
 	expect((await read.seat(round.roundId, accused)).leakReporter).toBe(
 		zeroAddress,
 	);
@@ -497,12 +497,12 @@ test("a reporter proves a leaked opening and is credited the penalty at seat set
 		.getAttribute("value");
 	await savedSeals.selectOption(sealAgainstAccused);
 	await page.getByLabel("Original reporter").fill(reporter);
-	await transact(page, "Open a sealed report");
+	await transact(page, "Prove a leak report");
 	const seat = await read.seat(round.roundId, accused);
 	expect(seat.leakReporter).toBe(reporter);
 	await travelTo((await round.timetable()).proofCutoff);
 	await refresh(page);
-	await transact(page, "Issue ruling");
+	await transact(page, "Issue score");
 	const { relevance } = (await read.pool(round.poolId)).config;
 	await transact(page, "Settle seats");
 	expect((await read.rewardBalance(round.poolId, reporter)) - before).toBe(

@@ -12,7 +12,22 @@ import {
 import { contracts } from "@truth-post/sdk/abis";
 import { useState } from "react";
 import { type Address, formatUnits, isAddressEqual } from "viem";
-import { MISSED_OPENING_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
+import {
+	APPEAL_RECEIVING_ADDRESS,
+	APPROVE_AMOUNT,
+	APPROVED_FOR_STAKING,
+	ASSIGNMENTS,
+	COLLECT_TOKEN_REWARD,
+	CURATE,
+	DEPOSIT_STAKE,
+	EXIT_POOL,
+	FEE_RECEIVING_ADDRESS,
+	LOCKED,
+	TICKETS,
+	UNLOCKED,
+	WITHDRAW_STAKE,
+} from "../copy/labels.ts";
+import { MISSED_REVEAL_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
 import { UTILITY_TOKEN_DECIMALS } from "../copy/score.ts";
 import { formatDuration } from "../format/time.ts";
 import { roundPath } from "../routes.ts";
@@ -47,11 +62,11 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 		<div className="desk">
 			<header className="page-header">
 				<Woodcut name="magnifier" />
-				<h1>Curate</h1>
+				<h1>{CURATE}</h1>
 				<p className="dek">
-					Stake utility tokens to be considered for relevance juries. Every
-					drafted seat requires a commitment and a reveal. Jury fees are paid in
-					ETH, separately from token rewards.
+					Stake utility tokens to be considered for relevance juries. Every seat
+					you are drawn for requires a commitment and a reveal. Service fees are
+					paid in ETH, separately from token rewards.
 				</p>
 			</header>
 			{account ? (
@@ -59,11 +74,11 @@ export function CuratePage({ query }: { query: URLSearchParams }) {
 					<PoolPicker query={query}>
 						{(pool) => <Staking account={account} pool={pool} />}
 					</PoolPicker>
-					<Section title="Collection and standing addresses">
+					<Section title="Collection and receiving addresses">
 						<p>
-							Jury service fees and appeal refunds or payouts have separate
-							standing addresses across pools. Each defaults to your own wallet.
-							Changing one does not change the other.
+							Service fees and appeal refunds or payouts have separate receiving
+							addresses across pools. Each defaults to your own wallet. Changing
+							one does not change the other.
 						</p>
 						<Payment member={{ owner: account }} />
 						<Receiver owner={account} kind="fee" />
@@ -89,19 +104,20 @@ function SeatTerms({ pool }: { pool: Pool }) {
 	return (
 		<>
 			<p>
-				Each seat whose vote you seal and open on time earns{" "}
+				Each seat whose vote you commit and reveal on time earns{" "}
 				<EthAmount wei={ethFeePerSeatWei} /> if the jury reaches a score. It
-				locks <TokenAmount amount={seatSize} />. {MISSED_OPENING_COST} If your
-				score is far from the final one, you lose part or all of it to the
+				locks <TokenAmount amount={seatSize} />. {MISSED_REVEAL_COST} If your
+				vote is far from the final score, you lose part or all of it to the
 				curators who came close, or to the pool if nobody did.
 			</p>
 			<p>
 				If the jury reaches a score, the lock returns only after all appeals
-				have ended, which has no time limit. If too few votes are opened, those
-				who opened theirs get their locks back when the seats are settled.
+				have ended, which has no time limit. If too few votes are revealed,
+				those who revealed theirs get their locks back when the seats are
+				settled.
 			</p>
 			<p>
-				If someone proves that you shared your score early, you can lose up to{" "}
+				If someone proves that you shared your vote early, you can lose up to{" "}
 				{leakSlashMultiplier} times the stake of your seats, first from what is
 				unlocked and then from this round's lock, and your fee goes to whoever
 				reported it.
@@ -172,11 +188,12 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				<Notice title="You can be drawn at any time" tone="caution">
 					<p>
 						While you have enough unlocked stake here for a seat, any round that
-						opens can draw you, also the larger jury of an appeal. You then have{" "}
-						{formatDuration(pool.relevanceParams.commitWindowSeconds)} to seal a
-						vote and {formatDuration(pool.relevanceParams.revealWindowSeconds)}{" "}
-						more to open it. {NO_MESSAGES_SENT} It shows your seats only while
-						it is open and your wallet is connected, so come back often enough.
+						is scheduled can draw you, also the larger jury of an appeal. You
+						then have {formatDuration(pool.relevanceParams.commitWindowSeconds)}{" "}
+						to commit a vote and{" "}
+						{formatDuration(pool.relevanceParams.revealWindowSeconds)} more to
+						reveal it. {NO_MESSAGES_SENT} It shows your seats only while it is
+						open and your wallet is connected, so come back often enough.
 						Withdraw your stake if you cannot.
 					</p>
 				</Notice>
@@ -190,7 +207,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							detail: shown(balances?.data?.wallet),
 						},
 						{
-							term: "Approved for staking",
+							term: APPROVED_FOR_STAKING,
 							detail: shown(balances?.data?.allowance),
 						},
 						{
@@ -202,19 +219,19 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							detail: shown(curator && (stake?.depositedTokens ?? 0n)),
 						},
 						{
-							term: "Tickets",
+							term: TICKETS,
 							detail: curator ? String(stake?.seatCount ?? 0n) : "Unavailable",
 						},
 						{
-							term: "Locked",
+							term: LOCKED,
 							detail: shown(curator && (stake?.lockedTokens ?? 0n)),
 						},
 						{
-							term: "Available",
+							term: UNLOCKED,
 							detail: shown(curator && (stake?.availableTokens ?? 0n)),
 						},
 						{
-							term: "Claimable reward",
+							term: "Token reward to collect",
 							detail: shown(balances?.data?.reward),
 						},
 					]}
@@ -254,7 +271,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				)}
 				<div className="cluster">
 					<Action
-						label="Approve amount"
+						label={APPROVE_AMOUNT}
 						build={({ deployment }) => ({
 							call: prepareApprove({
 								deployment,
@@ -270,11 +287,11 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 									creates no tickets. Set zero to revoke.
 								</p>
 							),
-							result: "Allowance updated. Deposit stake separately.",
+							result: `Allowance updated. ${DEPOSIT_STAKE} separately.`,
 						})}
 					/>
 					<Action
-						label="Deposit stake"
+						label={DEPOSIT_STAKE}
 						primary
 						build={({ deployment }) => ({
 							call: prepareDeposit({ deployment, poolId, amount: amount() }),
@@ -287,11 +304,11 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								</>
 							),
 							result:
-								"Utility tokens deposited. Only rounds opened after the current Ethereum block can draw these tickets.",
+								"Utility tokens deposited. Only rounds scheduled after the current Ethereum block can draw these tickets.",
 						})}
 					/>
 					<Action
-						label="Withdraw stake"
+						label={WITHDRAW_STAKE}
 						build={({ deployment }) => ({
 							call: prepareWithdraw({ deployment, poolId, amount: amount() }),
 							review: (
@@ -306,13 +323,13 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 					/>
 					{stake?.status === "Active" && (
 						<Action
-							label="Exit pool"
+							label={EXIT_POOL}
 							disabled={exitBlocked}
 							build={({ deployment }) => ({
 								call: prepareExit({ deployment, poolId }),
 								review: (
 									<p>
-										Withdraw the full available deposit
+										Withdraw your whole stake
 										{balances?.data ? (
 											<>
 												, currently{" "}
@@ -323,12 +340,13 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 										again to participate. Collect rewards separately.
 									</p>
 								),
-								result: "Stake exited.",
+								result:
+									"You have left the pool and your stake is in your wallet.",
 							})}
 						/>
 					)}
 					<Action
-						label="Collect token reward"
+						label={COLLECT_TOKEN_REWARD}
 						disabled={!balances?.data?.reward}
 						build={({ deployment }) => ({
 							call: prepareClaimRewards({ deployment, poolId }),
@@ -346,7 +364,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				</div>
 				{exitBlocked && <p>Exit is unavailable until all seat locks clear.</p>}
 			</Section>
-			<Section title="Assignments">
+			<Section title={ASSIGNMENTS}>
 				{!curator ? (
 					<p>Assignments unavailable until the indexer responds.</p>
 				) : (
@@ -441,18 +459,18 @@ function Receiver({ owner, kind }: { owner: Address; kind: "fee" | "appeal" }) {
 					review: (
 						<p>
 							Route all uncollected and future{" "}
-							{isFee ? "jury fees" : "appeal refunds and payouts"} to{" "}
+							{isFee ? "service fees" : "appeal refunds and payouts"} to{" "}
 							<Hash full value={receiver} />. Anyone can trigger payment to this
 							address. You can change it later but cannot recover funds already
 							sent.
 						</p>
 					),
-					result: "Standing address updated.",
+					result: "Receiving address updated.",
 				};
 			}}
 		>
 			<Input
-				label={isFee ? "Fee receiving address" : "Appeal receiving address"}
+				label={isFee ? FEE_RECEIVING_ADDRESS : APPEAL_RECEIVING_ADDRESS}
 				identifier
 				name={formNames.receiver}
 				key={String(state?.data)}

@@ -116,7 +116,7 @@ test("a bystander finds a rejected batch member without a wallet and retries onl
 			ignoreCase: true,
 		});
 		await expect(members.nth(0)).toContainText(
-			`Current receiver: ${blocked.address}`,
+			`Receiving address: ${blocked.address}`,
 			{ ignoreCase: true },
 		);
 		await expect(members.nth(1)).toContainText("Paid");
@@ -150,7 +150,7 @@ test("a bystander finds a rejected batch member without a wallet and retries onl
 		]);
 		await button("Done").click();
 		await expect(members.nth(0)).toContainText("Rejected");
-		await expect(members.nth(0)).toContainText("Claimable now: 0 ETH");
+		await expect(members.nth(0)).toContainText("Collectable now: 0 ETH");
 		await expect(button("Retry payment")).toHaveCount(0);
 		await field.fill(nonCollection);
 		await expect(members).toHaveCount(0);

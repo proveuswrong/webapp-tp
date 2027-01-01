@@ -5,6 +5,12 @@ import type {
 } from "@truth-post/content";
 import { BPS, type Pool, WAD } from "@truth-post/sdk";
 import type { ReactNode } from "react";
+import {
+	ACCEPTED_SOURCES,
+	FALSIFIABILITY_CRITERIA,
+	SUPPORTING_SOURCES,
+} from "../copy/labels.ts";
+import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration } from "../format/time.ts";
 import type { RouteProps } from "../router/Router.tsx";
 import { PARAM, parseId } from "../routes.ts";
@@ -56,7 +62,7 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					),
 				},
 				{
-					term: "Kinds of source a claim may name (the evidence policy says which count as a record)",
+					term: "Source classes a claim may name (the evidence policy says which are accepted)",
 					detail: <List items={doc.allowedSourceClasses} />,
 				},
 				{
@@ -70,7 +76,7 @@ function ClaimTemplateDoc({ doc }: { doc: ClaimTemplate }) {
 					detail: yes(doc.challengeabilityRequirements.requireTimeframe),
 				},
 				{
-					term: "Falsifiability criteria required",
+					term: `${FALSIFIABILITY_CRITERIA} required`,
 					detail: yes(
 						doc.challengeabilityRequirements.requireFalsifiabilityCriteria,
 					),
@@ -94,13 +100,13 @@ function EvidencePolicyDoc({ doc }: { doc: EvidencePolicy }) {
 		<DefinitionList
 			items={[
 				{
-					term: "Accepted sources",
+					term: ACCEPTED_SOURCES,
 					detail: <List items={doc.admissibleSourceClasses} />,
 				},
 				...(doc.supportingSourceClasses
 					? [
 							{
-								term: "Supporting only",
+								term: SUPPORTING_SOURCES,
 								detail: <List items={doc.supportingSourceClasses} />,
 							},
 						]
@@ -109,9 +115,7 @@ function EvidencePolicyDoc({ doc }: { doc: EvidencePolicy }) {
 					term: "Known sources",
 					detail: (
 						<>
-							<p>
-								These are examples. The kinds of source listed above decide.
-							</p>
+							<p>These are examples. The source classes listed above decide.</p>
 							<List
 								items={doc.canonicalSources.map(
 									(source) =>
@@ -187,7 +191,7 @@ function PolicyDocument<K extends PolicyKind>({
 					<Notice tone="caution" title={`${title} is unavailable`}>
 						<p>
 							No gateway returned a document matching the pinned identifier. The
-							identifier above is the on-chain commitment.
+							identifier above is the one recorded on chain.
 						</p>
 					</Notice>
 				) : null}
@@ -198,7 +202,7 @@ function PolicyDocument<K extends PolicyKind>({
 					>
 						<p>
 							It is not shown as this pool's policy. The identifiers above are
-							the on-chain commitment.
+							the ones recorded on chain.
 						</p>
 						<ul>
 							{doc.problems.map((problem) => (
@@ -239,28 +243,31 @@ function Parameters({ pool }: { pool: Pool }) {
 						compact
 						items={[
 							{
-								term: "Minimum author bond",
+								term: PARAMETER_LABEL.minAuthorBondWei,
 								detail: <EthAmount wei={pool.minAuthorBondWei} />,
 							},
 							{
-								term: "Minimum challenge stake",
+								term: PARAMETER_LABEL.minChallengeStakeWei,
 								detail: <EthAmount wei={c.minChallengeStakeWei} />,
 							},
 							{
-								term: "Challenge tax (fraction of bond)",
+								term: PARAMETER_LABEL.challengeTaxBps,
 								detail: bps(c.challengeTaxBps),
 							},
 							{
-								term: "Author's share of counter-stake",
+								term: PARAMETER_LABEL.counterStakeAuthorSplitBps,
 								detail: bps(c.counterStakeAuthorSplitBps),
 							},
-							{ term: "Court timeout", detail: seconds(c.ddrTimeoutSeconds) },
 							{
-								term: "Withdrawal cooldown",
+								term: PARAMETER_LABEL.ddrTimeoutSeconds,
+								detail: seconds(c.ddrTimeoutSeconds),
+							},
+							{
+								term: PARAMETER_LABEL.withdrawalCooldownSeconds,
 								detail: seconds(pool.withdrawalCooldownSeconds),
 							},
 							{
-								term: "Protocol grace period",
+								term: PARAMETER_LABEL.protocolGracePeriodSeconds,
 								detail: seconds(pool.protocolGracePeriodSeconds),
 							},
 						]}
@@ -272,49 +279,67 @@ function Parameters({ pool }: { pool: Pool }) {
 						compact
 						items={[
 							{
-								term: "Stake per seat",
+								term: PARAMETER_LABEL.seatSize,
 								detail: <TokenAmount amount={r.seatSize} />,
 							},
 							{
-								term: "Target round size",
+								term: PARAMETER_LABEL.roundTargetSize,
 								detail: `${r.roundTargetSize} seats`,
 							},
-							{ term: "Round cadence", detail: seconds(r.cadenceSeconds) },
-							{ term: "Commit window", detail: seconds(r.commitWindowSeconds) },
-							{ term: "Reveal window", detail: seconds(r.revealWindowSeconds) },
-							{ term: "Proof window", detail: seconds(r.proofWindowSeconds) },
-							{ term: "Coherence constant", detail: wad(r.coherenceKWad) },
-							{ term: "Dispersion floor", detail: wad(r.epsilonSigmaWad) },
 							{
-								term: "Fee per seat",
+								term: PARAMETER_LABEL.cadenceSeconds,
+								detail: seconds(r.cadenceSeconds),
+							},
+							{
+								term: PARAMETER_LABEL.commitWindowSeconds,
+								detail: seconds(r.commitWindowSeconds),
+							},
+							{
+								term: PARAMETER_LABEL.revealWindowSeconds,
+								detail: seconds(r.revealWindowSeconds),
+							},
+							{
+								term: PARAMETER_LABEL.proofWindowSeconds,
+								detail: seconds(r.proofWindowSeconds),
+							},
+							{
+								term: PARAMETER_LABEL.coherenceKWad,
+								detail: wad(r.coherenceKWad),
+							},
+							{
+								term: PARAMETER_LABEL.epsilonSigmaWad,
+								detail: wad(r.epsilonSigmaWad),
+							},
+							{
+								term: PARAMETER_LABEL.ethFeePerSeatWei,
 								detail: <EthAmount wei={r.ethFeePerSeatWei} />,
 							},
 							{
-								term: "Round reward floor",
+								term: "Service fees of a full round",
 								detail: <EthAmount wei={pool.roundRewardFloorWei} />,
 							},
 							{
-								term: "Most a draw's random value may cost",
+								term: PARAMETER_LABEL.maxRandomnessFeeWei,
 								detail: <EthAmount wei={r.maxRandomnessFeeWei} />,
 							},
 							{
-								term: "Appeal admission window",
+								term: PARAMETER_LABEL.appealAdmissionSeconds,
 								detail: seconds(r.appealAdmissionSeconds),
 							},
 							{
-								term: "Appeal funding window",
+								term: PARAMETER_LABEL.appealFundingSeconds,
 								detail: seconds(r.appealFundingSeconds),
 							},
 							{
-								term: "Appeal contribution multiplier",
+								term: PARAMETER_LABEL.appealContributionMultiplierWad,
 								detail: wad(r.appealContributionMultiplierWad),
 							},
 							{
-								term: "Minimum first contribution to an appeal proposal",
+								term: PARAMETER_LABEL.minFirstContributionWei,
 								detail: (
 									<>
 										<EthAmount wei={r.minFirstContributionWei} />, or less where
-										a proposal needs little in total
+										a proposed score needs little in total
 									</>
 								),
 							},
@@ -327,15 +352,15 @@ function Parameters({ pool }: { pool: Pool }) {
 						compact
 						items={[
 							{
-								term: "Decay per epoch",
+								term: PARAMETER_LABEL.authorReputationDecayBpsPerEpoch,
 								detail: bps(p.authorReputationDecayBpsPerEpoch),
 							},
 							{
-								term: "Epoch length",
+								term: PARAMETER_LABEL.authorReputationDecayEpochSeconds,
 								detail: seconds(p.authorReputationDecayEpochSeconds),
 							},
 							{
-								term: "Slash when debunked",
+								term: PARAMETER_LABEL.authorBustSlashBps,
 								detail: bps(p.authorBustSlashBps),
 							},
 						]}

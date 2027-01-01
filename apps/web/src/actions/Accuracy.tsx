@@ -8,6 +8,15 @@ import {
 	prepareWithdrawCredit,
 } from "@truth-post/sdk";
 import { formatEther, isAddressEqual } from "viem";
+import {
+	ACCURACY_CREDIT,
+	ADJUST_BOND,
+	APPLY_BOND_ADJUSTMENT,
+	COMPLETE_WITHDRAWAL,
+	REQUEST_WITHDRAWAL,
+	START_AMENDMENT,
+	WITHDRAW_ACCURACY_CREDIT,
+} from "../copy/labels.ts";
 import { WITHDRAWAL_PAUSE_RULE } from "../copy/status.ts";
 import type { SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Notice, Section, Time } from "../ui/index.ts";
@@ -33,13 +42,13 @@ export function AccuracyCredit() {
 	if (!state?.data) return null;
 	const amount = state.data;
 	return (
-		<Section title="Accuracy credit" level={3}>
+		<Section title={ACCURACY_CREDIT} level={3}>
 			<p>
 				<EthAmount wei={amount} /> available across claims. This balance is
-				separate from relevance fees.
+				separate from service fees.
 			</p>
 			<Action
-				label="Withdraw accuracy credit"
+				label={WITHDRAW_ACCURACY_CREDIT}
 				build={async ({ deployment, data, reads }) => {
 					const receiver = address(value(data, formNames.receiver));
 					const total = await reads.creditOf(account);
@@ -58,7 +67,7 @@ export function AccuracyCredit() {
 				}}
 			>
 				<Input
-					label="Accuracy credit receiver"
+					label="Address to send the accuracy credit to"
 					identifier
 					key={account}
 					name={formNames.receiver}
@@ -70,7 +79,7 @@ export function AccuracyCredit() {
 }
 
 const adjustmentTerms =
-	"A challenge, amendment or withdrawal during grace cancels the change and credits any increase back to the author. After grace these actions apply it first.";
+	"A challenge, amendment or withdrawal during the grace period cancels the change and credits any increase back to the author. After the grace period these actions apply it first.";
 const withdrawalTerms = `${WITHDRAWAL_PAUSE_RULE} After cooldown, anyone can complete withdrawal.`;
 
 function PendingAdjustment({ claim }: { claim: Claim }) {
@@ -117,7 +126,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 					</p>
 					<Action
 						claim={claim}
-						label="Adjust bond"
+						label={ADJUST_BOND}
 						build={({ deployment, data }) => {
 							const newBondWei = requireMinimumBond(
 								ether(value(data, formNames.newBond)),
@@ -169,7 +178,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 			{options.includes("apply") && (
 				<Action
 					claim={claim}
-					label="Apply bond adjustment"
+					label={APPLY_BOND_ADJUSTMENT}
 					build={({ deployment }) => ({
 						call: prepareApplyBondAdjustment({ deployment, ...args }),
 						review: (
@@ -188,14 +197,15 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 			{options.includes("amend") && (
 				<Action
 					claim={claim}
-					label="Start amendment"
+					label={START_AMENDMENT}
 					build={({ deployment }) => ({
 						call: prepareInitiateAmendment({ deployment, ...args }),
 						review: (
 							<>
 								<p>
-									Claim #{String(claimId)} enters PendingEdit. Confidence pauses
-									and the claim leaves the main feed. There is no cancel button.
+									Claim #{String(claimId)} opens for amendment. Confidence
+									pauses and the claim leaves the main feed. An amendment cannot
+									be cancelled.
 								</p>
 								<RevisionRisk />
 								<BondRisk amount={authorBondWei} />
@@ -203,14 +213,14 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 							</>
 						),
 						result:
-							"Editing is open. Finalize a complete replacement to resume confidence.",
+							"The amendment is open. Finalize a complete replacement to resume confidence.",
 					})}
 				/>
 			)}
 			{options.includes("withdraw") && (
 				<Action
 					claim={claim}
-					label="Request withdrawal"
+					label={REQUEST_WITHDRAWAL}
 					build={({ deployment }) => ({
 						call: prepareInitiateWithdrawal({ deployment, ...args }),
 						review: (
@@ -238,7 +248,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 			{options.includes("complete") && (
 				<Action
 					claim={claim}
-					label="Complete withdrawal"
+					label={COMPLETE_WITHDRAWAL}
 					build={({ deployment }) => ({
 						call: prepareCompleteWithdrawal({ deployment, ...args }),
 						review: (
@@ -257,7 +267,7 @@ export function ClaimActions({ detail }: SlotProps["claim.actions"]) {
 				options.includes("challenge") &&
 				claim.operationalState !== "Challenged" && (
 					<details>
-						<summary>Add author evidence</summary>
+						<summary>Evidence from the author</summary>
 						<EvidenceAction detail={detail} />
 					</details>
 				)}

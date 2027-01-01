@@ -5,6 +5,7 @@ import {
 	sourceClassLabel,
 } from "@truth-post/content";
 import type { EvidenceItem } from "@truth-post/sdk";
+import { SOURCE_CLASS } from "../../copy/labels.ts";
 import { readEvidenceDocument } from "../../format/evidence.ts";
 import { isReadable } from "../../format/mediaType.ts";
 import { useContent } from "../../shell/useContent.ts";
@@ -52,7 +53,7 @@ export function EvidenceDescription({
 				compact
 				items={[
 					{
-						term: "Source class",
+						term: SOURCE_CLASS,
 						detail: sourceClass ? sourceClassLabel(sourceClass) : NOT_STATED,
 					},
 					{ term: "Source", detail: <EvidenceSource uriOrCid={uriOrCid} /> },

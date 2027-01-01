@@ -32,6 +32,6 @@ export function verifyOpening(scope: Scope, expected: Hex, vote: Opening) {
 		ballotRef(scope, vote).commitment.toLowerCase() !== expected.toLowerCase()
 	)
 		throw new Error(
-			"The score and salt do not match this on-chain commitment.",
+			"The vote and its secret do not match this on-chain commitment.",
 		);
 }

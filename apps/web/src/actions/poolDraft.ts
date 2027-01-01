@@ -18,6 +18,8 @@ import {
 	type ReputationParams,
 } from "@truth-post/sdk";
 import { zeroHash } from "viem";
+import { COURT_DATA, COURT_IDENTIFIER } from "../copy/labels.ts";
+import { PARAMETER_LABEL, type PoolParameter } from "../copy/parameters.ts";
 import { integer } from "./amounts.ts";
 import {
 	address,
@@ -61,53 +63,68 @@ export const policyDrafts = {
 };
 
 type Settings = Omit<typeof defaults, "illustrativeOnly">;
-type FieldNames<T> = Record<keyof T, string>;
-export const publication = {
-	minAuthorBondWei: "Minimum author bond (wei)",
-	withdrawalCooldownSeconds: "Withdrawal cooldown (seconds)",
-	protocolGracePeriodSeconds: "Bond adjustment grace (seconds)",
-} satisfies FieldNames<
-	Pick<
-		Settings,
-		| "minAuthorBondWei"
-		| "withdrawalCooldownSeconds"
-		| "protocolGracePeriodSeconds"
+const UNIT = {
+	wei: "wei",
+	seconds: "seconds",
+	basisPoints: "basis points",
+	scaled: "scaled",
+	tokenUnits: "smallest token units",
+	wholeUnits: "whole units",
+	none: null,
+} as const;
+
+function labelled<K extends PoolParameter>(
+	units: Record<K, (typeof UNIT)[keyof typeof UNIT]>,
+) {
+	return Object.fromEntries(
+		keys(units).map((key) => {
+			const unit = units[key];
+			const name = PARAMETER_LABEL[key];
+			return [key, unit === null ? name : `${name} (${unit})`];
+		}),
+	) as Record<K, string>;
+}
+
+export const publication = labelled({
+	minAuthorBondWei: UNIT.wei,
+	withdrawalCooldownSeconds: UNIT.seconds,
+	protocolGracePeriodSeconds: UNIT.seconds,
+});
+export const challenge = labelled<
+	Exclude<
+		keyof ChallengeParams,
+		"arbitrator" | "arbitratorExtraData" | "ddrProviderId"
 	>
->;
-export const challenge = {
-	minChallengeStakeWei: "Minimum counter-stake (wei)",
-	challengeTaxBps: "Challenge tax (basis points)",
-	counterStakeAuthorSplitBps:
-		"Author share of a counter-stake lost on the merits (basis points)",
-	ddrTimeoutSeconds: "Dispute timeout (seconds)",
-} satisfies FieldNames<
-	Omit<ChallengeParams, "arbitrator" | "arbitratorExtraData" | "ddrProviderId">
->;
-export const relevance = {
-	seatSize: "Seat size (smallest token units)",
-	roundTargetSize: "Target seats per round",
-	cadenceSeconds: "Cadence (seconds)",
-	commitWindowSeconds: "Commit window (seconds)",
-	revealWindowSeconds: "Reveal window (seconds)",
-	proofWindowSeconds: "Proof window (seconds)",
-	randomnessDeadlineSeconds: "Randomness deadline (seconds)",
-	coherenceKWad: "Coherence K (scaled)",
-	epsilonSigmaWad: "Dispersion floor (scaled)",
-	leakSlashMultiplier: "Leak slash multiplier",
-	ethFeePerSeatWei: "Service fee per seat (wei)",
-	appealAdmissionSeconds: "Appeal admission (seconds)",
-	appealFundingSeconds: "Appeal funding (seconds)",
-	appealContributionMultiplierWad: "Appeal contribution multiplier (scaled)",
-	minFirstContributionWei: "Minimum first contribution to an appeal (wei)",
-	maxRandomnessFeeWei: "Most a random value for a draw may cost (wei)",
-} satisfies FieldNames<RelevanceParams>;
-export const reputation = {
-	authorReputationDecayBpsPerEpoch: "Reputation decay per epoch (basis points)",
-	authorReputationDecayEpochSeconds: "Reputation epoch (seconds)",
-	authorBustSlashBps: "Reputation lost on debunking (basis points)",
-	authorChallengeFailedRepReward:
-		"Author reputation per successful court defense (whole units)",
-} satisfies FieldNames<ReputationParams>;
+>({
+	minChallengeStakeWei: UNIT.wei,
+	challengeTaxBps: UNIT.basisPoints,
+	counterStakeAuthorSplitBps: UNIT.basisPoints,
+	ddrTimeoutSeconds: UNIT.seconds,
+});
+export const relevance = labelled<keyof RelevanceParams>({
+	seatSize: UNIT.tokenUnits,
+	roundTargetSize: UNIT.none,
+	cadenceSeconds: UNIT.seconds,
+	commitWindowSeconds: UNIT.seconds,
+	revealWindowSeconds: UNIT.seconds,
+	proofWindowSeconds: UNIT.seconds,
+	randomnessDeadlineSeconds: UNIT.seconds,
+	coherenceKWad: UNIT.scaled,
+	epsilonSigmaWad: UNIT.scaled,
+	leakSlashMultiplier: UNIT.none,
+	ethFeePerSeatWei: UNIT.wei,
+	appealAdmissionSeconds: UNIT.seconds,
+	appealFundingSeconds: UNIT.seconds,
+	appealContributionMultiplierWad: UNIT.scaled,
+	minFirstContributionWei: UNIT.wei,
+	maxRandomnessFeeWei: UNIT.wei,
+});
+export const reputation = labelled<keyof ReputationParams>({
+	authorReputationDecayBpsPerEpoch: UNIT.basisPoints,
+	authorReputationDecayEpochSeconds: UNIT.seconds,
+	authorBustSlashBps: UNIT.basisPoints,
+	authorChallengeFailedRepReward: UNIT.wholeUnits,
+});
 
 export function keys<T extends object>(object: T) {
 	return Object.keys(object) as (keyof T & string)[];
@@ -150,9 +167,11 @@ export async function stagePool(data: FormData) {
 	const ddrProviderId = value(data, poolFields.ddrProviderId);
 	const arbitratorExtraData = value(data, poolFields.arbitratorExtraData);
 	if (!isHashInput(ddrProviderId) || ddrProviderId === zeroHash)
-		throw new Error(`Enter a nonzero ${hashBytes}-byte provider identifier.`);
+		throw new Error(
+			`${COURT_IDENTIFIER}: enter ${hashBytes} bytes that are not all zero.`,
+		);
 	if (!wholeHex(arbitratorExtraData))
-		throw new Error("Enter whole hexadecimal bytes for arbitrator data.");
+		throw new Error(`${COURT_DATA}: enter whole hexadecimal bytes.`);
 	const bundle = await buildPoolPackageBundle({
 		slug: value(data, poolFields.slug),
 		name: value(data, poolFields.name),

@@ -37,6 +37,21 @@ export const CHALLENGE_REASON_EXPLANATION: Readonly<
 		"the claim fails the semantic requirements of the pool's claim template",
 };
 
+/** The one reader-facing name of each standing a claim can have. */
+export const CLAIM_STATUS_LABEL = {
+	unchallenged: "Unchallenged",
+	underDispute: "Under dispute",
+	challengeFailed: "Challenge failed",
+	challengeFailedByTimeout: "Challenge failed by timeout",
+	challengeFailedWithoutVerdict: "Challenge failed without a verdict",
+	debunked: "Debunked on the merits",
+	amendmentPending: "Amendment pending",
+	withdrawalPending: "Withdrawal pending",
+	withdrawn: "Withdrawn",
+	closed: "Closed",
+	draft: "Draft",
+} as const;
+
 const NO_MERITS_FINDING = "This is not a finding on the merits.";
 
 export const noVerdictTerms = `If the court refuses to decide, ties or misses its deadline, the challenge fails, the author keeps the bond and earns no reputation. ${NO_MERITS_FINDING}`;
@@ -50,7 +65,7 @@ function debunkedStatus(claim: Claim): StatusPhrase {
 		? `, finding that ${CHALLENGE_REASON_EXPLANATION[reason]}`
 		: "";
 	return {
-		label: "Debunked on the merits",
+		label: CLAIM_STATUS_LABEL.debunked,
 		tone: "negative",
 		explanation: `The external court upheld a challenge${ground}. The whole claim is debunked, even if other propositions in it are accurate.`,
 	};
@@ -62,7 +77,7 @@ function liveStatus(claim: Claim): StatusPhrase {
 		claim.adjudicationSource === "Timeout"
 	) {
 		return {
-			label: "Challenge failed by timeout",
+			label: CLAIM_STATUS_LABEL.challengeFailedByTimeout,
 			tone: "info",
 			explanation: `The external court did not rule before the timeout, so the challenge was resolved procedurally as failed. ${NO_MERITS_FINDING}`,
 		};
@@ -72,21 +87,21 @@ function liveStatus(claim: Claim): StatusPhrase {
 		claim.adjudicationSource === "Refusal"
 	) {
 		return {
-			label: "Challenge failed without a verdict",
+			label: CLAIM_STATUS_LABEL.challengeFailedWithoutVerdict,
 			tone: "info",
 			explanation: `${COURT_REFUSAL}, so the challenge failed. ${NO_MERITS_FINDING}`,
 		};
 	}
 	if (claim.adjudicationOutcome === "ChallengeFailed") {
 		return {
-			label: "Challenge failed",
+			label: CLAIM_STATUS_LABEL.challengeFailed,
 			tone: "info",
 			explanation:
 				"The external court rejected a challenge to this revision. That ruling concerns the challenged proposition only to the extent its evidence and adjudication were reliable; it does not validate every proposition in the claim.",
 		};
 	}
 	return {
-		label: "Unchallenged",
+		label: CLAIM_STATUS_LABEL.unchallenged,
 		tone: "neutral",
 		explanation: `No challenge to this revision has been resolved. ${ABSENCE_IS_NOT_ACCURACY}`,
 	};
@@ -102,21 +117,21 @@ export function claimStatus(claim: Claim): StatusPhrase {
 			return claim.adjudicationOutcome === "Debunked"
 				? debunkedStatus(claim)
 				: {
-						label: "Closed",
+						label: CLAIM_STATUS_LABEL.closed,
 						tone: "neutral",
 						explanation:
 							"This claim is closed and kept as a historical record.",
 					};
 		case "Withdrawn":
 			return {
-				label: "Withdrawn",
+				label: CLAIM_STATUS_LABEL.withdrawn,
 				tone: "neutral",
 				explanation:
 					"The author withdrew the bond after a cooldown that stayed open to challenges. The claim is a historical record; its confidence is frozen at its last value.",
 			};
 		case "Challenged":
 			return {
-				label: "Under dispute",
+				label: CLAIM_STATUS_LABEL.underDispute,
 				tone: "caution",
 				explanation: `${
 					claim.activeChallengeId === null
@@ -126,20 +141,20 @@ export function claimStatus(claim: Claim): StatusPhrase {
 			};
 		case "PendingEdit":
 			return {
-				label: "Pending edit",
+				label: CLAIM_STATUS_LABEL.amendmentPending,
 				tone: "info",
 				explanation:
-					"The author is preparing a new revision. Confidence is paused, the claim is out of the main feed, and it can still be challenged on its last published revision.",
+					"The author is amending the claim. Confidence is paused, the claim is out of the main feed, and its last published revision can still be challenged.",
 			};
 		case "WithdrawPending":
 			return {
-				label: "Withdrawal pending",
+				label: CLAIM_STATUS_LABEL.withdrawalPending,
 				tone: "info",
 				explanation: `The author has started the withdrawal cooldown. Confidence is paused. ${WITHDRAWAL_PAUSE_RULE}`,
 			};
 		case "Draft":
 			return {
-				label: "Draft",
+				label: CLAIM_STATUS_LABEL.draft,
 				tone: "neutral",
 				explanation: "Not yet posted on chain.",
 			};

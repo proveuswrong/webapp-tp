@@ -35,7 +35,7 @@ export function OpenAppeal({
 						detail: <Time seconds={level.admissionClosesAt} />,
 					},
 					{
-						term: "Proposals can be funded until",
+						term: "Proposed scores can be funded until",
 						detail: <Time seconds={level.fundingClosesAt} />,
 					},
 					{

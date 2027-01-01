@@ -1,4 +1,5 @@
 import { FEED_VIEWS, type Pool } from "@truth-post/sdk";
+import { DEPRECATED, POST_A_CLAIM } from "../copy/labels.ts";
 import { Link, useRouter } from "../router/Router.tsx";
 import {
 	authorPath,
@@ -49,7 +50,7 @@ export function PoolHeader({ pool, title }: { pool: Pool; title?: string }) {
 				<span>Pool {pool.poolId.toString()}</span>
 				<span>{pool.slug}</span>
 				{pool.status === "Deprecated" ? (
-					<StatusBadge tone="caution" label="Deprecated" />
+					<StatusBadge tone="caution" label={DEPRECATED} />
 				) : null}
 			</p>
 			<h1>{title ?? pool.name}</h1>
@@ -80,7 +81,7 @@ export function PoolHeader({ pool, title }: { pool: Pool; title?: string }) {
 						);
 					})}
 					<Link className="button" to={authorPath(pool.poolId)}>
-						Post a claim in this pool
+						{POST_A_CLAIM} in this pool
 					</Link>
 				</div>
 			</div>

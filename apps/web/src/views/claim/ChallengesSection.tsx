@@ -7,10 +7,20 @@ import {
 	optionalTime,
 } from "@truth-post/sdk";
 import { useId } from "react";
+import {
+	ARBITRATION_FEE,
+	CANCELLATION_WINDOW,
+	CHALLENGE_TAX,
+	COUNTER_STAKE,
+	COURT_ADDRESS,
+	COURT_DISPUTE,
+	EVIDENCE,
+} from "../../copy/labels.ts";
 import { CHALLENGE_STATUS_LABEL, DISPUTE_PHASES } from "../../copy/round.ts";
 import { ABSENCE_IS_NOT_ACCURACY } from "../../copy/score.ts";
 import {
 	CHALLENGE_REASON_LABEL,
+	CLAIM_STATUS_LABEL,
 	COURT_REFUSAL,
 	evidenceAnchor,
 	evidenceLabel,
@@ -33,7 +43,7 @@ const filedAt = (challenge: Challenge) =>
 
 const OUTCOME_TEXT = {
 	Unchallenged: "Not yet resolved",
-	ChallengeFailed: "Challenge failed",
+	ChallengeFailed: CLAIM_STATUS_LABEL.challengeFailed,
 	Debunked: "Claim debunked",
 } as const;
 
@@ -77,10 +87,12 @@ function DisputeTracker({ dispute }: { dispute: Dispute }) {
 	const { developmentAdapters } = useShell().config;
 	return (
 		<div className="card">
-			<h4>Court dispute {dispute.externalDisputeId.toString()}</h4>
+			<h4>
+				{COURT_DISPUTE} {dispute.externalDisputeId.toString()}
+			</h4>
 			{developmentAdapters.arbitrator ? (
 				<p className="meta">
-					Simulated by the development mock arbitrator; not decentralized
+					Simulated by the development mock court; not decentralized
 					adjudication.
 				</p>
 			) : null}
@@ -101,10 +113,8 @@ function DisputeTracker({ dispute }: { dispute: Dispute }) {
 								: "No final ruling yet",
 					},
 					{
-						term: "Arbitrator",
-						detail: (
-							<Hash value={dispute.arbitrator} label="Arbitrator address" />
-						),
+						term: COURT_ADDRESS,
+						detail: <Hash value={dispute.arbitrator} label={COURT_ADDRESS} />,
 					},
 				]}
 			/>
@@ -167,15 +177,15 @@ function ChallengeCard({
 						detail: `Revision ${challenge.challengedRevision}`,
 					},
 					{
-						term: "Counter-stake",
+						term: COUNTER_STAKE,
 						detail: <EthAmount wei={challenge.counterStakeWei} />,
 					},
 					{
-						term: "Challenge tax",
+						term: CHALLENGE_TAX,
 						detail: <EthAmount wei={challenge.challengeTaxWei} />,
 					},
 					{
-						term: "Arbitration fee",
+						term: ARBITRATION_FEE,
 						detail: <EthAmount wei={challenge.arbitrationFeeWei} />,
 					},
 					{
@@ -183,7 +193,7 @@ function ChallengeCard({
 						detail: <EthAmount wei={challenge.bondAtChallengeOpenWei} />,
 					},
 					{
-						term: "Evidence",
+						term: EVIDENCE,
 						detail: (
 							<ul className="plain-list">
 								{evidenceForChallenge(detail.evidence, challenge).map(
@@ -206,7 +216,7 @@ function ChallengeCard({
 						? []
 						: [
 								{
-									term: "Cancellation window",
+									term: CANCELLATION_WINDOW,
 									detail: (
 										<>
 											The challenger may cancel and recover the escrow until{" "}

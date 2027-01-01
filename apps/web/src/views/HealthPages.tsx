@@ -8,6 +8,8 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { COURT, SERVICE_BUDGET, TICKETS } from "../copy/labels.ts";
+import { PARAMETER_LABEL } from "../copy/parameters.ts";
 import { formatDuration, formatIsoTimestamp } from "../format/time.ts";
 import type { RouteProps } from "../router/Router.tsx";
 import { PARAM, parseId } from "../routes.ts";
@@ -268,7 +270,7 @@ export function PoolHealthPage({ params }: RouteProps) {
 		<>
 			<PoolHeader pool={pool} title={`${pool.name}: health`} />
 			<Slot name="pool.curator" props={{ pool }} />
-			<Section title="Service budget and curators">
+			<Section title={`${SERVICE_BUDGET} and curators`}>
 				{health.state === "loading" ? <Loading what="pool health" /> : null}
 				{health.state === "error" ? (
 					<ReadFailure error={health.error} what="Pool health" />
@@ -293,11 +295,11 @@ export function PoolHealthPage({ params }: RouteProps) {
 						<DefinitionList
 							items={[
 								{
-									term: "Service budget",
+									term: SERVICE_BUDGET,
 									detail: <EthAmount wei={health.data.budget.balanceWei} />,
 								},
 								{
-									term: "Reserved for open rounds",
+									term: "Reserved for rounds in progress",
 									detail: <EthAmount wei={health.data.budget.reservedWei} />,
 								},
 								{
@@ -311,11 +313,11 @@ export function PoolHealthPage({ params }: RouteProps) {
 									detail: health.data.activeCuratorCount,
 								},
 								{
-									term: "Eligible seats",
+									term: TICKETS,
 									detail: health.data.eligibleSeatCount.toString(),
 								},
 								{
-									term: "Round cadence",
+									term: PARAMETER_LABEL.cadenceSeconds,
 									detail: formatDuration(health.data.roundCadenceSeconds),
 								},
 								{
@@ -373,16 +375,16 @@ export function StatusPage() {
 							detail: formatInteger(BigInt(config.deploymentBlock)),
 						},
 						{
-							term: "Arbitrator",
+							term: COURT,
 							detail: adapters.arbitrator
 								? "Development mock: rulings are simulated"
 								: "External court",
 						},
 						{
-							term: "Randomness",
+							term: "Random numbers",
 							detail: adapters.randomness
-								? "Development block-hash randomness: a block producer can bias curator drafts"
-								: "External randomness",
+								? "Development block hashes: a block producer can bias which curators are drawn"
+								: "External source",
 						},
 						{
 							term: "Utility token",

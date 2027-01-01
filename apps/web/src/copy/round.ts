@@ -5,18 +5,19 @@ import type {
 	RelevanceRoundStatus,
 	ScoreOrigin,
 } from "@truth-post/sdk";
+import { PARAMETER_LABEL } from "./parameters.ts";
 import type { StatusPhrase } from "./status.ts";
 
 const FORFEITURE_RULE =
-	"exactly one score position was fully funded on appeal, so its proposed score was adopted procedurally, without a jury ruling on the merits";
-const RULING_STANDS = "the ruling under appeal stands";
+	"exactly one proposed score was fully funded on appeal, so it was adopted procedurally, without another jury scoring the claim";
+const SCORE_STANDS = "the score under appeal stands";
 const UNFUNDED_IS_NOT_EVIDENCE =
-	"An unfunded appeal is not evidence that the ruling is correct.";
+	"An unfunded appeal is not evidence that the score is correct.";
 const CONTEST_RULE =
-	"Two or more score positions were fully funded, so a larger appeal jury rules on the score";
+	"Two or more proposed scores were fully funded, so a larger jury scores the claim again";
 
 export const SCORE_ORIGIN_LABEL: Readonly<Record<ScoreOrigin, string>> = {
-	Jury: "Adopted from a curator jury's ruling",
+	Jury: "Issued by a jury of curators",
 	Forfeiture: `Adopted by procedural forfeiture: ${FORFEITURE_RULE}`,
 };
 
@@ -27,7 +28,7 @@ export const ROUND_STEP_LABEL = {
 	Scheduled: "Scheduled",
 	CommitOpen: "Commit",
 	RevealOpen: "Reveal",
-	Scoring: "Proof window",
+	Scoring: PARAMETER_LABEL.proofWindowSeconds,
 	Finalized: "Score issued",
 } as const satisfies Record<RoundStep, string>;
 
@@ -40,23 +41,24 @@ export const ROUND_STATUS: Readonly<
 		label: ROUND_STEP_LABEL.Scheduled,
 		tone: "neutral",
 		explanation:
-			"The round is open and its jury has not been drafted yet; the commit window has not opened.",
+			"The round is scheduled and its jury has not been drawn yet; the commit window has not opened.",
 	},
 	CommitOpen: {
-		label: "Commit window open",
+		label: `${PARAMETER_LABEL.commitWindowSeconds} open`,
 		tone: "info",
-		explanation: "Drafted curators submit sealed scores.",
+		explanation:
+			"The curators drawn for the jury commit their votes, which stay sealed.",
 	},
 	RevealOpen: {
-		label: "Reveal window open",
+		label: `${PARAMETER_LABEL.revealWindowSeconds} open`,
 		tone: "info",
-		explanation: "Curators reveal the scores they committed.",
+		explanation: "Curators reveal the votes they committed.",
 	},
 	Scoring: {
 		label: ROUND_STEP_LABEL.Scoring,
 		tone: "info",
 		explanation:
-			"Reveals are closed. Leak proofs are accepted only before the proof cutoff, which does not move if the score is issued later.",
+			"Reveals are closed. Registered leak reports can be proved until the proof window ends, which does not move if the score is issued later. After that, anyone can issue the score.",
 	},
 	Finalized: {
 		label: ROUND_STEP_LABEL.Finalized,
@@ -76,24 +78,23 @@ export const APPEAL_LEVEL_STATUS: Readonly<
 	Admitting: {
 		label: "Admission window open",
 		tone: "info",
-		explanation:
-			"Backers may propose alternative score positions until admission closes.",
+		explanation: "Backers may propose other scores until admission closes.",
 	},
 	Funding: {
 		label: "Funding window open",
 		tone: "info",
 		explanation:
-			"Backers may fund the proposed score positions until the funding window closes.",
+			"Backers may fund the proposed scores until the funding window closes.",
 	},
 	FinalNoProposal: {
 		label: "Final at admission closure",
 		tone: "neutral",
-		explanation: `No score position was proposed before admission closed, so ${RULING_STANDS}. ${UNFUNDED_IS_NOT_EVIDENCE}`,
+		explanation: `No score was proposed before admission closed, so ${SCORE_STANDS}. ${UNFUNDED_IS_NOT_EVIDENCE}`,
 	},
 	FinalUnfunded: {
-		label: "Final: no position fully funded",
+		label: "Final: no proposed score fully funded",
 		tone: "neutral",
-		explanation: `Positions were proposed but none was fully funded; ${RULING_STANDS} and contributions are refundable to their backers. ${UNFUNDED_IS_NOT_EVIDENCE}`,
+		explanation: `Scores were proposed but none was fully funded; ${SCORE_STANDS} and contributions are refundable to their backers. ${UNFUNDED_IS_NOT_EVIDENCE}`,
 	},
 	FinalForfeiture: {
 		label: "Final by forfeiture",
@@ -103,28 +104,28 @@ export const APPEAL_LEVEL_STATUS: Readonly<
 	ContestedAwaitingJury: {
 		label: "Contested",
 		tone: "caution",
-		explanation: `${CONTEST_RULE}; that jury has not been committed yet.`,
+		explanation: `${CONTEST_RULE}; that jury has not been scheduled yet.`,
 	},
 	JuryActive: {
-		label: "Appeal jury committed",
+		label: "Appeal jury scheduled",
 		tone: "caution",
-		explanation: `${CONTEST_RULE}; that jury is committed, and its seats may still be drawing, retrying or ruling.`,
+		explanation: `${CONTEST_RULE}; that jury is scheduled and may be waiting for its draw, for a retry or for votes.`,
 	},
 	Adjudicated: {
-		label: "Ruled by appeal jury",
+		label: "Scored by appeal jury",
 		tone: "neutral",
 		explanation:
-			"The appeal jury issued a ruling, which opened the next appeal level.",
+			"The appeal jury issued a score, which opened the next appeal level.",
 	},
 	CancelledByExit: {
 		label: "Cancelled before contest",
 		tone: "neutral",
-		explanation: `The claim reached a terminal exit before the appeal was contested, so the appeal process was cancelled: ${RULING_STANDS} and every contribution is refundable in full.`,
+		explanation: `The claim was debunked or withdrawn before the appeal was contested, so the appeal was cancelled: ${SCORE_STANDS} and every contribution is refundable in full.`,
 	},
 	CancelledUndrawn: {
 		label: "Cancelled: no jury could be drawn",
 		tone: "neutral",
-		explanation: `The appeal was contested, but its jury repeatedly could not be drawn or its money ran short, so the appeal was cancelled: ${RULING_STANDS}. Contributions to this level are refundable; fully funded positions bear what the draws cost.`,
+		explanation: `The appeal was contested, but its jury repeatedly could not be drawn or its money ran short, so the appeal was cancelled: ${SCORE_STANDS}. Contributions to this level are refundable; fully funded proposed scores bear what the draws cost.`,
 	},
 };
 
@@ -165,7 +166,7 @@ const CANCEL_REASON_EXPLANATION = new Map(
 			"The draw ended before it found enough unlocked stake for every seat.",
 		RandomnessMissed:
 			"The random number did not arrive, or nobody drew the jury, before the deadline.",
-		QuorumFailed: "Votes were opened in time for too few seats.",
+		QuorumFailed: "Votes were revealed in time for too few seats.",
 		ItemExitedBeforeDraw:
 			"The claim was closed or withdrawn before its jury was drawn.",
 	}),
@@ -176,7 +177,7 @@ export function describeCancelReason(reason: string): string {
 	return `${sentenceFromName(reason)}.${explanation ? ` ${explanation}` : ""}`;
 }
 
-export const MISSED_OPENING_COST =
-	"If you don't open your vote in time, you lose what is left of the stake it locks to the pool.";
+export const MISSED_REVEAL_COST =
+	"If you don't reveal your vote in time, you lose what is left of the stake it locks to the pool.";
 
 export const NO_MESSAGES_SENT = "This site sends no messages.";

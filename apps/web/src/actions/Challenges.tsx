@@ -16,6 +16,21 @@ import {
 	SECONDS_PER_HOUR,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import {
+	ACTIVATE_QUEUED_CHALLENGE,
+	ARBITRATION_FEE,
+	CANCEL_QUEUED_CHALLENGE,
+	CHALLENGE_TAX,
+	COUNTER_EVIDENCE,
+	COUNTER_STAKE,
+	END_THE_WHOLE_QUEUE,
+	FILE_CHALLENGE,
+	RESOLVE_TIMEOUT,
+	SUBMIT_AUTHOR_EVIDENCE,
+	SUBMIT_DISPUTE_EVIDENCE,
+	SYNC_DISPUTE,
+	TOP_UP_ARBITRATION_FEE,
+} from "../copy/labels.ts";
 import { CHALLENGE_REASON_LABEL, noVerdictTerms } from "../copy/status.ts";
 import { formatDuration } from "../format/time.ts";
 import { type SlotProps, useShell } from "../shell/index.ts";
@@ -79,7 +94,7 @@ export function EvidenceAction({
 	return (
 		<Action
 			claim={detail.claim}
-			label={challenge ? "Submit dispute evidence" : "Submit author evidence"}
+			label={challenge ? SUBMIT_DISPUTE_EVIDENCE : SUBMIT_AUTHOR_EVIDENCE}
 			build={async ({ deployment, data }) => {
 				const { document, reference, documents } = await singleEvidence(
 					data,
@@ -114,8 +129,8 @@ export function EvidenceAction({
 		>
 			{challenge?.status === "Active" && (
 				<p>
-					File soon. The court sets a minimum time for evidence, and once it has
-					passed, anyone can end this stage without warning.
+					Submit it soon. The court sets a minimum time for evidence, and once
+					it has passed, anyone can end this stage without warning.
 				</p>
 			)}
 			<Attachment detail={detail} />
@@ -134,7 +149,7 @@ function NoVerdictRefund({ stake }: { stake: bigint }) {
 
 function Price({
 	price,
-	feeTerm = "Arbitration fee",
+	feeTerm = ARBITRATION_FEE,
 }: {
 	price: ReturnType<typeof filing>;
 	feeTerm?: string;
@@ -149,11 +164,11 @@ function Price({
 						detail: <EthAmount wei={price.bondAtChallengeOpenWei} />,
 					},
 					{
-						term: "Counter-stake",
+						term: COUNTER_STAKE,
 						detail: <EthAmount wei={price.counterStakeWei} />,
 					},
 					{
-						term: "Challenge tax",
+						term: CHALLENGE_TAX,
 						detail: <EthAmount wei={price.challengeTaxWei} />,
 					},
 					{
@@ -167,8 +182,8 @@ function Price({
 				]}
 			/>
 			<p>
-				On activation the pool receives the tax and the arbitrator receives its
-				fee. Neither is refunded after activation. {debunkingTerms} The winning
+				On activation the pool receives the tax and the court receives its fee.
+				Neither is refunded after activation. {debunkingTerms} The winning
 				challenger also recovers the counter-stake as accuracy credit. If the
 				challenge fails on the merits, <EthAmount wei={price.authorShare} />{" "}
 				goes to the author, <EthAmount wei={price.poolShare} /> to the pool.
@@ -216,7 +231,7 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 			)}
 			<Action
 				claim={claim}
-				label="File challenge"
+				label={FILE_CHALLENGE}
 				build={async ({ deployment, data, reads, account }) => {
 					const reasonType = CHALLENGE_REASON_TYPES.find(
 						(reason) => reason === value(data, formNames.reason),
@@ -259,7 +274,9 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 									{CHALLENGE_REASON_LABEL[reasonType]}
 								</p>
 								<blockquote>{challengedProposition}</blockquote>
-								<p>Counter-evidence: {document.label}</p>
+								<p>
+									{COUNTER_EVIDENCE}: {document.label}
+								</p>
 								<Price price={price} />
 								<p>
 									{livePosition !== null
@@ -287,7 +304,7 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 										revision {challengedRevision}.{" "}
 										{queuePosition > 0n
 											? `Queue position: ${queuePosition}.`
-											: "Arbitration is active."}
+											: "It is before the court."}
 									</p>
 									{challengedRevision !== claim.currentRevision && (
 										<p role="alert">
@@ -317,7 +334,7 @@ export function FileChallenge({ detail }: SlotProps["claim.actions"]) {
 					name={formNames.proposition}
 					hint="State the specific proposition in natural language. A label or link alone is not enough."
 				/>
-				<h4>Counter-evidence</h4>
+				<h4>{COUNTER_EVIDENCE}</h4>
 				<Attachment detail={detail} />
 			</Action>
 		</Section>
@@ -368,7 +385,7 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 				build={({ deployment }) => ({
 					call: prepareCollectRefund({ deployment, challengeId }),
 					review: returned,
-					result: "The challenger’s accuracy balance was credited.",
+					result: "The challenger received the accuracy credit.",
 				})}
 			/>
 		);
@@ -381,17 +398,17 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 			)}
 			{challenge.cancellationWindowEndsAt !== null && (
 				<p>
-					Cancellation closes at{" "}
+					The cancellation window closes at{" "}
 					<Time seconds={challenge.cancellationWindowEndsAt} />.
 				</p>
 			)}
 			<details>
-				<summary>Add queued evidence</summary>
+				<summary>Evidence for this challenge</summary>
 				<EvidenceAction detail={detail} challenge={challenge} />
 			</details>
 			{step === "cancel" && (
 				<Action
-					label="Cancel queued challenge"
+					label={CANCEL_QUEUED_CHALLENGE}
 					build={({ deployment }) => ({
 						call: prepareCancelChallenge({ deployment, challengeId }),
 						review: (
@@ -416,14 +433,14 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 			{required !== undefined && feeIsShort(required) && (
 				<>
 					<Notice title="Arbitration fee has risen" tone="caution">
-						The arbitrator now charges <EthAmount wei={required} /> more than
-						the escrowed <EthAmount wei={price.arbitrationFeeWei} />. Anyone may
-						top up that difference; a new top-up replaces an earlier one, which
+						The court now charges <EthAmount wei={required} /> more than the
+						escrowed <EthAmount wei={price.arbitrationFeeWei} />. Anyone may top
+						up that difference; a new top-up replaces an earlier one, which
 						returns to its payer. Once the cancellation window has ended, anyone
 						may instead cancel this challenge while its fee is short.
 					</Notice>
 					<Action
-						label="Top up arbitration fee"
+						label={TOP_UP_ARBITRATION_FEE}
 						build={async ({ deployment, reads }) => {
 							const topUp = await reads.requiredTopUpWei(challengeId);
 							if (!feeIsShort(topUp))
@@ -438,11 +455,11 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 								}),
 								review: (
 									<p>
-										Pay <EthAmount wei={topUp} /> toward arbitration of this
-										challenge, with no reward. The part spent on the court does
-										not come back. Any unspent part returns to you as accuracy
-										credit. If the fee rises beyond the escrow and this payment
-										before activation, another top-up is needed.
+										Pay <EthAmount wei={topUp} /> toward this challenge’s
+										arbitration fee, with no reward. The part spent on the court
+										does not come back. Any unspent part returns to you as
+										accuracy credit. If the fee rises beyond the escrow and this
+										payment before activation, another top-up is needed.
 									</p>
 								),
 								result: "The arbitration fee is covered at its current level.",
@@ -460,7 +477,7 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 					activationPeriod.data,
 				) && (
 					<Action
-						label="End the whole queue"
+						label={END_THE_WHOLE_QUEUE}
 						build={({ deployment }) => ({
 							call: prepareCancelQueue({
 								deployment,
@@ -482,17 +499,18 @@ function Queued({ detail, challenge }: SlotProps["challenge.actions"]) {
 				)}
 			{step === "activate" && (
 				<Action
-					label="Activate queued challenge"
+					label={ACTIVATE_QUEUED_CHALLENGE}
 					build={({ deployment }) => ({
 						call: prepareActivateChallenge({ deployment, challengeId }),
 						review: (
 							<>
-								<Price price={price} feeTerm="Arbitration fee in escrow" />
+								<Price price={price} feeTerm={`${ARBITRATION_FEE} in escrow`} />
 								<p>
-									Start arbitration for the original challenger. Escrow pays the
-									fee before any top-up does. Any difference returns to whoever
-									paid it as accuracy credit. If the fee rises above the
-									available funds before inclusion, activation fails.
+									Open the dispute at the court for the original challenger.
+									Escrow pays the fee before any top-up does. Any difference
+									returns to whoever paid it as accuracy credit. If the fee
+									rises above the available funds before inclusion, activation
+									fails.
 								</p>
 							</>
 						),
@@ -534,12 +552,12 @@ export function ChallengeActions(props: SlotProps["challenge.actions"]) {
 		<div className="stack">
 			{dispute.phase === "Evidence" && <EvidenceAction {...props} />}
 			<Action
-				label="Sync dispute"
+				label={SYNC_DISPUTE}
 				build={({ deployment }) => ({
 					call: prepareSyncDispute({ deployment, challengeId }),
 					review: (
 						<p>
-							Record the arbitrator’s latest phase on challenge #
+							Record the court’s latest phase on challenge #
 							{String(challengeId)}. This cannot decide the dispute.
 						</p>
 					),
@@ -552,7 +570,7 @@ export function ChallengeActions(props: SlotProps["challenge.actions"]) {
 			</p>
 			{now !== undefined && now >= deadline && party && (
 				<Action
-					label="Resolve timeout"
+					label={RESOLVE_TIMEOUT}
 					build={({ deployment }) => ({
 						call: prepareResolveTimeout({ deployment, challengeId }),
 						review: (

@@ -1,4 +1,5 @@
 import type { Pool } from "@truth-post/sdk";
+import { CREATE_A_POOL, DEPRECATED } from "../copy/labels.ts";
 import { Link } from "../router/Router.tsx";
 import { PAGE_TITLE, PATTERN, poolPath } from "../routes.ts";
 import { DataSources } from "../shell/DataSources.tsx";
@@ -16,7 +17,7 @@ function PoolCard({ pool }: { pool: Pool }) {
 				<p className="kicker">
 					<span>Pool {pool.poolId.toString()}</span>
 					{deprecated ? (
-						<StatusBadge tone="caution" label="Deprecated" />
+						<StatusBadge tone="caution" label={DEPRECATED} />
 					) : null}
 				</p>
 				<h2 id={headingId} className="pool__name">
@@ -52,7 +53,7 @@ export function DirectoryPage() {
 					evidence policy and relevance policy.
 				</p>
 				<p>
-					<Link to={PATTERN.createPool}>Create pool</Link>
+					<Link to={PATTERN.createPool}>{CREATE_A_POOL}</Link>
 				</p>
 			</header>
 			{pools.state === "loading" ? <Loading what="pools" /> : null}

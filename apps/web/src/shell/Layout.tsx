@@ -19,15 +19,15 @@ function SimulationNotices() {
 		<Notice tone="caution" title="Simulated adjudication">
 			{developmentAdapters.arbitrator ? (
 				<p>
-					This deployment uses a development mock arbitrator that anyone can
-					drive. Every accuracy ruling shown here is simulated and is not
-					decentralized adjudication.
+					This deployment uses a development mock court that anyone can drive.
+					Every accuracy ruling shown here is simulated and is not decentralized
+					adjudication.
 				</p>
 			) : null}
 			{developmentAdapters.randomness ? (
 				<p>
-					Curator drafts use block-hash randomness, which a block producer can
-					bias, so juror selection is not a secure random draw.
+					Juries are drawn with block hashes, which a block producer can bias,
+					so the draw is not securely random.
 				</p>
 			) : null}
 		</Notice>

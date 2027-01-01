@@ -32,7 +32,7 @@ export function openingId(ref: OpeningRef) {
 const random = (length: number) =>
 	crypto.getRandomValues(new Uint8Array(length));
 function opening(input: string, salt: unknown) {
-	if (!isHashInput(salt)) throw new Error("Invalid curator salt.");
+	if (!isHashInput(salt)) throw new Error("Invalid vote secret.");
 	return { score: report(input), salt };
 }
 export function createOpening(input: string) {
@@ -94,7 +94,7 @@ async function decrypt(
 }
 
 function asVote(value: Secret) {
-	if (!("score" in value)) throw new Error("Invalid ballot backup.");
+	if (!("score" in value)) throw new Error("Invalid vote backup.");
 	return opening(value.score, value.salt);
 }
 
@@ -226,7 +226,7 @@ export async function saveOpening(ref: OpeningRef, vote: Opening) {
 	const stored = await readOpening(ref);
 	if (stored?.salt !== vote.salt || stored.score !== vote.score)
 		throw new Error(
-			"The opening could not be saved on this device. Do not commit.",
+			"Your vote could not be saved on this device. Do not commit it.",
 		);
 }
 
@@ -268,14 +268,14 @@ export async function localSeals(round: SealRound): Promise<SealRef[]> {
 
 function asNonce(value: Secret) {
 	if (!("nonce" in value) || !isHashInput(value.nonce))
-		throw new Error("Invalid seal nonce.");
+		throw new Error("Invalid report secret.");
 	return value.nonce;
 }
 export async function readNonce(ref: SealRef) {
 	const stored = await readSecret(nonceId(ref));
 	if (stored) return asNonce(stored);
 	throw new Error(
-		"No nonce found for that seal and curator. Check the address or restore a backup.",
+		"No report secret found for that seal and curator. Check the address or restore a backup.",
 	);
 }
 type SealBackup = Pick<SealRef, "seal"> & { backup: string };
@@ -319,7 +319,7 @@ export async function recoverNonce(
 	const requiredSources = 1;
 	if ([selected, manual, backup].filter(Boolean).length !== requiredSources)
 		throw new Error(
-			"Choose exactly one local seal, backup file or manual nonce.",
+			"Choose exactly one: a seal saved here, a backup file or a report secret.",
 		);
 	if (manual) {
 		const sealNonce = asNonce({ nonce: manual as Hex });
@@ -339,7 +339,9 @@ export async function recoverNonce(
 		? await importSecret(nonceId(ref), file.backup, passphrase, asNonce)
 		: await readNonce(ref);
 	if (sealFor(input, sealNonce).seal !== seal)
-		throw new Error("The reporter and leaked opening do not match this seal.");
+		throw new Error(
+			"The reporter, the leaked vote and its secret do not match this seal.",
+		);
 	return { sealNonce, ref };
 }
 export async function prepareSealedReport(input: SealInput) {
@@ -348,7 +350,7 @@ export async function prepareSealedReport(input: SealInput) {
 	await saveSecret(nonceId(ref), { nonce });
 	if ((await readNonce(ref)) !== nonce)
 		throw new Error(
-			"Cannot save the secret nonce. Do not register this report.",
+			"Cannot save the report secret. Do not register this report.",
 		);
 	const call = prepareRegisterSealedLeak({
 		deployment: input.deployment,

@@ -4,6 +4,7 @@ import {
 	isArchiveEligible,
 } from "@truth-post/sdk";
 import { useId } from "react";
+import { CLAIM_TEXT, EVIDENCE, REVISION_HISTORY } from "../../copy/labels.ts";
 import {
 	describeCancelReason,
 	ROUND_STATUS,
@@ -98,11 +99,11 @@ function RevisionCard({
 						detail: `Claim template v${revision.claimTemplateVersion}, evidence policy v${revision.evidencePolicyVersion}`,
 					},
 					{
-						term: "Manifest",
+						term: CLAIM_TEXT,
 						detail: (
 							<Hash
 								value={revision.claimManifestCid}
-								label="Manifest content identifier"
+								label={`${CLAIM_TEXT} content identifier`}
 							/>
 						),
 					},
@@ -112,12 +113,12 @@ function RevisionCard({
 	);
 }
 
-export function VersionHistorySection({ detail }: { detail: ClaimDetail }) {
+export function RevisionHistorySection({ detail }: { detail: ClaimDetail }) {
 	const revisions = [...detail.claim.revisions].sort(
 		(a, b) => b.revision - a.revision,
 	);
 	return (
-		<Section title="Version history">
+		<Section title={REVISION_HISTORY}>
 			<ol className="card-list" reversed>
 				{revisions.map((revision) => (
 					<RevisionCard
@@ -196,7 +197,7 @@ function InitialEvidence({ cids }: { cids: readonly string[] }) {
 
 export function EvidenceSection({ detail }: { detail: ClaimDetail }) {
 	return (
-		<Section title="Evidence">
+		<Section title={EVIDENCE}>
 			<p>
 				Each source is shown as the person who filed it describes it. Nobody has
 				checked it for you.

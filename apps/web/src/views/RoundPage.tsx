@@ -12,6 +12,13 @@ import {
 } from "@truth-post/sdk";
 import { useId } from "react";
 import {
+	FINAL_SCORE,
+	FUNDING_TARGET,
+	PROPOSED_SCORE,
+	SERVICE_BUDGET,
+} from "../copy/labels.ts";
+import { PARAMETER_LABEL } from "../copy/parameters.ts";
+import {
 	APPEAL_LEVEL_STATUS,
 	describeCancelReason,
 	ROUND_PHASES,
@@ -99,8 +106,8 @@ function CancelledLifecycle({ round }: { round: RelevanceRound }) {
 	if (phaseDeadlines(round).length === 0) {
 		return (
 			<p>
-				The round was cancelled before curators were drafted, so it never had
-				commit, reveal or proof deadlines.
+				The round was cancelled before its jury was drawn, so it never had
+				deadlines to commit, reveal or prove a leak.
 			</p>
 		);
 	}
@@ -129,7 +136,7 @@ function wadFraction(value: bigint) {
 }
 
 function RoundBreakdown({ round }: { round: RelevanceRound }) {
-	const draftedSeats = round.draftedCurators.reduce(
+	const drawnSeats = round.draftedCurators.reduce(
 		(sum, seat) => sum + seat.seats,
 		0,
 	);
@@ -154,12 +161,12 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 						),
 				},
 				{
-					term: "Dispersion floor",
+					term: PARAMETER_LABEL.epsilonSigmaWad,
 					detail: <FractionValue value={wadFraction(round.epsilonSigmaWad)} />,
 				},
 				{
 					term: "Seats",
-					detail: `${revealedSeats} of ${draftedSeats} drafted seats revealed (target ${round.targetRoundSize}). Quorum: valid reveals for at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR} drafted seats.`,
+					detail: `${revealedSeats} of ${drawnSeats} drawn seats revealed (target ${round.targetRoundSize}). Quorum: valid reveals for at least ${RELEVANCE_QUORUM_NUMERATOR} in ${RELEVANCE_QUORUM_DENOMINATOR} drawn seats.`,
 				},
 				{
 					term: "Curators holding these seats",
@@ -171,11 +178,11 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 					detail: `${round.coherentCurators.length}`,
 				},
 				{
-					term: "Pre-reveal leak reports",
+					term: "Proved leak reports",
 					detail: `${round.preRevealLeakReports.length}`,
 				},
 				{
-					term: "Service budget reserved",
+					term: `${SERVICE_BUDGET} reserved`,
 					detail: <EthAmount wei={round.reservedRoundRewardWei} />,
 				},
 				{
@@ -185,8 +192,8 @@ function RoundBreakdown({ round }: { round: RelevanceRound }) {
 							<EthAmount wei={round.rewardSummary.totalEthServiceFeesWei} />
 							<span className="meta">
 								{" "}
-								Each timely valid revealer's fee, or its leak reporter's where a
-								pre-reveal leak was proved.
+								The fee of each curator who revealed on time, or of the reporter
+								where a leak was proved.
 							</span>
 						</>
 					),
@@ -214,7 +221,7 @@ function PositionRow({
 		<li className="card">
 			<p className="cluster">
 				<span>
-					Position proposing <FractionValue value={position.proposedScore} />
+					{PROPOSED_SCORE} <FractionValue value={position.proposedScore} />
 				</span>
 				{position.fullyFunded ? (
 					<StatusBadge tone="info" label="Fully funded" />
@@ -277,7 +284,7 @@ function AppealLevelCard({
 				compact
 				items={[
 					{
-						term: "Ruling under appeal",
+						term: "Score under appeal",
 						detail: (
 							<Link
 								to={roundPath(
@@ -299,7 +306,7 @@ function AppealLevelCard({
 						detail: <Time seconds={level.fundingClosesAt} />,
 					},
 					{
-						term: "Funding target per position",
+						term: FUNDING_TARGET,
 						detail: <EthAmount wei={level.positionTargetWei} />,
 					},
 					{
@@ -307,7 +314,7 @@ function AppealLevelCard({
 						detail: `${level.plannedJurySize} seats`,
 					},
 					{
-						term: "Maximum jury fee",
+						term: "Maximum service fees",
 						detail: <EthAmount wei={level.maxFeeWei} />,
 					},
 					...(level.netPotWei !== null
@@ -323,7 +330,7 @@ function AppealLevelCard({
 			{level.positions.length > 0 ? (
 				<ul
 					className="card-list"
-					aria-label={`Score positions at level ${level.level}`}
+					aria-label={`Proposed scores at level ${level.level}`}
 				>
 					{level.positions.map((position) => (
 						<PositionRow
@@ -337,7 +344,7 @@ function AppealLevelCard({
 					))}
 				</ul>
 			) : (
-				<p>No score position has been proposed at this level.</p>
+				<p>No score has been proposed at this level.</p>
 			)}
 			<Slot name="appeal.actions" props={{ detail, round, chain, level }} />
 		</li>
@@ -363,7 +370,7 @@ function AppealChainSection({
 						detail: APPEAL_CHAIN_STATUS_LABEL[chain.status],
 					},
 					{
-						term: "Final score",
+						term: FINAL_SCORE,
 						detail:
 							chain.status === "Open" && chain.terminalScore === null ? (
 								"Not settled while the appeal chain is open"

@@ -1,6 +1,13 @@
 import { prepareOpenSealedLeak } from "@truth-post/sdk";
 import { useEffect, useState } from "react";
 import { isAddressEqual } from "viem";
+import {
+	PROVE_LEAK_REPORT,
+	REGISTER_LEAK_REPORT,
+	REPORT_A_LEAK,
+	REPORT_SECRET,
+	SAVED_SEAL,
+} from "../copy/labels.ts";
 import { type SlotProps, useShell } from "../shell/index.ts";
 import { Field, Hash, Notice, Time, TokenAmount } from "../ui/index.ts";
 import { report } from "./amounts.ts";
@@ -43,9 +50,6 @@ function bytes32(input: string) {
 	return input;
 }
 
-const prove = "Open a sealed report";
-const register = "Register a sealed report";
-
 function SealRecovery({ roundId }: { roundId: bigint }) {
 	const {
 		config: { deploymentId },
@@ -70,12 +74,12 @@ function SealRecovery({ roundId }: { roundId: bigint }) {
 		<>
 			{error && <p role="alert">{error}</p>}
 			<Field
-				label="Seal saved on this device"
+				label={SAVED_SEAL}
 				hint="Match the seal in your confirmed registration. Unsubmitted reviews may also appear."
 			>
 				{(control) => (
 					<select {...control} name={formNames.seal}>
-						<option value="">Choose a local seal or use recovery below</option>
+						<option value="">Choose a saved seal or recover one below</option>
 						{seals.map(({ seal, accused }) => (
 							<option key={seal} value={seal}>
 								{seal} · {accused}
@@ -85,27 +89,27 @@ function SealRecovery({ roundId }: { roundId: bigint }) {
 				)}
 			</Field>
 			<details>
-				<summary>Recover from backup or enter a nonce manually</summary>
+				<summary>Recover from a backup or enter the report secret</summary>
 				<Input
-					label="Encrypted seal backup"
+					label="Encrypted backup of the report"
 					name={formNames.backup}
 					type="file"
 					required={false}
 				/>
 				<Input
-					label="Passphrase for the seal backup"
+					label="Passphrase of that backup"
 					name={formNames.passphrase}
 					type="password"
 					autoComplete="off"
 					required={false}
 				/>
 				<Input
-					label="Secret seal nonce"
+					label={REPORT_SECRET}
 					name={formNames.nonce}
 					type="password"
 					autoComplete="off"
 					required={false}
-					hint="Advanced recovery only. Use the original nonce, not a new one."
+					hint="Advanced recovery only. Use the report's original secret, not a new one."
 				/>
 			</details>
 		</>
@@ -134,14 +138,14 @@ export function LeakReport({
 	detail,
 	registrationOpen,
 }: SlotProps["round.actions"] & { registrationOpen: boolean }) {
-	const [selection, setSelection] = useState(register);
-	const mode = registrationOpen ? selection : prove;
+	const [selection, setSelection] = useState<string>(REGISTER_LEAK_REPORT);
+	const mode = registrationOpen ? selection : PROVE_LEAK_REPORT;
 	const { roundId } = round;
 	return (
 		<details>
-			<summary>Report a leak</summary>
+			<summary>{REPORT_A_LEAK}</summary>
 			<Notice tone="caution" title="New leak reports close when reveals begin">
-				Register a sealed report before <Time seconds={round.commitClosesAt} />{" "}
+				{REGISTER_LEAK_REPORT} before <Time seconds={round.commitClosesAt} />{" "}
 				and before anyone else proves a leak by the same curator. Prove it
 				before <Time seconds={round.proofClosesAt} />. The earliest registration
 				that is proved wins.
@@ -154,7 +158,7 @@ export function LeakReport({
 							value={mode}
 							onChange={(e) => setSelection(e.currentTarget.value)}
 						>
-							{[register, prove].map((name) => (
+							{[REGISTER_LEAK_REPORT, PROVE_LEAK_REPORT].map((name) => (
 								<option key={name}>{name}</option>
 							))}
 						</select>
@@ -187,9 +191,11 @@ export function LeakReport({
 						reportThousandths,
 					};
 					const reporter =
-						mode === prove ? address(value(data, formNames.reporter)) : account;
+						mode === PROVE_LEAK_REPORT
+							? address(value(data, formNames.reporter))
+							: account;
 					const { call, ref } =
-						mode === register
+						mode === REGISTER_LEAK_REPORT
 							? await prepareSealedReport({ ...input, reporter })
 							: await proof(data, { ...input, reporter });
 					const policy = detail.pool.relevanceParams;
@@ -202,7 +208,7 @@ export function LeakReport({
 							: undefined;
 					return {
 						call,
-						...(mode === register && ref
+						...(mode === REGISTER_LEAK_REPORT && ref
 							? {
 									beforeSigning: async () => {
 										await readNonce(ref);
@@ -224,9 +230,9 @@ export function LeakReport({
 									</p>
 								)}
 								<p>
-									{mode === register
-										? "Only the seal goes on chain now. This device saved your random nonce encrypted. It did not save the leaked score or salt. Keep them separately and enter them again to prove the report. Losing any of these secrets prevents proof."
-										: "This makes the score and salt public. The first accepted proof confiscates tokens immediately, from the unlocked deposit first and then this round’s lock."}
+									{mode === REGISTER_LEAK_REPORT
+										? "Only the seal goes on chain now. This device saved the report secret, encrypted. It did not save the leaked vote or its secret. Keep those separately and enter them again to prove the report. Losing any of the three prevents proof."
+										: "This makes the leaked vote and its secret public. The first accepted proof confiscates tokens immediately, from the unlocked deposit first and then this round’s lock."}
 								</p>
 								<p>
 									The earliest qualifying reporter receives{" "}
@@ -243,36 +249,37 @@ export function LeakReport({
 							</>
 						),
 						result:
-							mode === register && ref ? (
+							mode === REGISTER_LEAK_REPORT && ref ? (
 								<>
 									<p>
-										Seal registered: <Hash value={ref.seal} full />. Back up the
-										nonce now. Supply the leaked score and salt again before{" "}
+										Leak report registered with the seal{" "}
+										<Hash value={ref.seal} full />. Back up the report secret
+										now. Enter the leaked vote and its secret again before{" "}
 										<Time seconds={round.proofClosesAt} />.
 									</p>
 									<Backup sealRef={ref} />
 								</>
 							) : (
-								"Leak proof recorded. The final recipient depends on registration order."
+								"The leak is proved. Who is paid depends on the order of registration."
 							),
 					};
 				}}
 			>
 				<Input label="Accused curator" name={formNames.accused} />
 				<Input
-					label="Leaked score"
+					label="Leaked vote"
 					name={formNames.score}
 					autoComplete="off"
 					inputMode="decimal"
 				/>
 				<Input
-					label="Leaked salt"
+					label="Secret of the leaked vote"
 					name={formNames.salt}
 					type="password"
 					autoComplete="off"
 				/>
-				{mode === prove && <SealRecovery roundId={roundId} />}
-				{mode === prove && (
+				{mode === PROVE_LEAK_REPORT && <SealRecovery roundId={roundId} />}
+				{mode === PROVE_LEAK_REPORT && (
 					<Input
 						label="Original reporter"
 						name={formNames.reporter}

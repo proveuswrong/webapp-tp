@@ -9,6 +9,15 @@ import {
 	WAD,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import {
+	COURT,
+	COURT_ADDRESS,
+	COURT_DATA,
+	COURT_IDENTIFIER,
+	CREATE_A_POOL,
+	CREATE_POOL,
+	TOP_UP_BUDGET,
+} from "../copy/labels.ts";
 import { PATTERN, poolPath } from "../routes.ts";
 import { Link, type SlotProps, useRead, useShell } from "../shell/index.ts";
 import {
@@ -35,7 +44,6 @@ import {
 } from "./poolDraft.ts";
 import { Action } from "./Transaction.tsx";
 
-export const createPoolTitle = "Create a pool";
 const successorField = "successor";
 const budgetField = "amount";
 const removeHint = 0n;
@@ -69,7 +77,7 @@ export function CreatePoolPage() {
 		<div className="desk">
 			<header className="page-header">
 				<Woodcut name="press" />
-				<h1>{createPoolTitle}</h1>
+				<h1>{CREATE_A_POOL}</h1>
 				<p className="dek">
 					Anyone can create a pool. Its documents, rules and parameters cannot
 					change after registration. You can mark it deprecated or suggest a
@@ -77,7 +85,7 @@ export function CreatePoolPage() {
 				</p>
 			</header>
 			<Action
-				label="Create pool"
+				label={CREATE_POOL}
 				primary
 				build={async ({ deployment, data }) => {
 					const staged = await stagePool(data);
@@ -102,7 +110,8 @@ export function CreatePoolPage() {
 									</Notice>
 								)}
 								<p>
-									Arbitrator <Hash full value={pool.challenge.arbitrator} />
+									{COURT_ADDRESS}:{" "}
+									<Hash full value={pool.challenge.arbitrator} />
 								</p>
 								{deployment.developmentAdapters.arbitrator &&
 									isAddressEqual(
@@ -110,7 +119,7 @@ export function CreatePoolPage() {
 										deployment.addresses.arbitrator,
 									) && (
 										<Notice tone="caution" title="Simulation">
-											The deployed arbitrator is a mock, not decentralized
+											The deployed court is a mock, not decentralized
 											adjudication.
 										</Notice>
 									)}
@@ -140,7 +149,7 @@ export function CreatePoolPage() {
 									) : (
 										<Link to={poolPath(id)}>View pool #{String(id)}</Link>
 									)}{" "}
-									to seed the service budget with a separate transaction.
+									to top up its service budget with a separate transaction.
 								</p>
 							);
 						},
@@ -198,37 +207,37 @@ export function CreatePoolPage() {
 						</details>
 					))}
 				</Section>
-				<Section title="Dispute provider">
+				<Section title={COURT}>
 					{config.developmentAdapters.arbitrator && (
 						<Notice tone="caution" title="Development simulation">
-							The deployed mock arbitrator is not decentralized adjudication.
-							Anyone can simulate rulings.
+							The deployed mock court is not decentralized adjudication. Anyone
+							can simulate rulings.
 						</Notice>
 					)}
 					<Input
-						label="Arbitrator address"
+						label={COURT_ADDRESS}
 						identifier
 						name={poolFields.arbitrator}
 						defaultValue={dispute?.arbitrator ?? config.addresses.arbitrator}
 					/>
 					<Input
-						label="Provider identifier"
+						label={COURT_IDENTIFIER}
 						identifier
 						name={poolFields.ddrProviderId}
 						hint={`${hashBytes} bytes encoded as hexadecimal, starting with 0x.`}
 						defaultValue={dispute?.ddrProviderId}
 					/>
 					<Input
-						label="Arbitrator data"
+						label={COURT_DATA}
 						identifier
 						name={poolFields.arbitratorExtraData}
 						defaultValue={dispute?.arbitratorExtraData ?? "0x"}
 					/>
 				</Section>
 				<p>
-					After registration, optionally seed the pool from its page. Ordinary
-					rounds need a sufficient service budget. A contested appeal can use
-					its own pot to cover a shortfall.
+					After registration, you can top up the pool’s budget from its page.
+					Ordinary rounds need a sufficient service budget. A contested appeal
+					can use its own pot to cover a shortfall.
 				</p>
 			</Action>
 		</div>
@@ -294,7 +303,7 @@ export function PoolActions({ pool }: SlotProps["pool.actions"]) {
 	return (
 		<div className="stack">
 			<Action
-				label="Top up budget"
+				label={TOP_UP_BUDGET}
 				build={({ deployment, data }) => {
 					const amount = positive(ether(value(data, budgetField)));
 					return {

@@ -1,5 +1,6 @@
 import { type ComponentType, Fragment, type ReactNode, useId } from "react";
 import { actionExtension } from "../actions/index.ts";
+import { PROPOSED_SCORE } from "../copy/labels.ts";
 import type { RouteDefinition } from "../router/Router.tsx";
 import { SectionHeader } from "../ui/index.ts";
 import type { SlotName, SlotProps } from "./extension.ts";
@@ -32,7 +33,7 @@ const SLOT_LABEL: Record<LabelledSlot, string> = {
 	"challenge.actions": "Challenge actions",
 	"round.actions": "Round actions",
 	"appeal.actions": "Appeal actions",
-	"appeal.position": "Score position actions",
+	"appeal.position": `${PROPOSED_SCORE} actions`,
 };
 
 /**

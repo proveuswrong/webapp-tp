@@ -7,6 +7,7 @@ import {
 	prepareGiveRuling,
 } from "@truth-post/sdk";
 import type { ReactNode } from "react";
+import { COURT_DISPUTE, SYNC_DISPUTE } from "../copy/labels.ts";
 import { Field, Notice } from "../ui/index.ts";
 import { integer } from "./amounts.ts";
 import { Input } from "./Fields.tsx";
@@ -39,12 +40,12 @@ export function Simulation({
 	);
 	const next = phase === "Evidence" ? "Commit" : "Reveal";
 	return (
-		<Notice tone="caution" title="Development simulation · mock arbitrator">
+		<Notice tone="caution" title="Development simulation · mock court">
 			<div className="stack">
 				{review}
 				<p>
-					External case #{String(externalDisputeId)} · {phase}. Use Sync dispute
-					to copy phase changes into the challenge record.
+					{COURT_DISPUTE} #{String(externalDisputeId)} · {phase}. Use{" "}
+					{SYNC_DISPUTE} to copy phase changes into the challenge record.
 				</p>
 				{(phase === "Evidence" || phase === "Commit") && (
 					<Action

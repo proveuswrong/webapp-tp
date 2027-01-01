@@ -1,3 +1,4 @@
+import { CREATE_A_POOL, CURATE, POST_A_CLAIM } from "../copy/labels.ts";
 import { PARAM, PATTERN } from "../routes.ts";
 import { type ActionExtension, Link } from "../shell/index.ts";
 import { WalletMenu } from "../wallet/Wallet.tsx";
@@ -6,7 +7,7 @@ import { AppealActions, PositionActions } from "./Appeals.tsx";
 import { AuthorPage } from "./Author.tsx";
 import { ChallengeActions } from "./Challenges.tsx";
 import { CuratePage, curatePath } from "./Curator.tsx";
-import { CreatePoolPage, createPoolTitle, PoolActions } from "./Pools.tsx";
+import { CreatePoolPage, PoolActions } from "./Pools.tsx";
 import { RequeueClaim, RoundActions, Schedule } from "./Rounds.tsx";
 import { ActionsProvider } from "./Transaction.tsx";
 import { VotesDue } from "./Votes.tsx";
@@ -17,22 +18,22 @@ export const actionExtension: ActionExtension = {
 		{
 			id: "author",
 			pattern: PATTERN.author,
-			title: "Post a claim",
-			nav: { label: "Post a claim" },
+			title: POST_A_CLAIM,
+			nav: { label: POST_A_CLAIM },
 			Component: AuthorPage,
 		},
 		{
 			id: "curate",
 			pattern: curatePath,
-			title: "Curate",
-			nav: { label: "Curate" },
+			title: CURATE,
+			nav: { label: CURATE },
 			Component: CuratePage,
 		},
 		{
 			id: "create-pool",
 			pattern: PATTERN.createPool,
-			title: createPoolTitle,
-			nav: { label: createPoolTitle },
+			title: CREATE_A_POOL,
+			nav: { label: CREATE_A_POOL },
 			Component: CreatePoolPage,
 		},
 	],

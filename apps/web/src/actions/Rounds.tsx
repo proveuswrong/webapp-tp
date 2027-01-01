@@ -12,6 +12,15 @@ import {
 	roundResult,
 } from "@truth-post/sdk";
 import { isAddressEqual } from "viem";
+import {
+	DRAW_JURY,
+	ISSUE_SCORE,
+	REQUEUE_CLAIM,
+	RETRY_APPEAL_JURY,
+	SCHEDULE_DUE_ROUND,
+	SETTLE_JURY,
+	SETTLE_SEATS,
+} from "../copy/labels.ts";
 import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
@@ -36,7 +45,7 @@ const outcome =
 						<Link to={roundPath(poolId, itemId, roundId)}>
 							Round #{String(roundId)}
 						</Link>{" "}
-						scheduled. Draft when randomness is available.
+						scheduled. Its jury can be drawn once the random number has arrived.
 					</p>
 				);
 			}
@@ -50,20 +59,20 @@ const outcome =
 			case "RoundCancelled":
 				return (
 					<p>
-						The attempt was cancelled without a ruling. See the round for the
-						reason and remaining seat obligations.
+						The round was cancelled without a score. Its page shows the reason
+						and which seats are left to settle.
 					</p>
 				);
 			case "RulingIssued":
 				return (
 					<p>
-						The jury issued a ruling with {String(event.args.validSeats)} valid
+						The jury issued its score with {String(event.args.validSeats)} valid
 						seats. <EthAmount wei={event.args.feeWei} /> in service fees earned.
-						Settle seats next.
+						{SETTLE_SEATS} next.
 					</p>
 				);
 			case "CommitteeSettled":
-				return <p>The committee is fully settled.</p>;
+				return <p>The jury is fully settled.</p>;
 			default:
 				return (
 					<p>
@@ -88,18 +97,18 @@ export function RequeueClaim({ detail }: SlotProps["claim.actions"]) {
 	return (
 		<Section title="Claim eligibility" level={3}>
 			<Action
-				label="Requeue claim"
+				label={REQUEUE_CLAIM}
 				build={({ deployment }) => ({
 					call: prepareWake({ deployment, poolId, itemId: claimId }),
 					review: (
 						<p>
-							Return claim #{String(claimId)} to the queue at its original due
-							time if it is still eligible. This reserves no fees. An appeal
+							Return claim #{String(claimId)} to the round queue at its original
+							due time if it is still eligible. This reserves no fees. An appeal
 							hold can delay the next round.
 						</p>
 					),
 					result:
-						"Eligibility checked. If still eligible, the claim is back in the due queue.",
+						"Eligibility checked. If still eligible, the claim is back in the round queue.",
 				})}
 			/>
 		</Section>
@@ -126,7 +135,7 @@ export function Schedule({ pool }: SlotProps["pool.actions"]) {
 			</p>
 			{now >= at && (
 				<Action
-					label="Schedule due round"
+					label={SCHEDULE_DUE_ROUND}
 					build={({ deployment }) => ({
 						call: prepareProcessDue({
 							deployment,
@@ -135,12 +144,12 @@ export function Schedule({ pool }: SlotProps["pool.actions"]) {
 						}),
 						review: (
 							<p>
-								Process up to {String(queueBatch)} item(s) at the front of{" "}
-								{pool.name}’s queue at inclusion, currently claim #
+								Process up to {String(queueBatch)} claim(s) at the front of{" "}
+								{pool.name}’s round queue at inclusion, currently claim #
 								{String(itemId)}. An eligible claim reserves{" "}
 								<EthAmount wei={pool.roundRewardFloorWei} /> from the pool for
-								jury service. If the budget falls short, ordinary rounds pause
-								until a credit covers it. Later items cannot skip ahead.
+								service fees. If the budget falls short, ordinary rounds pause
+								until a credit covers it. Later claims cannot skip ahead.
 								Ineligible or held claims can be deferred.
 							</p>
 						),
@@ -176,13 +185,13 @@ function Retry({ round }: { round: RelevanceRound }) {
 		);
 	return (
 		<Action
-			label="Retry appeal jury"
+			label={RETRY_APPEAL_JURY}
 			build={({ deployment }) => ({
 				call: prepareRetryJury({ deployment, juryId }),
 				review: (
 					<p>
-						Schedule a new attempt for jury #{String(juryId)}. The contested
-						principal and jury fee reserve stay committed. A fresh snapshot
+						Schedule a new round for jury #{String(juryId)}. The contributions
+						and the reserve for service fees stay locked. A fresh snapshot
 						determines the next draw.
 					</p>
 				),
@@ -220,7 +229,7 @@ function Settlement({ round }: { round: RelevanceRound }) {
 			{!issued && round.isAppeal && <Retry round={round} />}
 			{!committeeDone && pending.length > 0 && (
 				<Action
-					label="Settle seats"
+					label={SETTLE_SEATS}
 					build={({ deployment }) => ({
 						call: prepareSettleSeats({
 							deployment,
@@ -231,13 +240,14 @@ function Settlement({ round }: { round: RelevanceRound }) {
 							<>
 								<p>
 									Round #{String(roundId)} · Settle up to {pending.length}{" "}
-									curators. Non-participants forfeit surviving locks to the
-									pool. Proven leak penalties go to the winning reporters.
+									curators. Curators who did not reveal forfeit their remaining
+									locks to the pool. Proven leak penalties go to the winning
+									reporters.
 								</p>
 								<p>
 									{issued
-										? "Timely revealers earn service fees, diverted to reporters for proven leaks. Revealer locks remain until grading."
-										: "No ruling and no service fees. Timely revealers recover surviving locks."}
+										? "Curators who revealed on time earn service fees, which go to the reporter where a leak was proved. Their locks remain until the jury is settled."
+										: "No score and no service fees. Curators who revealed on time get their remaining locks back."}
 								</p>
 							</>
 						),
@@ -254,7 +264,9 @@ function Settlement({ round }: { round: RelevanceRound }) {
 					Coherence penalties and rewards wait until the appeal chain is final.
 				</p>
 			)}
-			{committeeDone && <p>Committee grading and distribution are complete.</p>}
+			{committeeDone && (
+				<p>The jury is settled: grading and distribution are complete.</p>
+			)}
 			{final && !committeeDone && (
 				<>
 					<p>
@@ -262,7 +274,7 @@ function Settlement({ round }: { round: RelevanceRound }) {
 						{String(committeeCursor)}.
 					</p>
 					<Action
-						label="Settle committee"
+						label={SETTLE_JURY}
 						build={({ deployment }) => ({
 							call: prepareSettleCommittee({
 								deployment,
@@ -303,7 +315,7 @@ function Settlement({ round }: { round: RelevanceRound }) {
 								)}
 							</p>
 							<p>
-								Lost for not opening a vote:{" "}
+								Lost for not revealing a vote:{" "}
 								<TokenAmount amount={s.nonParticipationSlashedTokens} /> · for a
 								leak: <TokenAmount amount={s.leakConfiscatedTokens} /> · for
 								distance from the score:{" "}
@@ -340,19 +352,19 @@ function JuryDraw({
 				<p>
 					{!draw.data.randomNumberArrived && `${RANDOM_NUMBER_MISSING} `}
 					Drawing at or after <Time seconds={draw.data.deadline} /> cancels this
-					attempt.
+					round.
 				</p>
 			)}
 			<Action
-				label="Draft jury"
+				label={DRAW_JURY}
 				build={({ deployment }) => ({
 					call: prepareDraft({ deployment, roundId }),
 					review: (
 						<p>
 							Round #{String(roundId)} · Each drawn seat locks{" "}
-							<TokenAmount amount={seatSize} />. Missing a reveal forfeits what
-							is left of that lock to the pool. If the draw finds too little
-							unlocked stake, the attempt is cancelled.
+							<TokenAmount amount={seatSize} />. A curator who does not reveal
+							forfeits what is left of that lock to the pool. If the draw finds
+							too little unlocked stake, the round is cancelled.
 						</p>
 					),
 					result: outcome(deployment),
@@ -383,17 +395,17 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 				<JuryDraw round={round} seatSize={policy.seatSize} />
 			) : phase === "issue" ? (
 				<Action
-					label="Issue ruling"
+					label={ISSUE_SCORE}
 					build={({ deployment }) => ({
 						call: prepareComplete({ deployment, roundId }),
 						review: (
 							<p>
 								Complete round #{String(roundId)}. With at least {quorum} of
-								drawn seats valid, the jury issues a ruling and valid reveals
+								drawn seats valid, the jury issues a score and valid reveals
 								earn <EthAmount wei={policy.ethFeePerSeatWei} /> per seat,
 								unless a proven leak redirects that fee to the reporter.
-								Otherwise the attempt is cancelled without fees.
-								Non-participation still costs the remaining lock.
+								Otherwise the round is cancelled without fees. Non-participation
+								still costs the remaining lock.
 							</p>
 						),
 						result: outcome(deployment),
@@ -410,7 +422,7 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 				<>
 					{phase === "proof" ? (
 						<p>
-							Reporting has closed. Existing seals may still be opened until{" "}
+							Reporting has closed. Registered reports can still be proved until{" "}
 							<Time seconds={round.proofClosesAt} />.
 						</p>
 					) : seat && account ? (
@@ -418,8 +430,8 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 							<p>
 								{seat.seats} assigned seats · initial lock{" "}
 								<TokenAmount amount={seat.weight} />. Distance from the final
-								reference may cost up to the remaining lock. Coherent curators
-								share penalties by weight.
+								score may cost up to the remaining lock. Coherent curators share
+								penalties by weight.
 							</p>
 							<Voting
 								key={`${roundId}:${account}`}
@@ -431,8 +443,8 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 					) : (
 						<p>
 							{account
-								? "This account was not drafted."
-								: "Connect a drafted wallet to commit or reveal."}
+								? "This account was not drawn for this jury."
+								: "Connect the wallet of a curator on this jury to commit or reveal."}
 						</p>
 					)}
 					<LeakReport {...props} registrationOpen={phase === "commit"} />

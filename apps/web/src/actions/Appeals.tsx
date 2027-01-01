@@ -8,6 +8,15 @@ import {
 	prepareSettleLevel,
 } from "@truth-post/sdk";
 import { formatEther, formatUnits } from "viem";
+import {
+	CONTRIBUTE,
+	FUNDING_TARGET,
+	PROPOSE_SCORE,
+	PROPOSED_SCORE,
+	RECORD_APPEAL_OUTCOME,
+	SCHEDULE_APPEAL_JURY,
+	SETTLE_APPEAL_LEVEL,
+} from "../copy/labels.ts";
 import type { SlotProps } from "../shell/index.ts";
 import { DefinitionList, EthAmount, Notice, Time } from "../ui/index.ts";
 import { contribution, ether, proposal, proposalDigits } from "./amounts.ts";
@@ -39,7 +48,7 @@ function Funding({
 	);
 	return (
 		<Action
-			label={position ? "Contribute" : "Propose position"}
+			label={position ? CONTRIBUTE : PROPOSE_SCORE}
 			build={async ({ deployment, data, reads, account }) => {
 				const proposalHundredths =
 					position?.proposedScoreHundredths ??
@@ -53,26 +62,26 @@ function Funding({
 					current.referencedRoundId !== level.referencedRoundId
 				)
 					throw new Error(
-						"The displayed appeal differs from the contract. Refresh and review the ruling again.",
+						"The displayed appeal differs from the contract. Refresh and review the score again.",
 					);
 				if (!position && positionId !== missingPositionId)
 					throw new Error(
-						"This proposal already exists. Contribute to the existing position.",
+						"This score is already proposed. Contribute to it instead.",
 					);
 				if (position && position.positionId !== positionId)
 					throw new Error(
-						"The position does not match the current contract. Refresh before contributing.",
+						"This proposed score differs from the contract. Refresh before contributing.",
 					);
 				const funded = position
 					? (await reads.position(positionId)).fundedWei
 					: 0n;
 				if (funded >= target)
-					throw new Error("This position is already fully funded.");
+					throw new Error("This proposed score is already fully funded.");
 				const amount = ether(value(data, formNames.amount));
 				positive(amount);
 				if (!position && amount < current.minFirstContributionWei)
 					throw new Error(
-						`A new proposal needs a first contribution of at least ${formatEther(current.minFirstContributionWei)} ETH.`,
+						`A newly proposed score needs a first contribution of at least ${formatEther(current.minFirstContributionWei)} ETH.`,
 					);
 				const { accepted, excess } = contribution(target, funded, amount);
 				return {
@@ -86,14 +95,14 @@ function Funding({
 						<>
 							<p>
 								Round #{String(current.referencedRoundId)} · Level {level.level}{" "}
-								· Position {display(proposalHundredths)}. A proposal is public
-								and cannot be removed.
+								· {PROPOSED_SCORE} {display(proposalHundredths)}. A proposed
+								score is public and cannot be removed.
 							</p>
 							<DefinitionList
 								compact
 								items={[
 									{
-										term: "Position target",
+										term: FUNDING_TARGET,
 										detail: <EthAmount wei={target} />,
 									},
 									{
@@ -112,17 +121,18 @@ function Funding({
 							/>
 							<p>
 								The accepted amount is locked. Earlier contributions can reduce
-								acceptance; excess returns to the sender immediately. Unfunded
-								positions, uncontested positions and pre-contest cancellations
-								receive refunds after outcomes are known.
+								acceptance; excess returns to the sender immediately. Once the
+								outcome is known, contributions are refunded if the proposed
+								score missed its target, if no other one was fully funded, or if
+								the appeal was cancelled before a contest.
 							</p>
 							<Notice tone="caution" title="Principal at risk">
-								In a contest, fully funded positions stay locked until the
-								appeal chain is final. There is no fixed time limit because
-								every ruling can be appealed again. Jury costs can reduce the
-								common pot. Payouts depend on distance to the terminal score,
-								not a winner-takes-all rule. Even a closer position can lose
-								principal.
+								In a contest, contributions to fully funded scores stay locked
+								until the appeal chain is final. There is no fixed time limit
+								because every score a jury issues can be appealed. Jury costs
+								can reduce the common pot. Payouts depend on distance to the
+								final score, not a winner-takes-all rule. Even backers of a
+								closer score can lose principal.
 							</Notice>
 						</>
 					),
@@ -134,11 +144,10 @@ function Funding({
 							position?.positionId,
 						);
 						if (!payment)
-							return "No contribution was recorded. If the position filled before inclusion, the full amount was returned.";
+							return "No contribution was recorded. If the proposed score was fully funded before inclusion, the full amount was returned.";
 						return (
 							<p>
-								Contribution #{String(payment.contributionId)} to position #
-								{String(payment.positionId)}:{" "}
+								Contribution #{String(payment.contributionId)}:{" "}
 								<EthAmount wei={payment.acceptedWei} /> locked,{" "}
 								<EthAmount wei={payment.returnedExcessWei} /> returned.
 							</p>
@@ -149,10 +158,10 @@ function Funding({
 		>
 			{!position && (
 				<Input
-					label="Proposed score"
+					label={PROPOSED_SCORE}
 					name={formNames.score}
 					inputMode="decimal"
-					hint={`0 through 1 in steps of ${display(1)}. Each score has one position.`}
+					hint={`0 through 1 in steps of ${display(1)}. Each score can be proposed once at a level.`}
 				/>
 			)}
 			<Input
@@ -169,8 +178,8 @@ function Funding({
 						terms?.data && (
 							<>
 								At least <EthAmount wei={terms.data.minFirstContributionWei} />{" "}
-								to open a proposal. It is refunded in full if the proposal
-								misses its target.
+								to propose a score. It is refunded in full if the score misses
+								its target.
 							</>
 						)
 					)
@@ -202,8 +211,9 @@ export function AppealActions({ chain, level }: SlotProps["appeal.actions"]) {
 			{phase === "admit" && !expired && (
 				<>
 					<p>
-						Proposals close <Time seconds={level.admissionClosesAt} />. Target
-						per position: <EthAmount wei={level.positionTargetWei} />.
+						Scores can be proposed until{" "}
+						<Time seconds={level.admissionClosesAt} />. {FUNDING_TARGET}:{" "}
+						<EthAmount wei={level.positionTargetWei} />.
 					</p>
 					{level.positionTargetWei > unrepresentableTarget ? (
 						<Funding level={level} />
@@ -217,31 +227,28 @@ export function AppealActions({ chain, level }: SlotProps["appeal.actions"]) {
 			)}
 			{phase === "schedule" && (
 				<Action
-					label="Schedule appeal jury"
+					label={SCHEDULE_APPEAL_JURY}
 					build={({ deployment }) => ({
 						call: prepareCommitAppealJury({ deployment, levelId }),
 						review: (
 							<p>
-								Commit the appeal jury for level {level.level}. Reserve up to{" "}
+								Schedule the appeal jury for level {level.level}. Reserve up to{" "}
 								<EthAmount wei={level.maxFeeWei} /> for service fees. The pool
 								pays first; the contest pot covers any shortfall. This does not
-								make you a juror.
+								give you a seat.
 							</p>
 						),
 						result:
-							"The appeal jury is scheduled. Draft the new round when randomness is available.",
+							"The appeal jury is scheduled. It can be drawn once the random number has arrived.",
 					})}
 				/>
 			)}
 			{phase === "wait" && (
-				<p>
-					The contested jury is active. Funding is closed; wait for the next
-					ruling.
-				</p>
+				<p>Funding is closed. Wait for the appeal jury’s score.</p>
 			)}
 			{phase === "resolve" && (
 				<Action
-					label="Record appeal outcome"
+					label={RECORD_APPEAL_OUTCOME}
 					build={({ deployment }) => ({
 						call: prepareRecordOutcome({ deployment, levelId }),
 						review: (
@@ -256,16 +263,16 @@ export function AppealActions({ chain, level }: SlotProps["appeal.actions"]) {
 			)}
 			{phase === "settle" && (
 				<Action
-					label="Settle appeal level"
+					label={SETTLE_APPEAL_LEVEL}
 					build={({ deployment }) => ({
 						call: prepareSettleLevel({ deployment, levelId }),
 						review: (
 							<p>
-								Fix payouts against the terminal score, deduct jury costs and
+								Fix payouts against the final score, deduct jury costs and
 								credit rounding residue to the pool. Backers collect separately.
 							</p>
 						),
-						result: "Position allocations have been recorded.",
+						result: "The payout of each proposed score has been recorded.",
 					})}
 				/>
 			)}

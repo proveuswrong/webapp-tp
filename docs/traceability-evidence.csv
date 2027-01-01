@@ -78,7 +78,7 @@ BP-0899-b,apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/ui/Score.tsx,
 BP-0927-d,apps/web/src/copy/status.ts,apps/web/src/copy/status.test.ts::a challenged claim in a queued challenge's cancellation window does not claim a dispute is before the court
 BP-0932-a,,scripts/seed/index.ts::verify
 BP-1026-p,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a new revision does not inherit the previous revision's score; a claim awaiting relevance is absent from the ranked feed but reachable directly
-BP-1034-n,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the ruling
+BP-1034-n,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the score
 BP-1045-a,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
 BP-1045-b,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
 BP-1045-c,apps/web/src/actions/Payments.tsx; apps/web/src/actions/Curator.tsx,e2e/payments.spec.ts::a bystander finds a rejected batch member without a wallet and retries only its unpaid fee
@@ -130,10 +130,10 @@ FP-0333-h,apps/web/src/actions/Leaks.tsx; apps/web/src/actions/openings.ts,e2e/o
 FP-0346-a,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"apps/web/src/copy/round.test.ts::a forfeited score reads as procedural, never as a jury's finding"
 FP-0356-f,apps/web/src/views/claim/RecordSections.tsx; apps/web/src/views/RoundPage.tsx,
 FP-0358-g,apps/web/src/App.tsx; apps/web/src/views/claim/ClaimPage.tsx; apps/web/src/views/FeedPage.tsx,e2e/reading.spec.ts::a claim awaiting relevance is absent from the ranked feed but reachable directly
-FP-0395-l,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the ruling
+FP-0395-l,apps/web/src/copy/round.ts; apps/web/src/views/RoundPage.tsx,apps/web/src/copy/round.test.ts::an appeal that raised too little money is not presented as proof of the score
 FP-0397-c,apps/web/src/copy/round.ts; apps/web/src/views/claim/ScoresSection.tsx; apps/web/src/views/RoundPage.tsx; apps/web/src/views/claim/RecordSections.tsx,"apps/web/src/copy/round.test.ts::a forfeited score reads as procedural, never as a jury's finding"
 FP-0403-f,apps/web/src/views/claim/RecordSections.tsx,
-FP-0515-a,apps/web/src/views/RoundPage.tsx; apps/web/src/copy/round.ts,"apps/web/src/copy/round.test.ts::a funded contest reads as another ruling, never as a guaranteed correction"
+FP-0515-a,apps/web/src/views/RoundPage.tsx; apps/web/src/copy/round.ts,"apps/web/src/copy/round.test.ts::a funded contest reads as another jury's score, never as a guaranteed correction"
 FP-0519-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,"e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed; apps/web/src/copy/score.test.ts::confidence reads as accumulated bond-time, never as truth or endorsement"
 FP-0533-a,apps/web/src/copy/score.ts; apps/web/src/shell/Layout.tsx,"e2e/disclosure.spec.ts::a claim shows its raw confidence always and its percentile only while in the main feed; apps/web/src/copy/score.test.ts::confidence reads as accumulated bond-time, never as truth or endorsement"
 FP-0533-b,apps/web/src/copy/status.ts,e2e/reading.spec.ts::each adjudication record reads as its own status

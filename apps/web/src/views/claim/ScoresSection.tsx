@@ -1,4 +1,5 @@
 import { type ClaimDetail, isMainFeedEligible } from "@truth-post/sdk";
+import { AUTHOR_BOND } from "../../copy/labels.ts";
 import { SCORE_ORIGIN_LABEL } from "../../copy/round.ts";
 import { CONFIDENCE_DISCLAIMER, CONFIDENCE_SCORE } from "../../copy/score.ts";
 import { formatDuration } from "../../format/time.ts";
@@ -18,7 +19,7 @@ import { OpenAppeal } from "./OpenAppeal.tsx";
 const ACCRUAL_LABEL = {
 	Accruing: "Accruing while the claim is live and unchallenged",
 	Paused:
-		"Paused: the claim is under dispute, pending an edit or pending withdrawal",
+		"Paused: the claim is under dispute, being amended or pending withdrawal",
 	Terminated: "Frozen: the claim is no longer live",
 } as const;
 
@@ -80,8 +81,8 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 					) : claim.nextRelevanceRoundAt !== null ? (
 						<p className="meta">
 							A relevance round can start from{" "}
-							<Time seconds={claim.nextRelevanceRoundAt} />, once someone opens
-							the pool's due rounds and its budget covers them.
+							<Time seconds={claim.nextRelevanceRoundAt} />, once someone
+							schedules the pool's due rounds and its budget covers them.
 						</p>
 					) : null}
 					{openAppeals.map((chain) => (
@@ -113,7 +114,7 @@ export function ScoresSection({ detail }: { detail: ClaimDetail }) {
 								),
 							},
 							{
-								term: "Author bond",
+								term: AUTHOR_BOND,
 								detail: <EthAmount wei={claim.authorBondWei} />,
 							},
 						]}

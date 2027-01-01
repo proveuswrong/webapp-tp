@@ -11,8 +11,8 @@ const EXPLANATION: Readonly<Record<string, string>> = {
 	WrongStatus:
 		"This step is not possible now, perhaps because someone else has just done it. Refresh to see the current state.",
 	NotDrafted: "This account has no seat on this jury.",
-	AlreadyCommitted: "This account has already sealed its vote.",
-	AlreadyRevealed: "This account has already opened its vote.",
+	AlreadyCommitted: "This account has already committed its vote.",
+	AlreadyRevealed: "This account has already revealed its vote.",
 	Paused: "The operator has paused this for now.",
 	DepositCapReached:
 		"The contracts hold as much as they may for now, so they refuse this deposit.",

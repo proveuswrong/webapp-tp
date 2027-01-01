@@ -1,6 +1,7 @@
 import { articleDocument, type ClaimManifest } from "@truth-post/content";
 import { type ClaimDetail, isArchiveEligible } from "@truth-post/sdk";
 import { useId } from "react";
+import { ARTICLE, PROPOSITIONS } from "../../copy/labels.ts";
 import { claimStatus, earlierRevisionRecord } from "../../copy/status.ts";
 import { Link, type RouteProps } from "../../router/Router.tsx";
 import { PARAM, parseId, poolPath } from "../../routes.ts";
@@ -24,8 +25,8 @@ import { ChallengesSection } from "./ChallengesSection.tsx";
 import {
 	EvidenceSection,
 	PinnedPoliciesSection,
+	RevisionHistorySection,
 	RoundsSection,
-	VersionHistorySection,
 } from "./RecordSections.tsx";
 import { BondSection, ScoresSection } from "./ScoresSection.tsx";
 
@@ -63,7 +64,7 @@ function ContentUnavailable({
 
 function Propositions({ manifest }: { manifest: ClaimManifest }) {
 	return (
-		<Section title="Propositions">
+		<Section title={PROPOSITIONS}>
 			<p className="meta">Timeframe: {manifest.timeframe.description}</p>
 			<ol className="propositions">
 				{manifest.propositions.map((proposition) => (
@@ -86,9 +87,9 @@ function ArticleSection({ cid }: { cid: string }) {
 	const { gatewayLabel } = useShell();
 	if (body.state === "loading") return <Loading what="article" />;
 	if (body.state === "unavailable")
-		return <ContentUnavailable state={body} what="The article body" />;
+		return <ContentUnavailable state={body} what="The article" />;
 	return (
-		<Section title="Article">
+		<Section title={ARTICLE}>
 			<Article body={body.value.body} format={body.value.format} />
 			{body.value.citations && body.value.citations.length > 0 ? (
 				<>
@@ -149,17 +150,17 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 						gatewayLabel={gatewayLabel}
 					/>
 					{manifest.value.articleBodyCid === claim.articleBodyCid ? null : (
-						<Notice tone="caution" title="The claim text names another body">
+						<Notice tone="caution" title="The claim text names another article">
 							<p>
-								The claim text points to article body{" "}
+								The claim text points to article{" "}
 								<Hash
 									value={manifest.value.articleBodyCid}
-									label="Article body named by the claim text"
+									label="Article named by the claim text"
 								/>
 								, but the chain record for this revision points to{" "}
 								<Hash
 									value={claim.articleBodyCid}
-									label="Article body on the chain record"
+									label="Article on the chain record"
 								/>
 								. The article below is the one on the chain record.
 							</p>
@@ -178,7 +179,7 @@ function ClaimArticle({ detail }: { detail: ClaimDetail }) {
 					<ScoresSection detail={detail} />
 					<BondSection detail={detail} />
 					<RoundsSection detail={detail} />
-					<VersionHistorySection detail={detail} />
+					<RevisionHistorySection detail={detail} />
 					<PinnedPoliciesSection detail={detail} />
 				</div>
 				<EvidenceSection detail={detail} />

@@ -1,6 +1,14 @@
 import { type sourceClasses, sourceClassLabel } from "@truth-post/content";
 import type { Pool } from "@truth-post/sdk";
 import { type InputHTMLAttributes, type ReactNode, useState } from "react";
+import {
+	ACCEPTED_SOURCES,
+	CREATE_A_POOL,
+	OWN_STATEMENT_LABEL,
+	QUOTED_PASSAGE,
+	SOURCE_CLASS,
+	SUPPORTING_SOURCES,
+} from "../copy/labels.ts";
 import { PLAIN_TEXT } from "../format/mediaType.ts";
 import { PARAM } from "../routes.ts";
 import { storageSlot, useRead, useRouter, useShell } from "../shell/index.ts";
@@ -103,7 +111,7 @@ export function PoolPicker({
 	if (!pools.data.length)
 		return (
 			<Notice tone="info" title="No pools yet">
-				Create a pool before continuing.
+				{CREATE_A_POOL} before continuing.
 			</Notice>
 		);
 	return (
@@ -201,8 +209,8 @@ function SourceClassField({
 	const reading = classes === "loading";
 	const { accepted = [], supporting = [] } = reading ? {} : (classes ?? {});
 	const groups = [
-		["Accepted sources", accepted],
-		["Can only support other evidence", supporting],
+		[ACCEPTED_SOURCES, accepted],
+		[SUPPORTING_SOURCES, supporting],
 	] as const;
 	const listed = groups.flatMap(([, names]) => names);
 	if (listed.length === 0 && !reading)
@@ -223,9 +231,7 @@ function SourceClassField({
 						{reading ? "Reading the pool’s policy…" : "Choose what this is"}
 					</option>
 					{offerOwnStatement && !reading && !listed.includes(OWN_STATEMENT) && (
-						<option value={OWN_STATEMENT}>
-							My own statement, not a source
-						</option>
+						<option value={OWN_STATEMENT}>{OWN_STATEMENT_LABEL}</option>
 					)}
 					{groups.map(
 						([group, names]) =>
@@ -260,7 +266,7 @@ export function EvidenceFields({
 		<div>
 			<Input label={`Evidence title${suffix}`} name={evidenceFields.title} />
 			<SourceClassField
-				label={`Source class${suffix}`}
+				label={`${SOURCE_CLASS}${suffix}`}
 				classes={classes}
 				offerOwnStatement={offerOwnStatement}
 			/>
@@ -277,7 +283,7 @@ export function EvidenceFields({
 				required={false}
 			/>
 			<Text
-				label={`Quoted passage${suffix}`}
+				label={`${QUOTED_PASSAGE}${suffix}`}
 				name={evidenceFields.quote}
 				required={false}
 				hint="Copy word for word the passage of this source that concerns the claim. The pool's evidence policy says when you need one."

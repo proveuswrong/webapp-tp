@@ -158,14 +158,14 @@ export function appealStep(
 	return "resolve";
 }
 
-/** What a curator still has to do for a vote: seal it, open it, or wait to open it. */
+/** What a curator still has to do for a vote: commit it, reveal it, or wait to reveal it. */
 export function voteStep(
 	seat: VotingWindows & Pick<CuratorAssignment, "hasCommitted" | "hasRevealed">,
 	now: bigint,
 ) {
 	const window = votingWindow(seat, now);
-	if (window === "commit") return seat.hasCommitted ? "wait" : "seal";
+	if (window === "commit") return seat.hasCommitted ? "wait" : window;
 	return window === "reveal" && seat.hasCommitted && !seat.hasRevealed
-		? "open"
+		? window
 		: "none";
 }
