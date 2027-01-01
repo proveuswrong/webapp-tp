@@ -10,6 +10,7 @@ export {
 	publishedClaimId,
 	readCollectionReceipt,
 	roundResult,
+	sponsorshipWithdrawn,
 } from "./reads.ts";
 export * from "./refusal.ts";
 export * from "./submit.ts";

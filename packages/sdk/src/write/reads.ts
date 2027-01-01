@@ -44,6 +44,9 @@ export function createContractReads({
 		poolCount: () => pools.poolCount(),
 		pool: (id: bigint) => pools.pool([id]),
 		budget: (poolId: bigint) => budget.budget([poolId]),
+		sponsorship: (poolId: bigint, sponsor: Address) =>
+			budget.sponsorship([poolId, sponsor]),
+		sponsorNoticeSeconds: () => budget.sponsorNoticeSeconds(),
 		claimCount: () => claims.claimCount(),
 		claim: (id: bigint) => claims.claim([id]),
 		revision: (claimId: bigint, revision: number) =>
@@ -275,11 +278,20 @@ export function fundingResult(
 				(positionId === undefined || args.positionId === positionId),
 		)?.args;
 }
+export function sponsorshipWithdrawn(
+	deployment: DeploymentConfig,
+	receipt: Receipt,
+) {
+	return events(deployment, receipt, "poolBudgetLedger").find(
+		(log) => log.eventName === "SponsorshipWithdrawn",
+	)?.args;
+}
 export function roundResult(deployment: DeploymentConfig, receipt: Receipt) {
 	return events(deployment, receipt, "relevanceEngine").find(
 		(log) =>
 			log.eventName === "RoundOpened" ||
 			log.eventName === "RoundDrafted" ||
+			log.eventName === "DrawContinues" ||
 			log.eventName === "RoundCancelled" ||
 			log.eventName === "RulingIssued" ||
 			log.eventName === "CommitteeSettled",

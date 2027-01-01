@@ -85,6 +85,21 @@ export const prepareTopUp = ({ deployment, poolId, value }: Pool & Payment) =>
 		[poolId, inflowCode.TopUp],
 		value,
 	);
+export const prepareGiveSponsorNotice = ({
+	deployment,
+	poolId,
+	shares,
+}: Pool & { shares: bigint }) =>
+	call(deployment, "poolBudgetLedger", "giveSponsorNotice", [poolId, shares]);
+export const prepareWithdrawSponsorship = ({
+	deployment,
+	poolId,
+	receiver,
+}: Pool & Receiver) =>
+	call(deployment, "poolBudgetLedger", "withdrawSponsorship", [
+		poolId,
+		receiver,
+	]);
 
 export const prepareCreateClaim = ({
 	deployment,

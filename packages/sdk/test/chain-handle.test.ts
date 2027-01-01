@@ -8,16 +8,20 @@ import {
 	readPoolBudget,
 } from "../src/chain/index.ts";
 import {
+	prepareGiveSponsorNotice,
 	prepareTopUp,
+	prepareWithdrawSponsorship,
 	ReadUnavailableError,
 	readWithFailover,
 	type SourceHandle,
+	sponsorshipWithdrawn,
 } from "../src/index.ts";
 import type { ReadSource } from "../src/read-source.ts";
 import {
 	CHAIN_SUITE,
 	type LocalChain,
 	NEWS_POOL,
+	NO_HEAD_CACHE_MS,
 	startLocalChain,
 } from "./chain-harness.ts";
 import { driveProtocol } from "./chain-protocol.ts";
@@ -32,11 +36,12 @@ describe("direct-chain source handle", CHAIN_SUITE, () => {
 	let handle: SourceHandle<ReadSource>;
 	let beforeTopUp: bigint;
 	let toppedUpAt: bigint;
+	let protocol: ReturnType<typeof driveProtocol>;
 
 	before(async () => {
 		local = await startLocalChain();
 		const accounts = (await local.wallet.getAddresses()) as Address[];
-		const protocol = driveProtocol(local, accounts);
+		protocol = driveProtocol(local, accounts);
 		beforeTopUp = await local.source.client.getBlockNumber();
 		const receipt = await protocol.send(
 			prepareTopUp({
@@ -75,6 +80,45 @@ describe("direct-chain source handle", CHAIN_SUITE, () => {
 				data.budget.lastCreditedAt,
 			],
 			[TOP_UP, TOP_UP, toppedUpAt],
+		);
+	});
+
+	it("lets a sponsor take the top-up back after the notice, and the budget shows it", async () => {
+		const { deployment, read, send, until } = protocol;
+		const [sponsor] = (await local.wallet.getAddresses()) as [Address];
+		const target = { deployment, poolId: NEWS_POOL };
+		const { shares, withdrawableWei } = await read.sponsorship(
+			NEWS_POOL,
+			sponsor,
+		);
+		const before = await readPoolBudget(
+			local.source,
+			NEWS_POOL,
+			await local.source.client.getBlockNumber({
+				cacheTime: NO_HEAD_CACHE_MS,
+			}),
+		);
+		assert.ok(before && withdrawableWei >= TOP_UP);
+		await send(prepareGiveSponsorNotice({ ...target, shares }));
+		const notice = await read.sponsorship(NEWS_POOL, sponsor);
+		assert.equal(notice.noticedShares, shares);
+		await until(notice.withdrawableFrom);
+		const receipt = await send(
+			prepareWithdrawSponsorship({ ...target, receiver: sponsor }),
+		);
+		assert.equal(
+			sponsorshipWithdrawn(deployment, receipt)?.amount,
+			withdrawableWei,
+		);
+		const after = await readPoolBudget(
+			local.source,
+			NEWS_POOL,
+			receipt.blockNumber,
+		);
+		assert.ok(after);
+		assert.equal(
+			before.unencumberedWei - after.unencumberedWei,
+			withdrawableWei,
 		);
 	});
 

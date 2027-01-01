@@ -1081,6 +1081,13 @@ function applyPoolBudgetEvent(
 			budget.lastCreditedAt = event.protocolTime;
 			return;
 		}
+		case "SponsorshipWithdrawn": {
+			const { poolId, unencumberedAfter } = event.args;
+			const budget = getOrCreateBudget(state, poolId);
+			budget.unencumberedWei = unencumberedAfter;
+			budget.lastDebitedAt = event.protocolTime;
+			return;
+		}
 		case "FeeReserved": {
 			const { poolId, juryId, amount, unencumberedAfter } = event.args;
 			const budget = getOrCreateBudget(state, poolId);
