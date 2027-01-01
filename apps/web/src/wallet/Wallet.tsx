@@ -302,12 +302,14 @@ function Chooser({
 					)}
 					{provider ? (
 						<Button onClick={connect} disabled={connecting}>
-							{connecting ? "Waiting for wallet…" : "Use injected wallet"}
+							{connecting
+								? "Waiting for wallet…"
+								: "Use the wallet in this browser"}
 						</Button>
 					) : (
 						<p>
-							No injected wallet detected. Open this page in a wallet-enabled
-							browser to use your own account.
+							This browser has no wallet. Install a wallet extension, such as
+							MetaMask or Rabby, and reload this page.
 						</p>
 					)}
 					{error && <p role="alert">{error}</p>}
