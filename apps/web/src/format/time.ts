@@ -16,6 +16,28 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, {
 	timeZoneName: "short",
 });
 
+const NO_BREAK_SPACE = "\u00a0";
+const CLOCK_PARTS: ReadonlySet<Intl.DateTimeFormatPartTypes> = new Set([
+	"dayPeriod",
+	"hour",
+	"timeZoneName",
+]);
+
+function formatWithUnbrokenClock(date: Date): string {
+	const parts = DATE_TIME.formatToParts(date);
+	const clock = parts.findIndex(({ type }) => CLOCK_PARTS.has(type));
+	return parts
+		.map(({ value }, index) =>
+			index < clock ? value : value.replace(/\s/g, NO_BREAK_SPACE),
+		)
+		.join("");
+}
+
+const FULL_DAY = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+
+/** The day of `date` written out with its weekday, as in a newspaper's dateline. */
+export const formatDay = (date: Date) => FULL_DAY.format(date);
+
 const dateOf = (seconds: bigint) => new Date(Number(seconds * MS_PER_SECOND));
 
 export type ChainTime = { readonly iso: string; readonly text: string };
@@ -28,7 +50,7 @@ export function chainTime(seconds: bigint | null): ChainTime | null {
 	const set = seconds === null ? null : optionalTime(seconds);
 	if (set === null) return null;
 	const date = dateOf(set);
-	return { iso: date.toISOString(), text: DATE_TIME.format(date) };
+	return { iso: date.toISOString(), text: formatWithUnbrokenClock(date) };
 }
 
 /** The protocol's own time, and how far emergency stops have put it behind the calendar. */
@@ -48,7 +70,7 @@ export function calendarSeconds(
 
 /** Formats an ISO 8601 instant, such as an indexer's last sync time, like other timestamps. */
 export function formatIsoTimestamp(iso: string): string {
-	return DATE_TIME.format(new Date(iso));
+	return formatWithUnbrokenClock(new Date(iso));
 }
 
 const SECONDS_PER_MINUTE = 60n;
