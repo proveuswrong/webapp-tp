@@ -99,7 +99,7 @@ accounts; no private keys enter the application. Connecting asks an injected wal
 and to add it if switching fails for any reason but a refusal.
 
 Actions derive from page state and the protocol time that contracts measure deadlines with. What a sponsor can take back is
-read from the chain, since it follows from every round of the pool. Actions check claim targets on chain and filing
+read from the chain, since it follows from every round of the pool, and so are the deposits a curator has waiting. Actions check claim targets on chain and filing
 quotes against client pricing; where the
 pool's policy lets a claim without an accepted record fail, one is refused unless the text of such a record contains the
 passage its author quotes (WEB-A7); contracts decide at inclusion. Pool packages and claim documents

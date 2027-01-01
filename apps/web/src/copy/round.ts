@@ -188,11 +188,19 @@ export function describeCancelReason(reason: string): string {
 	return `${sentenceFromName(reason)}.${explanation ? ` ${explanation}` : ""}`;
 }
 
-const KEPT_TOKENS_RULE =
-	"The newspaper keeps those tokens and never pays them out.";
+export const SHARED_STAKE_RULE =
+	"The jury’s coherent curators share those tokens, except anyone who leaked a vote.";
+
+export const SHARING_WITHOUT_SCORE =
+	"If the jury reaches no score, everyone who revealed a vote and did not leak it shares what missed reveals lose.";
+
+const SHARED_IF_ANYONE_QUALIFIES =
+	"Others on the jury share those tokens if they qualify.";
 
 /** The cost of a missed reveal, as the curator in question reads it; `MISSED_REVEAL_RULE` tells anyone else. */
-export const MISSED_REVEAL_COST = `If you don't reveal your vote in time, you lose what is left of the stake it locks. ${KEPT_TOKENS_RULE}`;
-export const MISSED_REVEAL_RULE = `A curator who does not reveal a vote in time loses what is left of the stake it locks. ${KEPT_TOKENS_RULE}`;
+export const MISSED_REVEAL_COST = `If you don't reveal your vote in time, you lose what is left of the stake it locks. ${SHARED_IF_ANYONE_QUALIFIES}`;
+export const MISSED_REVEAL_LOSS =
+	"A curator who does not reveal a vote in time loses what is left of the stake it locks.";
+export const MISSED_REVEAL_RULE = `${MISSED_REVEAL_LOSS} ${SHARED_IF_ANYONE_QUALIFIES}`;
 
 export const NO_MESSAGES_SENT = "This site sends no messages.";

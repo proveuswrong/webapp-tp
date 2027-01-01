@@ -10,6 +10,8 @@ const EXPLANATION: Readonly<Record<string, string>> = {
 	OutsideWindow: "This step is not open now. Refresh to see what is.",
 	WrongStatus:
 		"This step is not possible now, perhaps because someone else has just done it. Refresh to see the current state.",
+	NothingToActivate:
+		"None of this stake has waited long enough, or someone has just activated it.",
 	NotDrafted: "This account has no seat on this jury.",
 	AlreadyCommitted: "This account has already committed its vote.",
 	AlreadyRevealed: "This account has already revealed its vote.",

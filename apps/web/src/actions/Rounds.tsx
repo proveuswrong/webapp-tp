@@ -20,7 +20,13 @@ import {
 	SETTLE_SEATS,
 } from "../copy/labels.ts";
 import { RANDOM_NUMBER_MISSING } from "../copy/refusal.ts";
-import { MISSED_REVEAL_RULE, QUORUM } from "../copy/round.ts";
+import {
+	MISSED_REVEAL_LOSS,
+	MISSED_REVEAL_RULE,
+	QUORUM,
+	SHARED_STAKE_RULE,
+	SHARING_WITHOUT_SCORE,
+} from "../copy/round.ts";
 import { claimPath, roundPath } from "../routes.ts";
 import { Link, type SlotProps } from "../shell/index.ts";
 import { EthAmount, Hash, Section, Time, TokenAmount } from "../ui/index.ts";
@@ -211,17 +217,14 @@ function Settlement({ round }: { round: RelevanceRound }) {
 	const { roundId, settlements, draftedCurators } = round;
 	const { account } = useWallet();
 	const issued = round.status === "Finalized";
-	const reference = useContract(
-		issued ? `committee:${roundId}` : undefined,
-		async (reads) => {
-			const [[final, referenceId], { committeeCursor, committeeDone }] =
-				await Promise.all([
-					reads.committeeReference(roundId),
-					reads.round(roundId),
-				]);
-			return { final, referenceId, committeeCursor, committeeDone };
-		},
-	);
+	const reference = useContract(`committee:${roundId}`, async (reads) => {
+		const { committeeCursor, committeeDone } = await reads.round(roundId);
+		const [final, referenceId] = issued
+			? await reads.committeeReference(roundId)
+			: [true];
+		return { final, referenceId, committeeCursor, committeeDone };
+	});
+	const sharingRule = issued ? SHARED_STAKE_RULE : SHARING_WITHOUT_SCORE;
 	const settled = new Set(settlements.map((s) => s.curator.toLowerCase()));
 	const pending = draftedCurators
 		.map((s) => s.curator)
@@ -245,8 +248,8 @@ function Settlement({ round }: { round: RelevanceRound }) {
 							<>
 								<p>
 									Round #{String(roundId)} · Settle up to {pending.length}{" "}
-									curators. {MISSED_REVEAL_RULE} Proven leak penalties go to the
-									winning reporters.
+									curators. {MISSED_REVEAL_LOSS} {sharingRule} Proven leak
+									penalties go to the winning reporters.
 								</p>
 								<p>
 									{issued
@@ -287,11 +290,12 @@ function Settlement({ round }: { round: RelevanceRound }) {
 							}),
 							review: (
 								<p>
-									Grade round #{String(roundId)} against reference round #
-									{String(referenceId)}. Unsettled seats settle first. Distance
-									penalties can consume the entire remaining lock. A second pass
-									pays coherent curators by seat weight. The newspaper keeps the
-									rounding residue, or all penalties if no one is coherent.
+									{referenceId === undefined
+										? `Round #${roundId} reached no score, so nobody is graded.`
+										: `Grade round #${roundId} against reference round #${referenceId}. Distance penalties can consume the entire remaining lock.`}{" "}
+									Unsettled seats settle first. A second pass shares out the
+									lost stake by seat weight. {sharingRule} The newspaper keeps
+									the rounding residue, or everything if nobody qualifies.
 									Process up to {settlementBatch} entries now.
 								</p>
 							),
@@ -431,8 +435,7 @@ export function RoundActions(props: SlotProps["round.actions"]) {
 							<p>
 								{seat.seats} assigned seats · initial lock{" "}
 								<TokenAmount amount={seat.weight} />. Distance from the final
-								score may cost up to the remaining lock. Coherent curators share
-								penalties by weight.
+								score may cost up to the remaining lock. {SHARED_STAKE_RULE}
 							</p>
 							<Voting
 								key={`${roundId}:${account}`}

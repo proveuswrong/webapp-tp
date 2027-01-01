@@ -103,6 +103,7 @@ The reasons for a challenge:
 | stake | The tokens a curator deposits in a newspaper. | bond | {{label DEPOSIT_STAKE}}, {{label WITHDRAW_STAKE}}, {{label WITHDRAW_ALL_STAKE}} |
 | ticket | One chance in the draw for each seat's worth of stake. | eligible seat | {{label TICKETS}} |
 | seat | One place on a jury. A curator can hold several. | | {{label PARAMETER_LABEL.seatSize}} |
+| waiting, activate | New stake that gives no tickets yet, and the step that lets it count once it has waited long enough. | pending | {{label WAITING_STAKE}}, {{label ACTIVATE_STAKE}} |
 | locked, unlocked | Stake held for the seats of a round, and stake that is free. | available | {{label LOCKED}}, {{label UNLOCKED}} |
 | round | One jury's scoring of one revision, from its schedule to its score. An appeal jury that fails is retried in a new round. | attempt | {{label PAGE_TITLE.round}} |
 | round order | The claims of a newspaper in the order their next round is due. | round queue, queue | {{label RETURN_TO_ROUND_ORDER}} |
@@ -112,8 +113,8 @@ The reasons for a challenge:
 | quorum | The seats that must reveal for a score to count: {{text QUORUM}} of those drawn. | | |
 | issue | To complete a round so that its jury's score counts. | rule | {{label ISSUE_SCORE}} |
 | settle | To hand out what a finished round or appeal level leaves. Seats settle first, and the jury once all appeals have ended. | grade | {{label SETTLE_SEATS}}, {{label SETTLE_JURY}}, {{label SETTLE_APPEAL_LEVEL}} |
-| coherent | Said of a curator whose vote came close enough to the final score. Coherent curators share the stake that incoherent votes lose. | correct | |
-| kept tokens | The stake a newspaper keeps and never pays out, such as that of a curator who did not reveal. | burned, lost to the pool | |
+| coherent | Said of a curator whose vote came close enough to the final score. | correct | |
+| kept tokens | The lost stake a newspaper keeps and never pays out, because the jury did not share it. | burned, lost to the pool | |
 
 A round's status is one of:
 

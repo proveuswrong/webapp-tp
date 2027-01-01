@@ -108,6 +108,7 @@ The reasons for a challenge:
 | stake | The tokens a curator deposits in a newspaper. | bond | [`DEPOSIT_STAKE`](../apps/web/src/copy/labels.ts) "Deposit stake", [`WITHDRAW_STAKE`](../apps/web/src/copy/labels.ts) "Withdraw stake", [`WITHDRAW_ALL_STAKE`](../apps/web/src/copy/labels.ts) "Withdraw all stake" |
 | ticket | One chance in the draw for each seat's worth of stake. | eligible seat | [`TICKETS`](../apps/web/src/copy/labels.ts) "Tickets" |
 | seat | One place on a jury. A curator can hold several. | | [`PARAMETER_LABEL.seatSize`](../apps/web/src/copy/parameters.ts) "Stake per seat" |
+| waiting, activate | New stake that gives no tickets yet, and the step that lets it count once it has waited long enough. | pending | [`WAITING_STAKE`](../apps/web/src/copy/labels.ts) "Waiting", [`ACTIVATE_STAKE`](../apps/web/src/copy/labels.ts) "Activate stake" |
 | locked, unlocked | Stake held for the seats of a round, and stake that is free. | available | [`LOCKED`](../apps/web/src/copy/labels.ts) "Locked", [`UNLOCKED`](../apps/web/src/copy/labels.ts) "Unlocked" |
 | round | One jury's scoring of one revision, from its schedule to its score. An appeal jury that fails is retried in a new round. | attempt | [`PAGE_TITLE.round`](../apps/web/src/routes.ts) "Round" |
 | round order | The claims of a newspaper in the order their next round is due. | round queue, queue | [`RETURN_TO_ROUND_ORDER`](../apps/web/src/copy/labels.ts) "Put claim back in round order" |
@@ -117,8 +118,8 @@ The reasons for a challenge:
 | quorum | The seats that must reveal for a score to count: at least 2 in 3 of those drawn. | | |
 | issue | To complete a round so that its jury's score counts. | rule | [`ISSUE_SCORE`](../apps/web/src/copy/labels.ts) "Issue score" |
 | settle | To hand out what a finished round or appeal level leaves. Seats settle first, and the jury once all appeals have ended. | grade | [`SETTLE_SEATS`](../apps/web/src/copy/labels.ts) "Settle seats", [`SETTLE_JURY`](../apps/web/src/copy/labels.ts) "Settle jury", [`SETTLE_APPEAL_LEVEL`](../apps/web/src/copy/labels.ts) "Settle appeal level" |
-| coherent | Said of a curator whose vote came close enough to the final score. Coherent curators share the stake that incoherent votes lose. | correct | |
-| kept tokens | The stake a newspaper keeps and never pays out, such as that of a curator who did not reveal. | burned, lost to the pool | |
+| coherent | Said of a curator whose vote came close enough to the final score. | correct | |
+| kept tokens | The lost stake a newspaper keeps and never pays out, because the jury did not share it. | burned, lost to the pool | |
 
 A round's status is one of:
 

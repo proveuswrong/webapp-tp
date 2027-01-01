@@ -1,5 +1,7 @@
 import {
+	type createContractReads,
 	type Pool,
+	prepareActivateStake,
 	prepareApprove,
 	prepareClaimRewards,
 	prepareDeposit,
@@ -13,6 +15,7 @@ import { contracts } from "@truth-post/sdk/abis";
 import { useState } from "react";
 import { type Address, formatUnits, isAddressEqual } from "viem";
 import {
+	ACTIVATE_STAKE,
 	APPEAL_RECEIVING_ADDRESS,
 	APPROVE_AMOUNT,
 	APPROVED_FOR_STAKING,
@@ -24,10 +27,15 @@ import {
 	LOCKED,
 	TICKETS,
 	UNLOCKED,
+	WAITING_STAKE,
 	WITHDRAW_ALL_STAKE,
 	WITHDRAW_STAKE,
 } from "../copy/labels.ts";
-import { MISSED_REVEAL_COST, NO_MESSAGES_SENT } from "../copy/round.ts";
+import {
+	MISSED_REVEAL_COST,
+	NO_MESSAGES_SENT,
+	SHARING_WITHOUT_SCORE,
+} from "../copy/round.ts";
 import { UTILITY_TOKEN_DECIMALS } from "../copy/score.ts";
 import { formatDuration } from "../format/time.ts";
 import { roundPath } from "../routes.ts";
@@ -49,7 +57,7 @@ import { tokens } from "./amounts.ts";
 import { Input, PoolPicker } from "./Fields.tsx";
 import { address, fieldNames, positive, problem, value } from "./input.ts";
 import { Payment, PaymentLookup } from "./Payments.tsx";
-import { Action, useContract } from "./Transaction.tsx";
+import { Action, useActions, useContract } from "./Transaction.tsx";
 
 const formNames = fieldNames("receiver");
 const shown = (amount: bigint | undefined) =>
@@ -110,7 +118,7 @@ function SeatTerms({ pool }: { pool: Pool }) {
 				locks <TokenAmount amount={seatSize} />. {MISSED_REVEAL_COST} If your
 				vote is far from the score the last jury issues, you lose part or all of
 				it to the curators who came close. If nobody did, the newspaper keeps
-				it.
+				it. {SHARING_WITHOUT_SCORE}
 			</p>
 			<p>
 				If the jury reaches a score, the lock returns only after all appeals
@@ -124,6 +132,68 @@ function SeatTerms({ pool }: { pool: Pool }) {
 				unlocked and then from this round's lock, and your pay goes to whoever
 				reported it.
 			</p>
+		</>
+	);
+}
+
+type WaitingDeposits = Awaited<
+	ReturnType<ReturnType<typeof createContractReads>["waitingDeposits"]>
+>;
+const total = (deposits: WaitingDeposits) =>
+	deposits.reduce((sum, { amount }) => sum + amount, 0n);
+
+function WaitingStake({
+	pool,
+	account,
+	waiting,
+}: {
+	pool: Pool;
+	account: Address;
+	waiting: WaitingDeposits;
+}) {
+	const { now } = useActions();
+	const due = waiting.filter(
+		({ countsFrom }) => now !== undefined && now >= countsFrom,
+	);
+	const amountsByTime = new Map<bigint, bigint>();
+	for (const { amount, countsFrom } of waiting)
+		amountsByTime.set(
+			countsFrom,
+			(amountsByTime.get(countsFrom) ?? 0n) + amount,
+		);
+	return (
+		<>
+			<ul>
+				{[...amountsByTime].map(([countsFrom, amount]) => (
+					<li key={String(countsFrom)}>
+						<TokenAmount amount={amount} /> can be activated from{" "}
+						<Time seconds={countsFrom} />
+					</li>
+				))}
+			</ul>
+			{due.length > 0 && (
+				<Action
+					label={ACTIVATE_STAKE}
+					primary
+					build={({ deployment }) => ({
+						call: prepareActivateStake({
+							deployment,
+							poolId: pool.poolId,
+							curator: account,
+							maxDeposits: BigInt(due.length),
+						}),
+						review: (
+							<p>
+								Let <TokenAmount amount={total(due)} /> count in {pool.name}.
+								Rounds scheduled from then on can draw you if it completes a
+								seat’s worth of stake.
+							</p>
+						),
+						result:
+							"Your stake counts now. Every whole seat’s worth of it gives you a ticket.",
+					})}
+				/>
+			)}
 		</>
 	);
 }
@@ -158,12 +228,15 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				throw new Error(
 					`This token has ${decimals} decimal places, but this site expects ${UTILITY_TOKEN_DECIMALS}. Amounts here would be wrong, so staking is off.`,
 				);
-			const [wallet, allowance, reward] = await Promise.all([
-				reads.balanceOf(account),
-				reads.allowance(account, config.addresses.stakeLedger),
-				reads.rewardBalance(poolId, account),
-			]);
-			return { wallet, allowance, reward };
+			const [wallet, allowance, reward, waiting, waitSeconds] =
+				await Promise.all([
+					reads.balanceOf(account),
+					reads.allowance(account, config.addresses.stakeLedger),
+					reads.rewardBalance(poolId, account),
+					reads.waitingDeposits(poolId, account),
+					reads.stakeWaitSeconds(),
+				]);
+			return { wallet, allowance, reward, waiting, waitSeconds };
 		},
 	);
 	const curator =
@@ -173,6 +246,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 			? view.data
 			: undefined;
 	const stake = curator?.stake;
+	const waiting = balances?.data?.waiting;
 	const exitBlocked = Boolean(stake?.lockedTokens);
 	return (
 		<div className="stack">
@@ -185,7 +259,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 				<p>
 					Every <TokenAmount amount={seatSize} /> you stake gives one ticket in
 					the draw for jury seats. A seat needs that much unlocked stake when
-					its jury is drawn.
+					its jury is drawn. New stake first waits
+					{balances?.data && ` ${formatDuration(balances.data.waitSeconds)}`},
+					and then counts once you or anyone else activates it.
 				</p>
 				<Notice title="You can be drawn at any time" tone="caution">
 					<p>
@@ -233,6 +309,10 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 							detail: shown(curator && (stake?.availableTokens ?? 0n)),
 						},
 						{
+							term: WAITING_STAKE,
+							detail: shown(waiting && total(waiting)),
+						},
+						{
 							term: "Token reward to collect",
 							detail: shown(balances?.data?.reward),
 						},
@@ -245,6 +325,9 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 					onChange={(e) => setQuantity(e.currentTarget.value)}
 					hint="This amount applies to minting, approval, deposit and withdrawal."
 				/>
+				{waiting && waiting.length > 0 && (
+					<WaitingStake pool={pool} account={account} waiting={waiting} />
+				)}
 				{development && config.developmentAdapters.utilityToken && (
 					<Notice
 						tone="caution"
@@ -306,7 +389,7 @@ function Staking({ pool, account }: { pool: Pool; account: Address }) {
 								</>
 							),
 							result:
-								"Tokens deposited. Only rounds scheduled after the current Ethereum block can draw these tickets.",
+								"Tokens deposited. They wait now: come back to activate them when they have waited long enough. Until then you can withdraw them.",
 						})}
 					/>
 					<Action

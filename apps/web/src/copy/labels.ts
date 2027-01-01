@@ -55,6 +55,8 @@ export const OWN_WORDS_LABEL = "In my own words, not a source";
 
 export const CURATE = "Curate";
 export const DEPOSIT_STAKE = "Deposit stake";
+export const ACTIVATE_STAKE = "Activate stake";
+export const WAITING_STAKE = "Waiting";
 export const WITHDRAW_STAKE = "Withdraw stake";
 export const WITHDRAW_ALL_STAKE = "Withdraw all stake";
 export const TICKETS = "Tickets";

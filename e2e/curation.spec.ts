@@ -688,7 +688,7 @@ test("a challenge waits until jurors can open its documents, then appears with i
 	await expect(filed).toContainText("own words");
 });
 
-test("a curator stakes the tokens they enter, and cannot when the token has another precision", async ({
+test("a curator stakes the tokens they enter, which count once they have waited and are activated, and cannot when the token has another precision", async ({
 	page,
 }) => {
 	const { deployment, read, send } = protocol();
@@ -727,6 +727,53 @@ test("a curator stakes the tokens they enter, and cannot when the token has anot
 	await enterAmount();
 	await transact(page, "Deposit stake");
 	expect(await read.balanceOf(curator)).toBe(inWallet - amount);
+
+	const ticketsShown = page
+		.locator("dl > div")
+		.filter({ has: page.getByText("Tickets", { exact: true }) })
+		.getByRole("definition");
+	const activate = page.getByRole("form", { name: "Activate stake" });
+	await expect(page.getByText("can be activated from")).toBeVisible();
+	await expect(ticketsShown).toHaveText("0");
+	await expect(activate).toHaveCount(0);
+
+	await stack.chain.advanceTime(Number(await read.stakeWaitSeconds()));
+	await refresh(page);
+	await transact(page, "Activate stake");
+	await expect(page.getByText("can be activated from")).toHaveCount(0);
+	await expect(ticketsShown).toHaveText(/^[1-9]\d*$/);
+});
+
+test("a jury that reached no score is settled too, and the newspaper keeps what nobody may share", async ({
+	page,
+}) => {
+	const { deployment, publicClient, read } = protocol();
+	const poolId = BigInt(deployment.newsPoolId);
+	const roundId = BigInt(seed.roundIds.quorumFailure);
+	const { seatSize } = (await read.pool(poolId)).config.relevance;
+	const { drawnSeats, committeeDone } = await read.round(roundId);
+	expect(committeeDone).toBe(false);
+	const kept = () =>
+		publicClient.readContract({
+			address: deployment.addresses.stakeLedger,
+			abi: contracts.stakeLedger,
+			functionName: "poolTokenBalance",
+			args: [poolId],
+		});
+	const before = await kept();
+	await visitAs(
+		page,
+		roundPath(poolId, BigInt(seed.claimIds.quorumFailure), roundId),
+		getSyntheticAccount("participantNora").address,
+	);
+	while (!(await read.round(roundId)).committeeDone)
+		await transact(page, "Settle jury");
+	await expect(
+		page.getByText(
+			"The jury is settled: grading and distribution are complete.",
+		),
+	).toBeVisible();
+	expect((await kept()) - before).toBe(BigInt(drawnSeats) * seatSize);
 });
 
 test("a sponsor announces a withdrawal, makes it once the notice has run, and keeps the rest", async ({
